@@ -131,6 +131,8 @@ struct LibraryPanel: View {
             let definition = model.paperDefinitions[identity]
             let selected = model.selectedPage == identity
             let chosen = model.chosenPages.contains(identity)
+            // One outline: the multiple selection if there is one in this notebook, else the open page.
+            let outlined = model.chosenPages.contains { $0.notebook == notebook } ? chosen : selected
             Button { click(identity) } label: {
                 VStack(spacing: 2) {
                     PageThumbnail(page: imported[number], geometry: definition?.geometry,
@@ -138,8 +140,7 @@ struct LibraryPanel: View {
                                     ? definition?.backgroundFileName.flatMap { model.paperBackgrounds[$0] } : nil,
                                   width: width)
                         .equatable()
-                        .overlay(Color.accentColor.opacity(chosen ? 0.3 : 0))
-                        .overlay(Rectangle().stroke(selected ? Color.accentColor : .clear, lineWidth: 3))
+                        .overlay(Rectangle().stroke(outlined ? Color.accentColor : .clear, lineWidth: 3))
                     Text("\(number)")
                         .font(.caption2.weight(imported[number] == nil ? .regular : .bold))
                         .foregroundColor(imported[number] == nil ? .secondary : .primary)
@@ -147,27 +148,10 @@ struct LibraryPanel: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Page \(number), \(imported[number] == nil ? "not imported" : "imported handwriting")")
-            .accessibilityAddTraits(selected || chosen ? .isSelected : [])
-            .overlay(alignment: .topTrailing) {
-                if chosen || (textMode && textScope == .chosen), imported[number] != nil { tick(identity) }
-            }
+            .accessibilityAddTraits(outlined ? .isSelected : [])
         } else {
             Color.clear.frame(width: width, height: 1)
         }
-    }
-
-    private func tick(_ identity: PageIdentity) -> some View {
-        let ticked = model.chosenPages.contains(identity)
-        return Button { model.chosenPages.formSymmetricDifference([identity]) } label: {
-            Image(systemName: ticked ? "checkmark.circle.fill" : "circle")
-                .font(.title3)
-                .foregroundColor(ticked ? .accentColor : .gray)
-                .background(Circle().fill(Color.white))
-                .padding(4)
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Select page \(identity.page)")
-        .accessibilityAddTraits(ticked ? .isSelected : [])
     }
 }
 

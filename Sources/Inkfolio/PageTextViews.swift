@@ -148,7 +148,7 @@ struct TextPanel: View {
         if scope == .area {
             caption(area == nil ? "Drag a box on blank paper around the writing." : "Area drawn. Click Read.")
         } else if scope == .chosen {
-            caption("\(targets.count) page(s) chosen. Shift-click, ⌘-click or tick pages in the list on the left.")
+            caption("\(targets.count) page(s) chosen. Shift-click or ⌘-click pages in the list on the left.")
             Button("Clear selection") { model.chosenPages = [] }.disabled(model.chosenPages.isEmpty)
         }
         readControls

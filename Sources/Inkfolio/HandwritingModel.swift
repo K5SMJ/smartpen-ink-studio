@@ -23,7 +23,7 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var notebookThickness: [NotebookIdentity: Double] = [:]
     @Published private(set) var pageTexts: [PageIdentity: PageText] = [:]
     @Published private(set) var reading: (current: Int, total: Int)?
-    /// Pages ticked in the thumbnail list for reading and exporting together.
+    /// Pages selected together in the thumbnail list for reading and exporting.
     @Published var chosenPages: Set<PageIdentity> = []
     private var readTask: Task<Void, Never>?
     private var lineStylePreferences: NotebookLineStylePreferences?
