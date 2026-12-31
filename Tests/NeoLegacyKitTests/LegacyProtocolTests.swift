@@ -1,0 +1,125 @@
+import Testing
+
+@Test func classicFramesHandleFragmentationAndRejectInvalidInput() throws {
+    try ProtocolChecks.classicFraming()
+}
+
+@Test func classicPageIdentificationPreservesIDs() throws {
+    try ProtocolChecks.classicPageIdentification()
+}
+
+@Test func classicNotebookFiltersMatchSDK() throws {
+    try ProtocolChecks.classicNotebookFilterPayloads()
+}
+
+@Test func classicSettingsMatchSDKAndValidateReadback() throws {
+    try ProtocolChecks.classicSettings()
+}
+
+@Test func characteristicActionsAreAllowlistedByService() throws {
+    try ProtocolChecks.characteristicAllowlist()
+}
+
+@Test func allNotebooksCommandMatchesLegacySDK() throws {
+    try ProtocolChecks.allNotebooksCommand()
+}
+
+@Test func initializationWaitsForNotificationSubscriptions() throws {
+    try ProtocolChecks.initializationWaitsForSubscriptions()
+}
+
+@Test func readyUsesLegacyDiscoveryOrder() throws {
+    try ProtocolChecks.readyFollowsLegacyDiscovery()
+}
+
+@Test func passwordResponseUsesExplicitPINAndAvoidsResetThreshold() throws {
+    try ProtocolChecks.passwordResponseSafety()
+}
+
+@Test func lateReadyRequestAndWaitingDiagnostics() throws {
+    try ProtocolChecks.lateReadyAndWaitingDiagnostics()
+}
+
+@Test func notificationPayloadsAreFormattedAsHex() throws {
+    try ProtocolChecks.notificationPayloadFormatting()
+}
+
+@Test func malformedOrNotReadyRequestsDoNotWrite() throws {
+    try ProtocolChecks.malformedAndNotReadyRequests()
+}
+
+@Test func statusRequiresCompleteFieldsAndPreservesRawValues() throws {
+    try ProtocolChecks.statusFields()
+}
+
+@Test func clockSynchronizationMatchesLegacySDK() throws {
+    try ProtocolChecks.clockSynchronization()
+}
+
+@Test func offlineListDecodesAllSectionsAndRejectsMalformedPackets() throws {
+    try ProtocolChecks.offlineListPackets()
+}
+
+@Test func transportErrorsPropagate() throws {
+    try ProtocolChecks.transportError()
+}
+
+@Test func losslessOfflinePageDecoding() throws {
+    try HandwritingChecks.decoder()
+}
+
+@Test func verifiedIncrementalArchive() throws {
+    try HandwritingChecks.archival()
+}
+
+@Test func offlineTransferAndCompression() throws {
+    try HandwritingChecks.transferAndZIP()
+}
+
+@Test func extraPenBackup() throws {
+    try HandwritingChecks.penBackup()
+}
+
+@Test func automaticPINSafety() throws {
+    try HandwritingChecks.automaticPIN()
+}
+
+@Test func rememberedPINStorage() throws {
+    try HandwritingChecks.pinStorage()
+}
+
+@Test func livePointTimingAndPressure() throws {
+    try HandwritingChecks.live()
+}
+
+@Test func playbackPauseLimitsPreserveWritingTiming() throws {
+    try HandwritingChecks.playback()
+}
+
+@Test func thicknessAndCalligraphySharePressureScaling() throws {
+    try HandwritingChecks.rendering()
+}
+
+@Test func notebookGroupingRetainsSectionAndOwner() throws {
+    try HandwritingChecks.notebookGrouping()
+}
+
+@Test func fullPaperGeometryRetainsMarginsAndZoomScale() throws {
+    try HandwritingChecks.paperGeometry()
+}
+
+@Test func lineStylesAreExclusiveToEachNotebook() throws {
+    try HandwritingChecks.notebookLineStyles()
+}
+
+@Test func bookSpreadsRespectCatalogBoundsAndParity() throws {
+    try HandwritingChecks.bookSpreads()
+}
+
+@Test func notebookFramingMatchesBinding() throws {
+    try HandwritingChecks.bookFrames()
+}
+
+@Test func recognizedTextKeepsCorrections() throws {
+    try HandwritingChecks.recognizedText()
+}

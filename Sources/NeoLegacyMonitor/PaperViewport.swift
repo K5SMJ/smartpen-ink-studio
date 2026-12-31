@@ -1,0 +1,207 @@
+import AppKit
+import NeoLegacyKit
+import SwiftUI
+
+/// The centre canvas: the open book, as large as the window allows.
+struct PaperViewport: View {
+    let page: InkPage
+    let definition: PaperPageDefinition
+    let definitions: [PageIdentity: PaperPageDefinition]
+    let importedPages: [InkPage]
+    let backgrounds: [String: NSImage]
+    let timeline: InkPlaybackTimeline
+    let elapsed: Double
+    let thickness: Double
+    let lineStyle: InkLineStyle
+    let showBackground: Bool
+    let backgroundOpacity: Double
+    /// Ink on plain white, without the book drawn around it.
+    let cleanPage: Bool
+    let displayStyle: BookDisplayStyle
+    let showFollowingPages: Bool
+    let fitPage: Bool
+    let zoom: Double
+    @Binding var fittedZoom: Double
+    let selectPage: (PageIdentity) -> Void
+    let textLayer: TextLayer?
+    @AppStorage(AppTheme.darknessKey) private var darkness = AppTheme.defaultDarkness
+
+    private var bookDefinitions: [UInt32: PaperPageDefinition] {
+        Dictionary(uniqueKeysWithValues: definitions.filter { $0.key.notebook == page.identity.notebook }
+            .map { ($0.key.page, $0.value) })
+    }
+    private var rows: [BookSpread] {
+        let layout = BookPageLayout(catalogPages: Array(bookDefinitions.keys))
+        let all = displayStyle == .spread ? layout.spreads : layout.pages.map { BookSpread(left: nil, right: $0) }
+        guard let index = all.firstIndex(where: { $0.pages.contains(page.identity.page) }) else { return [] }
+        return showFollowingPages ? Array(all.dropFirst(index)) : [all[index]]
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            let book = frame(for: BookSpread(left: nil, right: page.identity.page))
+            let sheets = displayStyle == .spread ? 2.0 : 1
+            let natural = cleanPage
+                ? CGSize(width: book.pageWidth * sheets, height: book.pageHeight)
+                : CGSize(width: book.width, height: book.height)
+            let fitted = max(0.01, min(max(1, proxy.size.width - 48 - (cleanPage ? BookRow.cleanGap : 0)) / natural.width,
+                                       max(1, proxy.size.height - 72) / natural.height))
+            let scale = fitPage ? fitted : zoom
+            ScrollView([.horizontal, .vertical]) {
+                LazyVStack(spacing: 24) {
+                    ForEach(rows) { row in
+                        BookRow(row: row, frame: frame(for: row), selected: page.identity,
+                                definitions: bookDefinitions, importedPages: importedPages,
+                                backgrounds: backgrounds, timeline: timeline, elapsed: elapsed, scale: scale,
+                                thickness: thickness, lineStyle: lineStyle,
+                                showBackground: showBackground && !cleanPage,
+                                backgroundOpacity: backgroundOpacity, cleanPage: cleanPage,
+                                selectPage: selectPage, textLayer: textLayer)
+                    }
+                }
+                .padding(20)
+                .frame(minWidth: proxy.size.width, minHeight: proxy.size.height,
+                       alignment: showFollowingPages ? .top : .center)
+            }
+            .id("\(page.identity.key)-\(displayStyle.rawValue)-\(showFollowingPages)")
+            .onAppear { fittedZoom = fitted }
+            .onChange(of: fitted) { fittedZoom = $0 }
+        }
+        .background(AppTheme(darkness: darkness).canvas)
+    }
+
+    private func frame(for row: BookSpread) -> BookFrame {
+        BookFrame(binding: BookBinding(notebook: page.identity.notebook),
+                  pageWidth: definition.geometry.widthPoints, pageHeight: definition.geometry.heightPoints,
+                  isSpread: displayStyle == .spread, bindsLeft: (row.pages.first ?? 1) % 2 == 1)
+    }
+}
+
+private enum BookImages {
+    private static let cache = NSCache<NSString, NSImage>()
+
+    static func image(_ key: String, svg: () -> String) -> NSImage? {
+        if let image = cache.object(forKey: key as NSString) { return image }
+        guard let image = NSImage(data: Data(svg().utf8)) else { return nil }
+        cache.setObject(image, forKey: key as NSString)
+        return image
+    }
+}
+
+private struct BookRow: View {
+    static let cleanGap = 12.0
+    let row: BookSpread
+    let frame: BookFrame
+    let selected: PageIdentity
+    let definitions: [UInt32: PaperPageDefinition]
+    let importedPages: [InkPage]
+    let backgrounds: [String: NSImage]
+    let timeline: InkPlaybackTimeline
+    let elapsed: Double
+    let scale: Double
+    let thickness: Double
+    let lineStyle: InkLineStyle
+    let showBackground: Bool
+    let backgroundOpacity: Double
+    let cleanPage: Bool
+    let selectPage: (PageIdentity) -> Void
+    let textLayer: TextLayer?
+
+    var body: some View {
+        VStack(spacing: 6) {
+            if cleanPage { plainSheets } else { book }
+            caption.font(.caption).foregroundColor(.secondary)
+        }
+    }
+
+    private var plainSheets: some View {
+        HStack(spacing: Self.cleanGap) {
+            // A spread keeps each side's place, so single first and last pages do not jump.
+            if frame.isSpread {
+                plainSide(row.left)
+                plainSide(row.right)
+            } else {
+                sheet(row.pages.first)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func plainSide(_ number: UInt32?) -> some View {
+        if number != nil {
+            sheet(number)
+        } else {
+            Color.clear.frame(width: frame.pageWidth * scale, height: frame.pageHeight * scale)
+        }
+    }
+
+    private var book: some View {
+        ZStack(alignment: .topLeading) {
+            artwork("cover") { frame.coverSVG }
+                .shadow(color: .black.opacity(0.45), radius: 10, y: 5)
+            if frame.isSpread {
+                sheet(row.left).offset(x: frame.leftPageX * scale, y: frame.margin * scale)
+                sheet(row.right).offset(x: frame.rightPageX * scale, y: frame.margin * scale)
+            } else {
+                sheet(row.pages.first).offset(x: frame.leftPageX * scale, y: frame.margin * scale)
+            }
+            artwork("binding") { frame.bindingSVG }.allowsHitTesting(false)
+        }
+        .frame(width: frame.width * scale, height: frame.height * scale, alignment: .topLeading)
+    }
+
+    /// The selected page is bold; a clean page has no outline to show it.
+    private var caption: Text {
+        row.pages.enumerated().reduce(Text("")) { text, entry in
+            let (index, number) = entry
+            let imported = importedPages.contains { $0.identity.notebook == selected.notebook && $0.identity.page == number }
+            let label = Text("Page \(number)\(imported ? "" : " — not imported")")
+                .fontWeight(cleanPage && number == selected.page ? .bold : .regular)
+            return text + Text(index == 0 ? "" : "  |  ") + label
+        }
+    }
+
+    @ViewBuilder
+    private func artwork(_ layer: String, svg: () -> String) -> some View {
+        if let image = BookImages.image("\(layer)-\(frame)", svg: svg) {
+            Image(nsImage: image).resizable()
+                .frame(width: frame.width * scale, height: frame.height * scale)
+                .accessibilityHidden(true)
+        }
+    }
+
+    @ViewBuilder
+    private func sheet(_ number: UInt32?) -> some View {
+        if let number, let definition = definitions[number] {
+            let identity = PageIdentity(section: selected.section, owner: selected.owner, note: selected.note, page: number)
+            let ink = importedPages.first { $0.identity == identity }
+            let active = identity == selected
+            let pageTimeline = active ? timeline : ink.map { InkPlaybackTimeline(page: $0) }
+            let geometry = definition.geometry
+            ZStack {
+                Color.white
+                if showBackground, let background = backgrounds[definition.backgroundFileName] {
+                    Image(nsImage: background).resizable().opacity(backgroundOpacity)
+                }
+                if let ink, let pageTimeline {
+                    InkPreview(page: ink, timeline: pageTimeline,
+                               elapsed: active ? elapsed : pageTimeline.durationSeconds,
+                               thickness: thickness, lineStyle: lineStyle, geometry: geometry, zoom: scale)
+                }
+            }
+            .frame(width: geometry.widthPoints * scale, height: geometry.heightPoints * scale)
+            .clipped()
+            .overlay(Rectangle().stroke(Color.accentColor, lineWidth: active && frame.isSpread && !cleanPage ? 2 : 0))
+            .contentShape(Rectangle())
+            .onTapGesture { selectPage(identity) }
+            .overlay { if active, let textLayer { TextOverlay(layer: textLayer, geometry: geometry, zoom: scale) } }
+            .accessibilityLabel("Page \(number), \(ink == nil ? "not imported" : "imported handwriting")")
+            .accessibilityAddTraits(.isButton)
+            .accessibilityAction { selectPage(identity) }
+        } else {
+            Color(white: 0.82)
+                .frame(width: frame.pageWidth * scale, height: frame.pageHeight * scale)
+                .overlay(Text("Inside cover").font(.caption).foregroundColor(.black.opacity(0.45)))
+        }
+    }
+}

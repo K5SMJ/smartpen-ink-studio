@@ -1,0 +1,430 @@
+import Foundation
+#if SWIFT_PACKAGE
+@testable import NeoLegacyKit
+#endif
+
+enum HandwritingChecks {
+    private static func require(_ condition: Bool, _ message: String) throws {
+        if !condition { throw LegacyError.invalidData(message) }
+    }
+
+    private static func put<T: FixedWidthInteger>(_ value: T, at offset: Int, in data: inout Data) {
+        var value = value.littleEndian
+        withUnsafeBytes(of: &value) { data.replaceSubrange(offset..<(offset + $0.count), with: $0) }
+    }
+
+    static func fixture(second: Bool = false, single: Bool = false) -> Data {
+        func stroke(_ start: UInt64) -> Data {
+            let points = single ? Data([7, 19, 0, 18, 0, 46, 33, 254])
+                : Data([7, 19, 0, 18, 0, 46, 33, 254, 9, 20, 0, 18, 0, 50, 21, 128])
+            var data = Data(repeating: 0, count: 28)
+            data[0] = 0x4C; data[1] = 0x4E
+            put(start, at: 2, in: &data)
+            put(start + 30, at: 10, in: &data)
+            put(UInt32(single ? 1 : 2), at: 18, in: &data)
+            put(UInt32(0x00010203), at: 23, in: &data)
+            data[27] = points.reduce(0, &+)
+            return data + points
+        }
+        var body = stroke(1000)
+        if second { body += stroke(2000) }
+        var footer = Data(repeating: 0, count: 64)
+        footer.replaceSubrange(0..<4, with: Data("1.01".utf8))
+        put(UInt32(50331675), at: 6, in: &footer)
+        put(UInt32(601), at: 10, in: &footer)
+        put(UInt32(14), at: 14, in: &footer)
+        put(UInt32(second ? 2 : 1), at: 22, in: &footer)
+        put(UInt32(body.count), at: 26, in: &footer)
+        return body + footer
+    }
+
+    static func decoder() throws {
+        let page = try PenFileDecoder.decode(fixture())
+        try require(page.identity == PageIdentity(section: 3, owner: 27, note: 601, page: 14), "Wrong page identity")
+        let stroke = page.strokes[0]
+        try require(stroke.points[0].coordinateX == 19.46 && stroke.points[0].pressure == 254, "Coordinates or pressure changed")
+        try require(stroke.points[0].timestampMilliseconds == 1007, "First delta lost")
+        try require(stroke.points[1].timestampMilliseconds == 1030 &&
+                    stroke.points[1].cumulativeTimestampMilliseconds == 1016 &&
+                    stroke.points[1].deltaMilliseconds == 9, "Final timing distinction lost")
+        let single = try PenFileDecoder.decode(fixture(single: true))
+        try require(single.strokes[0].points.count == 1 && single.strokes[0].points[0].timestampMilliseconds == 1007,
+                    "Single-point stroke lost")
+        var early = fixture(); put(UInt64(10), at: 10, in: &early)
+        let repaired = try PenFileDecoder.decode(early).strokes[0]
+        try require(repaired.endMilliseconds == 1016 && repaired.points[1].timestampMilliseconds == 1016,
+                    "Pen clock step rejected or mistimed")
+        var corrupt = fixture(); corrupt[35] ^= 1
+        var count = fixture(); put(UInt32(2), at: count.count - 64 + 22, in: &count)
+        for bytes in [corrupt, count, Data(fixture().dropLast()), Data(fixture().prefix(20))] {
+            do {
+                _ = try PenFileDecoder.decode(bytes)
+                throw NSError(domain: "Accepted invalid file", code: 1)
+            } catch is LegacyError {}
+        }
+        do {
+            _ = try PenFileDecoder.decode(fixture(), expected: PageIdentity(section: 3, owner: 27, note: 601, page: 15))
+            throw NSError(domain: "Accepted wrong page path", code: 1)
+        } catch is LegacyError {}
+    }
+
+    static func archival() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("neo-archive-check-\(UUID().uuidString)")
+        defer {
+            do { try FileManager.default.removeItem(at: root) }
+            catch { fputs("Test cleanup failed: \(error)\n", stderr) }
+        }
+        let archive = try InkArchive(root: root)
+        try archive.importPen(fixture(), source: "USB:test")
+        try archive.importPen(fixture(), source: "Classic:test")
+        let comparison = try archive.compareTransports()
+        try require(comparison.first?.contains("identical") == true, "Cross-transport comparison failed")
+        try archive.importPen(fixture(second: true), source: "USB:test")
+        let reopened = try InkArchive(root: root)
+        let pages = try reopened.pages()
+        try require(pages.count == 1 && pages[0].strokes.count == 2, "Duplicate or incremental import failed")
+        let repeated = InkPage(identity: pages[0].identity, strokes: [pages[0].strokes[0], pages[0].strokes[0]])
+        try archive.importLive(repeated, packets: Data([0x13]))
+        try archive.importLive(repeated, packets: Data([0x13]))
+        try require(try archive.pages()[0].strokes.count == 3, "Identical-stroke multiplicity was lost or duplicated on reimport")
+        let raw = root.appendingPathComponent("raw/\(InkArchive.digest(fixture())).bin")
+        try require(Data(contentsOf: raw) == fixture(), "Original binary changed")
+        try Data([1]).write(to: raw)
+        do {
+            try reopened.importPen(fixture(), source: "USB:test")
+            throw NSError(domain: "Accepted corrupt archive", code: 1)
+        } catch is LegacyError {}
+    }
+
+    static func transferAndZIP() throws {
+        let source = fixture()
+        let name = "S:\\Data\\50331675\\601\\14\\0.pen"
+        var header = Data(repeating: 0, count: 136)
+        header.replaceSubrange(0..<name.utf8.count, with: Data(name.utf8))
+        put(UInt32(source.count), at: 128, in: &header)
+        put(UInt16(2), at: 132, in: &header)
+        put(UInt16(64), at: 134, in: &header)
+        var transfer = try OfflineTransfer(header, notebook: OfflineNotebook(section: 3, owner: 27, noteID: 601))
+        func chunk(_ index: UInt16, _ bytes: Data) -> Data {
+            var result = Data(repeating: 0, count: 3)
+            put(index, at: 0, in: &result); result[2] = bytes.reduce(0, &+)
+            return result + bytes
+        }
+        let tail = chunk(1, Data(source.dropFirst(64)))
+        _ = try transfer.append(tail)
+        _ = try transfer.append(tail)
+        try require(!transfer.complete, "Repeated chunk completed file")
+        _ = try transfer.append(chunk(0, source.prefix(64)))
+        try require(try transfer.assembled() == source, "Out-of-order chunks changed bytes")
+        var corrupt = tail; corrupt[2] ^= 1
+        do {
+            _ = try transfer.append(corrupt)
+            throw NSError(domain: "Accepted bad checksum", code: 1)
+        } catch is LegacyError {}
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("neo-zip-check-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer {
+            do { try FileManager.default.removeItem(at: folder) }
+            catch { fputs("ZIP test cleanup failed: \(error)\n", stderr) }
+        }
+        try source.write(to: folder.appendingPathComponent("0.pen"))
+        let process = Process()
+        process.executableURL = URL(fileURLWithPath: "/usr/bin/zip")
+        process.currentDirectoryURL = folder
+        process.arguments = ["-q", "file.zip", "0.pen"]
+        try process.run(); process.waitUntilExit()
+        try require(process.terminationStatus == 0, "ZIP fixture generation failed")
+        let zip = try Data(contentsOf: folder.appendingPathComponent("file.zip"))
+        try require(try PenZIP.unpack(zip) == source, "Deflated ZIP failed")
+    }
+
+    static func recognizedText() throws {
+        let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 617, page: 1), strokes: [])
+        func word(_ line: Int, _ text: String, x: Double, y: Double, correction: String? = nil) -> RecognizedWord {
+            RecognizedWord(line: line, recognized: text, correction: correction,
+                           box: CGRect(x: x, y: y, width: 10, height: 4))
+        }
+        let edited = PageText(page: page, words: [
+            word(0, "Tilank-you", x: 0, y: 0, correction: "Thank-you"),
+            word(1, "v..9", x: 0, y: 10, correction: ""),
+            word(2, "Orphan", x: 0, y: 20, correction: "Kept"),
+        ])
+        let rerun = PageText(page: page, words: [
+            word(0, "Thank", x: 0.5, y: 0), word(0, "again", x: 20, y: 0),
+            word(1, "v..g", x: 0, y: 10), word(2, "New", x: 0, y: 30),
+        ]).keepingCorrections(from: edited)
+        let all = Set(rerun.words.indices)
+        try require(rerun.string(for: all) == "Thank-you again\nKept\nNew",
+                    "Corrections were lost, duplicated or reordered: \(rerun.string(for: all))")
+        try require(rerun.string(for: [1]) == "again", "Partial selection exported other words")
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let archive = try InkArchive(root: folder)
+        try archive.saveText(rerun, for: page.identity)
+        try require(try archive.text(for: page.identity) == rerun, "Saved text did not round-trip")
+
+        // Reading a drawn area replaces only the words inside it.
+        let saved = PageText(page: page, words: [
+            word(0, "left", x: 0, y: 0, correction: "Left"), word(0, "rigth", x: 20, y: 0),
+            word(1, "below", x: 0, y: 20),
+        ])
+        let area = CGRect(x: 15, y: -2, width: 20, height: 8)
+        let patched = saved.merging(PageText(page: page, words: [word(0, "right", x: 20, y: 0.5)]), area: area)
+        try require(patched.string(for: Set(patched.words.indices)) == "Left right\nbelow",
+                    "Area reading disturbed text outside the area: \(patched.words.map(\.text))")
+
+        func stroke(at x: UInt16) -> InkStroke {
+            InkStroke(startMilliseconds: 0, endMilliseconds: 1, color: 0, points: [
+                InkPoint(x: x, y: 1, fractionX: 0, fractionY: 0, pressure: 128, deltaMilliseconds: 1,
+                         timestampMilliseconds: 1, cumulativeTimestampMilliseconds: 1)
+            ])
+        }
+        let drawn = InkPage(identity: page.identity, strokes: [stroke(at: 20), stroke(at: 2)])
+        try require(InkTextRecognizer.strokes(of: drawn, in: area) == [drawn.strokes[0]], "Area picked up outside ink")
+    }
+
+    static func bookFrames() throws {
+        let college = BookBinding(notebook: NotebookIdentity(section: 3, owner: 27, note: 617))
+        let pocket = BookBinding(notebook: NotebookIdentity(section: 3, owner: 27, note: 601))
+        try require(college == .spiral && pocket == .sewn, "Notebook binding mapped incorrectly")
+        let spiral = BookFrame(binding: college, pageWidth: 600, pageHeight: 800, isSpread: true)
+        let sewn = BookFrame(binding: pocket, pageWidth: 235, pageHeight: 420, isSpread: true)
+        func rings(_ frame: BookFrame) -> Int { frame.bindingSVG.components(separatedBy: "class=\"ring\"").count - 1 }
+        try require(rings(spiral) == 30 && rings(sewn) == 0, "Spiral needs 30 rings and the pocket book none")
+        try require(spiral.rightPageX + 600 + spiral.margin == spiral.width &&
+                    sewn.rightPageX == sewn.leftPageX + 235, "Facing pages do not fit their cover")
+        let right = BookFrame(binding: college, pageWidth: 600, pageHeight: 800, isSpread: false, bindsLeft: true)
+        let left = BookFrame(binding: college, pageWidth: 600, pageHeight: 800, isSpread: false, bindsLeft: false)
+        try require(right.leftPageX > left.leftPageX && right.width == left.width &&
+                    rings(right) == 30 && rings(left) == 30, "Single page rings are on the wrong edge")
+    }
+
+    static func bookSpreads() throws {
+        let layout = BookPageLayout(catalogPages: Array(1...64))
+        try require(layout.spread(containing: 1) == BookSpread(left: nil, right: 1),
+                    "Opening page was paired with an invented page zero")
+        try require(layout.spread(containing: 2) == BookSpread(left: 2, right: 3) &&
+                    layout.spread(containing: 3) == layout.spread(containing: 2), "Facing-page parity changed")
+        try require(layout.spread(containing: 64) == BookSpread(left: 64, right: nil) &&
+                    layout.spreads.count == 33, "Last page created an out-of-range neighbor")
+        let college = BookPageLayout(catalogPages: Array(1...200))
+        try require(college.spread(containing: 9) == BookSpread(left: 8, right: 9) &&
+                    college.position(of: 100) == 0.5 && college.position(of: 201) == nil,
+                    "Catalog position or College Note spread is incorrect")
+        let sparse = BookPageLayout(catalogPages: [5, 2, 2])
+        try require(sparse.pages == [2, 5] && sparse.spreads == [BookSpread(left: 2, right: nil), BookSpread(left: nil, right: 5)],
+                    "Sparse catalog invented pages or duplicated tabs")
+        try require(BookPageLayout(catalogPages: []).spreads.isEmpty, "Empty catalog generated a spread")
+    }
+
+    static func notebookLineStyles() throws {
+        let suite = "neo-notebook-style-check-\(UUID().uuidString)"
+        guard let defaults = UserDefaults(suiteName: suite) else {
+            throw LegacyError.invalidData("Cannot create isolated style preferences")
+        }
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(InkLineStyle.calligraphy.rawValue, forKey: "neoLegacyInkStyle")
+        let preferences = try NotebookLineStylePreferences(defaults: defaults)
+        let pocket = PageIdentity(section: 3, owner: 27, note: 601, page: 14).notebook
+        let sameBook = PageIdentity(section: 3, owner: 27, note: 601, page: 15).notebook
+        let college = PageIdentity(section: 3, owner: 27, note: 617, page: 9).notebook
+        let otherOwner = PageIdentity(section: 3, owner: 28, note: 601, page: 14).notebook
+        try require(try preferences.style(for: pocket) == .calligraphy, "Legacy appearance was not preserved")
+        defaults.set(1.3, forKey: "neoLegacyInkThickness")
+        preferences.setThickness(4, for: pocket)
+        try require(preferences.thickness(for: sameBook) == 4 && preferences.thickness(for: college) == 1.3,
+                    "Thickness leaked to a different notebook or lost the earlier value")
+        preferences.setStyle(.round, for: pocket)
+        try require(try preferences.style(for: sameBook) == .round &&
+                    preferences.style(for: college) == .calligraphy &&
+                    preferences.style(for: otherOwner) == .calligraphy, "Style leaked to a different notebook")
+        preferences.setStyle(.round, for: college)
+        preferences.setStyle(.calligraphy, for: pocket)
+        let reopened = try NotebookLineStylePreferences(defaults: defaults)
+        try require(try reopened.style(for: pocket) == .calligraphy && reopened.style(for: college) == .round,
+                    "Notebook styles did not survive preference reload")
+        defaults.set("invalid", forKey: "neoLegacyNotebookInkStyle.\(pocket.key)")
+        do {
+            _ = try reopened.style(for: pocket)
+            throw NSError(domain: "Accepted invalid style", code: 1)
+        } catch is LegacyError {}
+    }
+
+    static func paperGeometry() throws {
+        let scale = 600.0 / 72 / 56
+        let pocket = PaperGeometry(widthPoints: 308.975 - 36.8504 * 2,
+                                   heightPoints: 493.227 - 36.8504 * 2,
+                                   originDotX: 36.8504 * scale, originDotY: 36.8504 * scale)
+        let college = PaperGeometry(widthPoints: 612.283, heightPoints: 793.7,
+                                    originDotX: 36.8503 * scale, originDotY: 36.8503 * scale)
+        try pocket.validate(); try college.validate()
+        try require(abs(pocket.widthMM - 83) < 0.01 && abs(pocket.heightMM - 148) < 0.01 &&
+                    abs(college.widthMM - 216) < 0.01 && abs(college.heightMM - 280) < 0.01,
+                    "Paper crop geometry does not match the verified dimensions")
+        let origin = college.location(dotX: college.originDotX, dotY: college.originDotY, zoom: 1)
+        let mark = college.location(dotX: college.originDotX + 10, dotY: college.originDotY + 20, zoom: 1)
+        let zoomed = college.location(dotX: college.originDotX + 10, dotY: college.originDotY + 20, zoom: 2)
+        try require(abs(origin.x) < 0.000001 && abs(origin.y) < 0.000001 &&
+                    abs(mark.x - 67.2) < 0.000001 && abs(mark.y - 134.4) < 0.000001 &&
+                    abs(zoomed.x - mark.x * 2) < 0.000001 && abs(zoomed.y - mark.y * 2) < 0.000001,
+                    "Full-paper positioning or zoom changed coordinate scale")
+        let viewport = CGSize(width: 400, height: 600)
+        let fit = college.fitZoom(in: viewport)
+        try require(abs(college.widthPoints * fit - 400) < 0.000001 && college.heightPoints * fit <= 600,
+                    "Fit page did not fit the complete paper")
+        let invalid = PaperGeometry(widthPoints: 0, heightPoints: 100, originDotX: 0, originDotY: 0)
+        do {
+            try invalid.validate()
+            throw NSError(domain: "Accepted invalid paper", code: 1)
+        } catch is LegacyError {}
+    }
+
+    static func notebookGrouping() throws {
+        let first = PageIdentity(section: 3, owner: 27, note: 601, page: 14)
+        let second = PageIdentity(section: 3, owner: 27, note: 601, page: 15)
+        let otherOwner = PageIdentity(section: 3, owner: 28, note: 601, page: 14)
+        let college = PageIdentity(section: 3, owner: 27, note: 617, page: 6)
+        try require(first.notebook == second.notebook && first.notebook != otherOwner.notebook,
+                    "Notebook grouping lost owner or merged unrelated products")
+        try require(first.notebook.title == "Pocket Note" && college.notebook.title == "College Note 1" &&
+                    otherOwner.notebook.title == "Notebook 601", "Artwork mapping ignored section/owner identity")
+        let groups = Dictionary(grouping: [second, college, first, otherOwner], by: \.notebook)
+        try require(groups.count == 3 && groups[first.notebook]?.sorted().map(\.page) == [14, 15],
+                    "Page tabs lost pages or numeric ordering")
+    }
+
+    static func rendering() throws {
+        let oldWidth = 0.8 + Double(128) / 255 * 1.4
+        try require(abs(InkRendering.width(thickness: 2.2, pressure: 128) - oldWidth) < 0.000001,
+                    "Default thickness changed the existing pressure rule")
+        try require(abs(InkRendering.width(thickness: 4.4, pressure: 128) - oldWidth * 2) < 0.000001 &&
+                    abs(InkRendering.width(thickness: 4, pressure: 255) - 4) < 0.000001,
+                    "Thickness does not scale consistently")
+        let width = InkRendering.width(thickness: 4, pressure: 255)
+        let origin = CGPoint(x: 0, y: 0)
+        let parallel = InkRendering.calligraphyOutline(from: origin, to: CGPoint(x: 20, y: 20),
+                                                       startWidth: width, endWidth: width)
+        let perpendicular = InkRendering.calligraphyOutline(from: origin, to: CGPoint(x: 20, y: -20),
+                                                            startWidth: width, endWidth: width)
+        func span(_ outline: [CGPoint], normal: CGPoint) -> Double {
+            let projections = outline.map { $0.x * normal.x + $0.y * normal.y }
+            return projections.max()! - projections.min()!
+        }
+        let unit = 1 / sqrt(2.0)
+        let thin = span(parallel, normal: CGPoint(x: unit, y: -unit))
+        let thick = span(perpendicular, normal: CGPoint(x: unit, y: unit))
+        try require(abs(thin - width * 0.12) < 0.000001 && abs(thick - width) < 0.000001,
+                    "Chisel nib does not produce direction-dependent thin and thick lines")
+        let dot = InkRendering.calligraphyOutline(from: origin, to: origin, startWidth: width, endWidth: width)
+        try require(dot.count == 4 && abs(span(dot, normal: CGPoint(x: unit, y: unit)) - width) < 0.000001,
+                    "Single-point or repeated-coordinate calligraphy footprint failed")
+        let smallWidth = InkRendering.width(thickness: 4, pressure: 0)
+        let tapered = InkRendering.calligraphyOutline(from: origin, to: CGPoint(x: 20, y: -20),
+                                                      startWidth: smallWidth, endWidth: width)
+        let startCrossSection = tapered.filter { abs($0.x - $0.y) < 1 }
+        let endCrossSection = tapered.filter { abs(($0.x - $0.y) - 40) < 1 }
+        try require(abs(span(startCrossSection, normal: CGPoint(x: unit, y: unit)) - smallWidth) < 0.000001 &&
+                    abs(span(endCrossSection, normal: CGPoint(x: unit, y: unit)) - width) < 0.000001,
+                    "Calligraphy endpoints do not follow the shared pressure thickness rule")
+    }
+
+    static func playback() throws {
+        let identity = PageIdentity(section: 3, owner: 27, note: 601, page: 14)
+        func stroke(_ start: UInt64, _ end: UInt64) -> InkStroke {
+            InkStroke(startMilliseconds: start, endMilliseconds: end, color: 0, points: [
+                InkPoint(x: 1, y: 2, fractionX: 0, fractionY: 0, pressure: 128,
+                         deltaMilliseconds: 100, timestampMilliseconds: start + 100,
+                         cumulativeTimestampMilliseconds: start + 100)
+            ])
+        }
+        let page = InkPage(identity: identity, strokes: [
+            stroke(1000, 2000), stroke(2200, 3200), stroke(13200, 14200), stroke(14700, 15700)
+        ])
+        let original = InkPlaybackTimeline(page: page)
+        try require(original.durationSeconds == 14.7 && original.strokes[2].startSeconds == 12.2,
+                    "Original playback changed")
+        let capped = InkPlaybackTimeline(page: page, maximumGapMilliseconds: 500)
+        try require(abs(capped.durationSeconds - 5.2) < 0.000001 &&
+                    abs(capped.originalDurationSeconds - capped.durationSeconds - 9.5) < 0.000001,
+                    "Long pause was not capped to 500ms")
+        try require(capped.strokes[1].startSeconds == 1.2 && capped.strokes[2].startSeconds == 2.7 &&
+                    capped.strokes[3].startSeconds == 4.2, "Short or threshold-equal gap changed")
+        try require(abs(capped.strokes[2].timeSeconds(for: page.strokes[2].points[0]) - 2.8) < 0.000001 &&
+                    abs(capped.strokes[2].endSeconds - capped.strokes[2].startSeconds - 1) < 0.000001,
+                    "Within-stroke point timing or duration changed")
+        try require(capped.strokes.map(\.stroke) == page.strokes, "Original records mutated")
+        let noGaps = InkPlaybackTimeline(page: page, maximumGapMilliseconds: 0)
+        try require(noGaps.durationSeconds == 4 && noGaps.strokes[3].startSeconds == 3, "Zero cap did not remove all gaps")
+        let overlapping = InkPage(identity: identity, strokes: [
+            stroke(1000, 5000), stroke(2000, 3000), stroke(5200, 6200)
+        ])
+        let overlap = InkPlaybackTimeline(page: overlapping, maximumGapMilliseconds: 500)
+        try require(overlap.durationSeconds == 5.2 && overlap.strokes[2].startSeconds == 4.2,
+                    "Overlapping strokes created a false pause")
+        let empty = InkPlaybackTimeline(page: InkPage(identity: identity, strokes: []), maximumGapMilliseconds: 0)
+        try require(empty.durationSeconds == 0 && empty.strokes.isEmpty, "Empty playback failed")
+    }
+
+    static func live() throws {
+        var decoder = LiveInkDecoder()
+        var down = Data(repeating: 0, count: 13)
+        put(UInt64(1000), at: 0, in: &down)
+        put(UInt32(0x010203), at: 9, in: &down)
+        _ = try decoder.receive(command: 0x13, payload: down)
+        var page = Data(repeating: 0, count: 12)
+        put(UInt32(50331675), at: 0, in: &page)
+        put(UInt32(601), at: 4, in: &page)
+        put(UInt32(14), at: 8, in: &page)
+        _ = try decoder.receive(command: 0x15, payload: page)
+        _ = try decoder.receive(command: 0x11, payload: Data([7, 19, 0, 18, 0, 46, 33, 254]))
+        var up = Data(repeating: 0, count: 9)
+        put(UInt64(1030), at: 0, in: &up); up[8] = 1
+        let result = try decoder.receive(command: 0x13, payload: up)
+        try require(result?.strokes.first?.points.first?.pressure == 254 &&
+                    result?.strokes.first?.points.first?.timestampMilliseconds == 1007, "Live data changed")
+        _ = try decoder.receive(command: 0x13, payload: down)
+        _ = try decoder.receive(command: 0x15, payload: page)
+        _ = try decoder.receive(command: 0x11, payload: Data([7, 19, 0, 18, 0, 46, 33, 254]))
+        put(UInt64(10), at: 0, in: &up)
+        let early = try decoder.receive(command: 0x13, payload: up)
+        try require(early?.strokes.first?.endMilliseconds == 1007, "Live pen clock step rejected")
+    }
+
+    static func penBackup() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let page = PageIdentity(section: 3, owner: 27, note: 601, page: 14)
+        let data = Data([1, 2, 3])
+        let file = try PenBackup.write(data, page: page, root: root)
+        try require(try Data(contentsOf: file) == data, "Backup bytes changed")
+        try require(try PageIdentity.usbPath(file.path) == page, "Backup folder cannot be imported")
+        let other = try PenBackup.write(Data([4]), page: page, root: root)
+        try require(other != file && (try Data(contentsOf: file)) == data, "Earlier backup replaced")
+    }
+
+    static func automaticPIN() throws {
+        func choose(_ saved: String?, retry: UInt8, tried: Bool = false) -> AutoPIN {
+            AutoPIN.choose(savedPIN: saved, retry: retry, reset: 11, factoryTried: tried)
+        }
+        try require(choose(nil, retry: 0) == .factory, "Factory PIN not tried on a fresh counter")
+        try require(choose(nil, retry: 1) == .ask, "Factory PIN spent a try on a used counter")
+        try require(choose(nil, retry: 0, tried: true) == .ask, "Factory PIN tried twice")
+        try require(choose("1234", retry: 2, tried: true) == .saved("1234"), "Saved PIN not preferred")
+        try require(choose("1234", retry: 10) == .ask, "PIN sent on the last try")
+    }
+
+    static func pinStorage() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("pins.json")
+        let store = PenPINStore(file: file)
+        try store.save("1234", for: "AA-BB")
+        try store.save("5678", for: "aa-bb")
+        try require(try PenPINStore(file: file).pin(for: "Aa-Bb") == "5678", "Saved PIN not reloaded")
+        let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
+        try require(mode == 0o600, "PIN file readable by others")
+        try store.remove(for: "AA-BB")
+        try require(try store.pin(for: "aa-bb") == nil, "PIN not removed")
+    }
+}
