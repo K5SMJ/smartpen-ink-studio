@@ -14,6 +14,7 @@ enum InkEdit: Equatable {
     case palette(NotebookIdentity, [UInt32])
     case correction(PageIdentity, RecognizedWord, String?)
     case deletion(PageIdentity, Set<String>)
+    case sequence(PageIdentity, InkSequence)
 }
 
 /// What the controls show for a target; `nil` shape or thickness means the selection is mixed.
@@ -36,9 +37,11 @@ extension HandwritingModel {
     }
 
     /// The page as it should be drawn. The archive keeps the recorded colours.
-    func inked(_ page: InkPage) -> InkPage {
-        visible(page)
-            .colored(inkStyles[page.identity] ?? PageInkStyle(), book: notebookColors[page.identity.notebook])
+    func inked(_ page: InkPage) -> InkPage { coloured(visible(page)) }
+
+    /// Chosen colours, without removing anything.
+    func coloured(_ page: InkPage) -> InkPage {
+        page.colored(inkStyles[page.identity] ?? PageInkStyle(), book: notebookColors[page.identity.notebook])
     }
 
     func hasInk(_ page: InkPage) -> Bool { !visible(page).strokes.isEmpty }
@@ -49,6 +52,13 @@ extension HandwritingModel {
         guard let deleted = deletions[identity], !deleted.isEmpty,
               let page = pages.first(where: { $0.identity == identity }) else { return text }
         return text.hiding(deleted, of: page)
+    }
+
+    /// Changes sharing a `group` undo in one step.
+    func setSequence(page: PageIdentity, group: String? = nil, _ change: (inout InkSequence) -> Void) {
+        guard var sequence = sequences[page] else { return }
+        change(&sequence)
+        perform([.sequence(page, sequence)], group: group)
     }
 
     func delete(_ keys: Set<String>, page: PageIdentity) {
@@ -123,7 +133,8 @@ extension HandwritingModel {
         // Shows the page or book that changed.
         for edit in edits {
             switch edit {
-            case .page(let identity, _), .correction(let identity, _, _), .deletion(let identity, _):
+            case .page(let identity, _), .correction(let identity, _, _), .deletion(let identity, _),
+                 .sequence(let identity, _):
                 if selectedPage != identity { selectedPage = identity }
             case .book(let notebook, _), .palette(let notebook, _):
                 if selectedPage?.notebook != notebook {
@@ -147,6 +158,7 @@ extension HandwritingModel {
         case .page(let identity, _): return inkStyles[identity].map { .page(identity, $0) }
         case .palette(let notebook, _): return palettes[notebook].map { .palette(notebook, $0) }
         case .deletion(let identity, _): return deletions[identity].map { .deletion(identity, $0) }
+        case .sequence(let identity, _): return sequences[identity].map { .sequence(identity, $0) }
         case .correction(let identity, let word, _):
             return wordIndex(word, page: identity).map {
                 .correction(identity, word, pageTexts[identity]?.words[$0].correction)
@@ -165,6 +177,7 @@ extension HandwritingModel {
         case .page(let identity, let styles): saveStyles(styles, for: identity)
         case .palette(let notebook, let palette): savePalette(palette, for: notebook)
         case .deletion(let identity, let keys): saveDeletions(keys, for: identity)
+        case .sequence(let identity, let sequence): saveSequence(sequence, for: identity)
         case .correction(let identity, let word, let correction):
             guard var text = pageTexts[identity], let index = wordIndex(word, page: identity) else { return }
             text.words[index].correction = correction

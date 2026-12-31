@@ -13,6 +13,10 @@ Version 0.1.0 (build 34), developer preview.
 
 ## Not yet verified
 
+Phase 05 (deletion, sequencing, export) is covered by regression checks, including reading back
+exported video, and by scripted in-app tests. It has not been tried by hand: check real Shift/⌘
+clicks on the timeline, the save panels, and exported files in the applications you will use them in.
+
 The hardware checklist below, with this renamed build:
 
 - [ ] Visual check of the window, menus and shortcuts.

@@ -44,7 +44,8 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - Another page or notebook starts again at **Fit**.
 - Choosing a notebook returns to the page you last had open in it.
 
-None of these change the recorded handwriting.
+None of these change the recorded handwriting. The bar under the page is **Hidden**, **Playback** or
+**Sequencing** (⌥⌘T), and the choice is remembered.
 
 In the page list, a plain click opens a page. **Use for Text** reads the selected pages with the text
 tools.
@@ -62,7 +63,55 @@ Pages, ink and recognised words are separate selections that use the usual Mac k
 | Select all / none | ⌘A / Esc, or click blank space |
 
 ⌘A and Esc act on whichever you clicked last: the page list or the page. In the ink, a range follows
-writing order; dragging a box selects, Shift-drag adds and ⌘-drag adds or removes.
+writing order; dragging a box (or a **Lasso**, chosen under **Ink**) selects, Shift-drag adds and
+⌘-drag adds or removes. Right-click ink for **Select Writing Burst** (writing without a long pause)
+or **Select This and Everything Later**, which help with writing on top of other writing.
+
+## Deleting and restoring ink
+
+Select ink on the page or timeline, then press Delete or right-click and choose **Delete Ink**. Deleted
+ink is left out of the page, playback, text and exports; the captured handwriting is kept.
+
+While a page has deleted ink, the toolbar shows **N deleted**. Use it (or right-click) to show the
+deleted ink in red, restore the selected strokes or restore everything, at any time, including after
+quitting. This is separate from Undo.
+
+## Sequencing
+
+**Sequencing** adds a timeline with a time ruler, segments and one bar per stroke.
+
+- Drag on the **ruler** to scrub. Click or drag on the **strokes** to select them; Shift and ⌘ work as
+  above. The selection is the same one as on the page, so it can be deleted, restyled or exported from
+  either place.
+- A page starts as one segment. **Split** at the playhead, **Merge**, or **Auto Segment** at pauses.
+- Name segments and choose **Include in export** in the **Segment** section of the right-hand panel.
+- **Set In** and **Set Out** trim the start and end of the export.
+- Excluding and trimming affect only this page's export sequence, never the notebook. Playing or
+  scrubbing here previews the result.
+
+| Action | Keys |
+| --- | --- |
+| Play / pause | K, or Space (over a zoomed page, Space pans) |
+| Step one frame / five | ← → / Shift-← → |
+| Previous / next segment | ↑ ↓ |
+| Start / end | Home / End |
+| Split / merge | ⌘B / ⇧⌘B |
+| Include or exclude | ⇧E |
+| Set in, set out, clear | I, O, X |
+| Zoom timeline in, out, fit | = − \ |
+
+## Exporting
+
+**Export** (⌘E) shows a preview and saves a copy.
+
+- Content: the sequence, the full page, selected ink, selected segments or pages chosen in the page
+  list; optionally one file per segment.
+- Formats: SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
+- Bounds: the page, cropped to the ink or custom; aspect ratio and, for PNG and video, size.
+- Background: paper, clean, a colour or transparent (MP4 uses white instead).
+- Video: frame rate, writing speed, longest pause and holds at the start and end.
+
+Several files go into a folder without replacing anything already there.
 
 ## Ink shape, thickness and colour
 
@@ -76,7 +125,8 @@ pages and strokes as they are.
   selections) to the book style, and the book to recorded colour, round shape and 2.2 pt.
 - Double-click a swatch (or right-click it) to change it with the macOS colour wheel. Each notebook has
   its own swatches.
-- **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, swatch and text correction changes, until you quit.
+- **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, deletion, segment, swatch and text correction
+  changes, until you quit.
 
 Recorded handwriting is never altered. Sections of the right-hand panel fold away by clicking their
 headings.

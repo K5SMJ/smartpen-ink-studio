@@ -49,6 +49,9 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var inkStyles: [PageIdentity: PageInkStyle] = [:]
     /// Strokes left out of each page, by `InkStroke.contentKey`.
     @Published private(set) var deletions: [PageIdentity: Set<String>] = [:]
+    /// Set by the menu; the window opens the export sheet and clears it.
+    @Published var exportRequested = false
+    @Published private(set) var sequences: [PageIdentity: InkSequence] = [:]
     @Published private(set) var notebookColors: [NotebookIdentity: UInt32] = [:]
     @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
     /// Lasts until the app quits.
@@ -404,6 +407,9 @@ final class HandwritingModel: ObservableObject {
                 if deletions[page.identity] == nil {
                     deletions[page.identity] = try archive.deletions(for: page.identity)
                 }
+                if sequences[page.identity] == nil {
+                    sequences[page.identity] = try archive.sequence(for: page.identity)
+                }
                 let notebook = page.identity.notebook
                 if palettes[notebook] == nil { palettes[notebook] = try archive.palette(for: notebook) }
             }
@@ -419,6 +425,12 @@ final class HandwritingModel: ObservableObject {
     func saveDeletions(_ keys: Set<String>, for page: PageIdentity) {
         deletions[page] = keys
         do { try archive?.saveDeletions(keys, for: page) }
+        catch { report(error) }
+    }
+
+    func saveSequence(_ sequence: InkSequence, for page: PageIdentity) {
+        sequences[page] = sequence
+        do { try archive?.saveSequence(sequence, for: page) }
         catch { report(error) }
     }
 

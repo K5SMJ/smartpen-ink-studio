@@ -13,6 +13,8 @@ text/<section>-<owner>-<note>-<page>.json    recognized text and your correction
 colors/<section>-<owner>-<note>-<page>.json  stroke colors from earlier builds
 colors/palette-<section>-<owner>-<note>.json  a notebook's eight swatches
 styles/<section>-<owner>-<note>-<page>.json  page and stroke ink styles
+deleted/<section>-<owner>-<note>-<page>.json  strokes deleted from the notebook
+sequences/<section>-<owner>-<note>-<page>.json  segments, trim and export settings
 ```
 
 A reader must refuse a `version` it does not know. Archives made before `format.json` existed are
@@ -75,6 +77,13 @@ Some `raw/` files are ZIP containers as sent by the pen; `records/` links them t
 `shape` (`Round` or `Calligraphy`) and `thickness` (points); stroke overrides page, which overrides the
 book. `colors/`: a palette file is an array of eight ARGB integers; page files there (stroke to ARGB)
 were written by earlier builds and are read when no `styles/` file exists. All are optional.
+
+`deleted/`: an array of `"start end pointCount firstX firstY"` stroke keys. Readers should hide these
+strokes; `pages/` still contains them.
+
+`sequences/`: `parts[]` (`start` ms, `name`, `included`; in time order, the first starting at 0, each
+lasting until the next), optional `inPoint` and `outPoint` (ms) and `output` (export settings). It
+affects exports only.
 
 Not in the archive: the book's shape, thickness and colour, view preferences (macOS user defaults),
 and PINs (Keychain).

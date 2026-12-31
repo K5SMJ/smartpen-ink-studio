@@ -84,6 +84,14 @@ import Testing
     try HandwritingChecks.inkDeletion()
 }
 
+@Test func inkSequence() throws {
+    try HandwritingChecks.inkSequence()
+}
+
+@Test func export() throws {
+    try HandwritingChecks.export()
+}
+
 @Test func canvasZoomAndPan() throws {
     try HandwritingChecks.canvasZoomAndPan()
 }

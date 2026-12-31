@@ -26,6 +26,8 @@ let checks: [(String, () throws -> Void)] = [
     ("page multiple selection", HandwritingChecks.pageSelection),
     ("ink selection and colours", HandwritingChecks.inkColorsAndSelection),
     ("non-destructive deletion, lasso and bursts", HandwritingChecks.inkDeletion),
+    ("segments, trimming and sequence timing", HandwritingChecks.inkSequence),
+    ("SVG, PNG, PDF, MP4 and ProRes export", HandwritingChecks.export),
     ("extra pen backup copy", HandwritingChecks.penBackup),
     ("Keychain PIN storage and earlier-file import", HandwritingChecks.pinStorage),
     ("earlier data copied once, source unchanged", HandwritingChecks.folderMigration),

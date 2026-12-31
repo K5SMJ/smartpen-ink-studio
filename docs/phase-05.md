@@ -1,18 +1,16 @@
-# Phase 05 preparation: selection and export
+# Phase 05: ink editing, sequencing and export
 
-Not implemented. Constraints agreed in Phase 04:
+Implemented. Three layers stay separate:
 
-- Exports never modify `pages/`, `raw/` or `live/`. Selections and adjustments are saved separately
-  (for example `selections/<page>.json`), versioned with the archive.
-- Refer to strokes by content (start, end, color, point data), not by index: a later import can
-  insert strokes. `InkArchive` already uses this identity to deduplicate.
-- Build on `InkPlaybackTimeline` (pause compression, speed) and the playback bar for in/out points.
-- Segment automatically by pen-up gaps, with manual splits; select spatially in dot units, as text
-  recognition's drawn area does.
-- Reuse the page list's multiple selection (Shift-click, ⌘-click, blue outline; `PageSelection` and
-  `HandwritingModel.chosenPages`) to choose pages for video and other exports.
-- Spatial selection and chosen colors exist (`InkSelection`, `InkPage.colored`); exports should use
-  the colored page.
-- Render every format from the same geometry (`PaperGeometry`, `InkRendering`): SVG, PNG, PDF first,
-  then MP4 and transparent ProRes 4444 with AVFoundation. Crop, ink appearance and background are
-  export options.
+| Layer | Stored in |
+| --- | --- |
+| Captured handwriting, never edited | `pages/`, `raw/`, `live/` |
+| Notebook edits | `deleted/`, `styles/`, `text/` |
+| Export sequences | `sequences/` |
+
+- Strokes are referred to by content, not index, because a later import can insert strokes.
+- The page and timeline share one selection (`InkLayer.choose` and `InkLayer.menu`).
+- `InkRenderer` draws the preview and every export format.
+- Regression checks `inkSequence` and `export` cover segmentation and read back exported video.
+
+Outstanding: hands-on testing and the hardware checklist in [status](status.md).

@@ -9,7 +9,7 @@ extension Color {
     }
 }
 
-/// What the selected page needs to choose strokes.
+/// The selected page's stroke selection and what can be done with it, shared by the canvas and timeline.
 struct InkLayer {
     /// The strokes that can be chosen; includes deleted ones while they are being shown.
     let page: InkPage
@@ -19,8 +19,56 @@ struct InkLayer {
     /// Deleted strokes drawn faintly so that they can be restored.
     let ghosts: Set<String>
     let lasso: Bool
+    let hasDeleted: Bool
+    let revealed: Binding<Bool>
     let delete: () -> Void
     let restore: () -> Void
+    let export: () -> Void
+
+    /// Applies a click, box or time range with the standard modifiers.
+    func choose(_ picked: [InkStroke], boxed: Bool = false) {
+        let flags = NSEvent.modifierFlags
+        let extend = flags.contains(.shift)
+        selection.wrappedValue = InkSelection.selecting(
+            picked, in: page, selection: selection.wrappedValue,
+            anchor: boxed ? nil : anchor.wrappedValue, extend: extend, toggle: flags.contains(.command))
+        if !extend || anchor.wrappedValue == nil {
+            anchor.wrappedValue = picked.count == 1 ? picked[0].contentKey : nil
+        }
+    }
+
+    /// A right-click on an unselected stroke selects it first, as elsewhere on the Mac.
+    func menu(under: InkStroke?) -> [(String, (() -> Void)?)?] {
+        if let under, !selection.wrappedValue.contains(under.contentKey) {
+            selection.wrappedValue = [under.contentKey]
+            anchor.wrappedValue = under.contentKey
+        }
+        let selected = selection.wrappedValue
+        let live = selected.subtracting(ghosts).count, gone = selected.count - live
+        var items: [(String, (() -> Void)?)?] = [
+            ("Delete Ink" + (live > 0 ? " (\(live))" : ""), live > 0 ? delete : nil),
+        ]
+        if gone > 0 { items.append(("Restore Ink (\(gone))", restore)) }
+        if hasDeleted {
+            let shown = revealed.wrappedValue
+            items.append((shown ? "Hide Deleted Ink" : "Show Deleted Ink", { revealed.wrappedValue = !shown }))
+        }
+        items.append(nil)
+        if let under {
+            let burst = InkBursts.split(page.strokes, pauseMilliseconds: burstPauseMilliseconds)
+                .first { $0.contains { $0.contentKey == under.contentKey } } ?? []
+            items.append(("Select Writing Burst", { selection.wrappedValue = Set(burst.map(\.contentKey)) }))
+            items.append(("Select This and Everything Later", {
+                selection.wrappedValue = Set(page.strokes
+                    .filter { $0.startMilliseconds >= under.startMilliseconds }.map(\.contentKey))
+            }))
+        }
+        items.append(("Select All", { selection.wrappedValue = Set(page.strokes.map(\.contentKey)) }))
+        items.append(("Deselect", selected.isEmpty ? nil : { selection.wrappedValue = [] }))
+        items.append(nil)
+        items.append(("Export…", export))
+        return items
+    }
 }
 
 /// Pauses shorter than this keep strokes in one burst of writing.
@@ -84,7 +132,7 @@ struct InkSelectionOverlay: View {
                 box = nil
                 trail = []
             })
-        .overlay(ContextClick(menu: menu))
+        .overlay(ContextClick { layer.menu(under: stroke(at: $0)) })
         .accessibilityLabel("Ink selection, \(layer.selection.wrappedValue.count) strokes selected")
     }
 
@@ -92,12 +140,12 @@ struct InkSelectionOverlay: View {
         let start = geometry.dot(at: box.origin, zoom: zoom)
         let end = geometry.dot(at: CGPoint(x: box.maxX, y: box.maxY), zoom: zoom)
         let area = CGRect(x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y)
-        apply(InkTextRecognizer.strokes(of: layer.page, in: area), boxed: true)
+        layer.choose(InkTextRecognizer.strokes(of: layer.page, in: area), boxed: true)
     }
 
     private func select(inLasso trail: [CGPoint]) {
-        apply(InkSelection.strokes(of: layer.page, inside: trail.map { geometry.dot(at: $0, zoom: zoom) }),
-              boxed: true)
+        layer.choose(InkSelection.strokes(of: layer.page, inside: trail.map { geometry.dot(at: $0, zoom: zoom) }),
+                     boxed: true)
     }
 
     private func stroke(at location: CGPoint) -> InkStroke? {
@@ -109,7 +157,7 @@ struct InkSelectionOverlay: View {
 
     private func click(_ location: CGPoint) {
         guard let stroke = stroke(at: location) else {
-            if NSEvent.modifierFlags.isDisjoint(with: [.shift, .command]) { apply([]) }
+            if NSEvent.modifierFlags.isDisjoint(with: [.shift, .command]) { layer.choose([]) }
             return
         }
         if NSApp.currentEvent?.clickCount == 2 {
@@ -118,46 +166,7 @@ struct InkSelectionOverlay: View {
             if NSEvent.modifierFlags.isDisjoint(with: [.shift, .command]) { layer.selection.wrappedValue = keys }
             else { layer.selection.wrappedValue.formUnion(keys) }
         } else {
-            apply([stroke])
-        }
-    }
-
-    /// A right-click on an unselected stroke selects it first, as elsewhere on the Mac.
-    private func menu(at location: CGPoint) -> [(String, (() -> Void)?)?] {
-        let under = stroke(at: location)
-        if let under, !layer.selection.wrappedValue.contains(under.contentKey) {
-            layer.selection.wrappedValue = [under.contentKey]
-            layer.anchor.wrappedValue = under.contentKey
-        }
-        let selected = layer.selection.wrappedValue
-        let live = selected.subtracting(layer.ghosts).count, gone = selected.count - live
-        var items: [(String, (() -> Void)?)?] = [
-            ("Delete Ink" + (live > 0 ? " (\(live))" : ""), live > 0 ? layer.delete : nil),
-        ]
-        if gone > 0 { items.append(("Restore Ink (\(gone))", layer.restore)) }
-        items.append(nil)
-        if let under {
-            let burst = InkBursts.split(layer.page.strokes, pauseMilliseconds: burstPauseMilliseconds)
-                .first { $0.contains(under) } ?? []
-            items.append(("Select Writing Burst", { layer.selection.wrappedValue = Set(burst.map(\.contentKey)) }))
-            items.append(("Select This and Everything Later", {
-                layer.selection.wrappedValue = Set(layer.page.strokes
-                    .filter { $0.startMilliseconds >= under.startMilliseconds }.map(\.contentKey))
-            }))
-        }
-        items.append(("Select All", { layer.selection.wrappedValue = Set(layer.page.strokes.map(\.contentKey)) }))
-        items.append(("Deselect", selected.isEmpty ? nil : { layer.selection.wrappedValue = [] }))
-        return items
-    }
-
-    private func apply(_ picked: [InkStroke], boxed: Bool = false) {
-        let flags = NSEvent.modifierFlags
-        let extend = flags.contains(.shift)
-        layer.selection.wrappedValue = InkSelection.selecting(
-            picked, in: layer.page, selection: layer.selection.wrappedValue,
-            anchor: boxed ? nil : layer.anchor.wrappedValue, extend: extend, toggle: flags.contains(.command))
-        if !extend || layer.anchor.wrappedValue == nil {
-            layer.anchor.wrappedValue = picked.count == 1 ? picked[0].contentKey : nil
+            layer.choose([stroke])
         }
     }
 }

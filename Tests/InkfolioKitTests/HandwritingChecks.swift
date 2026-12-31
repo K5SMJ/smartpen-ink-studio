@@ -1,3 +1,4 @@
+import AVFoundation
 import Foundation
 #if SWIFT_PACKAGE
 @testable import InkfolioKit
@@ -282,6 +283,111 @@ enum HandwritingChecks {
                     "Lasso picked the wrong strokes")
         try require(InkBursts.split(strokes, pauseMilliseconds: 2000) == [Array(strokes.prefix(2)), [strokes[2]]],
                     "Bursts were not divided at the long pause")
+    }
+
+    static func inkSequence() throws {
+        let strokes = [1000, 1200, 9000, 20000].map { (time: UInt64) in
+            InkStroke(startMilliseconds: time, endMilliseconds: time + 100, color: 0xFF000000, points: [
+                InkPoint(x: 10, y: 10, fractionX: 0, fractionY: 0, pressure: 128, deltaMilliseconds: 0,
+                         timestampMilliseconds: time, cumulativeTimestampMilliseconds: time),
+                InkPoint(x: 20, y: 20, fractionX: 0, fractionY: 0, pressure: 128, deltaMilliseconds: 100,
+                         timestampMilliseconds: time + 100, cumulativeTimestampMilliseconds: time + 100),
+            ])
+        }
+        let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 601, page: 1), strokes: strokes)
+
+        var sequence = InkSequence()
+        sequence.segment(page, pauseMilliseconds: 2000)
+        try require(sequence.segments(of: page).map(\.strokes.count) == [2, 1, 1], "Wrong automatic segments")
+        sequence.set(part: 1, name: "Middle", included: false)
+        sequence.split(at: 1200)
+        try require(sequence.segments(of: page).map(\.title) == ["Segment 1", "Segment 2", "Middle", "Segment 4"],
+                    "Split moved a name")
+        sequence.merge(0...1)
+        sequence.inPoint = 1200
+        try require(sequence.apply(to: page).strokes == [strokes[1], strokes[3]], "Trim or exclusion ignored")
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let archive = try InkArchive(root: folder)
+        try archive.saveSequence(sequence, for: page.identity)
+        try require(try InkArchive(root: folder).sequence(for: page.identity) == sequence, "Sequence did not persist")
+
+        // Left-out writing does not leave its pause behind; pen-down timing is unchanged.
+        let kept = [strokes[0], strokes[3]]
+        let timeline = InkPlaybackTimeline(page: InkPage(identity: page.identity, strokes: kept),
+                                           omitted: [strokes[2]])
+        try require(timeline.durationSeconds == 0.7, "Omitted writing left a long pause")
+        try require(InkPlaybackTimeline(page: page).keeping { $0 == strokes[3] }.strokes.first?.startSeconds == 19,
+                    "Filtering moved a stroke")
+    }
+
+    static func export() throws {
+        let time: UInt64 = 1000
+        let stroke = InkStroke(startMilliseconds: time, endMilliseconds: time + 200, color: 0xFFFF0000,
+                               points: [(10, time), (20, time + 100), (30, time + 200)].map {
+            InkPoint(x: UInt16($0.0), y: 10, fractionX: 0, fractionY: 0, pressure: 255, deltaMilliseconds: 100,
+                     timestampMilliseconds: $0.1, cumulativeTimestampMilliseconds: $0.1)
+        })
+        let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 601, page: 1), strokes: [stroke])
+        let geometry = PaperGeometry(widthPoints: 200, heightPoints: 100, originDotX: 0, originDotY: 0)
+        func renderer(_ change: (inout InkExportSettings) -> Void) -> InkRenderer {
+            var settings = InkExportSettings()
+            settings.longEdge = 200
+            settings.background = .clear
+            change(&settings)
+            return InkRenderer(page: page, geometry: geometry, style: PageInkStyle(), thickness: 4,
+                               lineStyle: .round, settings: settings)
+        }
+        func pixel(_ image: CGImage, _ x: Int, _ y: Int) -> [UInt8] {
+            var bytes = [UInt8](repeating: 0, count: 4)
+            let context = CGContext(data: &bytes, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                    space: CGColorSpace(name: CGColorSpace.sRGB)!,
+                                    bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue)!
+            context.draw(image, in: CGRect(x: -x, y: y + 1 - image.height, width: image.width, height: image.height))
+            return bytes
+        }
+
+        let still = renderer { _ in }
+        let image = try still.image()
+        // The ink is at y = 10 dots from the top: 67.2 points.
+        try require(image.width == 200 && image.height == 100, "Wrong output size")
+        try require(pixel(image, 134, 67)[0] > 200 && pixel(image, 134, 67)[3] == 255, "Ink missing or upside down")
+        try require(pixel(image, 134, 10)[3] == 0, "Background was not transparent")
+        try require(try still.png().starts(with: [0x89, 0x50, 0x4E, 0x47]), "Not a PNG")
+        try require(try InkRenderer.pdf([still]).starts(with: Array("%PDF".utf8)), "Not a PDF")
+
+        let cropped = renderer { $0.format = .svg; $0.bounds = .content; $0.background = .clean }
+        try require(cropped.crop.width < 160 && cropped.crop.minY > 50, "Did not crop to the ink")
+        let svg = cropped.svg()
+        try require(svg.components(separatedBy: "<line ").count == 3 && svg.contains("#FF0000")
+                        && svg.contains("fill=\"#FFFFFF\""), "SVG is missing ink or background")
+        try require(renderer { $0.aspect = 1 }.size == CGSize(width: 200, height: 200), "Aspect ignored")
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        for format in [InkExportSettings.Format.mp4, .proRes] {
+            let video = renderer {
+                $0.format = format; $0.framesPerSecond = 10; $0.initialHold = 0.5; $0.finalHold = 0.5
+            }
+            let url = folder.appendingPathComponent("page." + format.fileExtension)
+            try video.writeVideo(to: url) { _ in true }
+            let asset = AVURLAsset(url: url)
+            try require(abs(asset.duration.seconds - 1.2) < 0.11, "Wrong video length \(asset.duration.seconds)")
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.requestedTimeToleranceBefore = .zero
+            generator.requestedTimeToleranceAfter = .zero
+            let start = try generator.copyCGImage(at: .zero, actualTime: nil)
+            let end = try generator.copyCGImage(at: CMTime(value: 11, timescale: 10), actualTime: nil)
+            try require(start.width == 200 && start.height == 100, "Wrong video size")
+            try require(pixel(end, 134, 67)[0] > 180 && pixel(end, 134, 67)[1] < 90, "Video has no ink")
+            if format == .proRes {
+                try require(pixel(start, 134, 67)[3] == 0, "ProRes lost transparency")
+            } else {
+                try require(pixel(start, 134, 67)[1] > 230, "Initial hold shows ink")
+            }
+        }
     }
 
     static func inkColorsAndSelection() throws {

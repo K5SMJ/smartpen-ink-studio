@@ -13,6 +13,9 @@
 - Ink colours: per-notebook swatches applied to selected strokes, words or boxes.
 - Shape, thickness and colour for the book, a page or selected ink, with 50-step undo and redo.
 - The right-hand panel's sections can be collapsed.
+- Delete and restore ink without altering the capture; lasso and writing-burst selection.
+- Sequencing timeline with segments, split, merge, trim and the same selection as the page.
+- Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.
 

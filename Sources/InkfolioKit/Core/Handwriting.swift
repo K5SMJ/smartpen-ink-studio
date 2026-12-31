@@ -103,8 +103,20 @@ public struct InkPlaybackTimeline: Sendable {
     public let strokes: [InkPlaybackStroke]
     public let durationSeconds: Double
     public let originalDurationSeconds: Double
+    private static let omittedGapMilliseconds: UInt64 = 500
 
-    public init(page: InkPage, maximumGapMilliseconds: UInt64? = nil) {
+    private init(strokes: [InkPlaybackStroke], durationSeconds: Double, originalDurationSeconds: Double) {
+        self.strokes = strokes
+        self.durationSeconds = durationSeconds
+        self.originalDurationSeconds = originalDurationSeconds
+    }
+
+    /// The same timing with only the strokes that pass.
+    public func keeping(_ include: (InkStroke) -> Bool) -> Self {
+        Self(strokes: strokes.filter { include($0.stroke) }, durationSeconds: durationSeconds,
+             originalDurationSeconds: originalDurationSeconds)
+    }
+    public init(page: InkPage, maximumGapMilliseconds: UInt64? = nil, omitted: [InkStroke] = []) {
         let ordered = page.strokes.enumerated().sorted {
             if $0.element.startMilliseconds != $1.element.startMilliseconds {
                 return $0.element.startMilliseconds < $1.element.startMilliseconds
@@ -121,10 +133,20 @@ public struct InkPlaybackTimeline: Sendable {
         var previousEnd = origin
         var removed: UInt64 = 0
         var entries: [InkPlaybackStroke] = []
+        let skipped = omitted.map(\.startMilliseconds).sorted()
+        var nextSkipped = skipped.firstIndex { $0 >= origin } ?? skipped.count
         for stroke in ordered {
-            if let maximumGapMilliseconds, stroke.startMilliseconds > previousEnd {
+            // A pause holding writing that was left out is kept short, whatever the pause setting.
+            var left = false
+            while nextSkipped < skipped.count, skipped[nextSkipped] < stroke.startMilliseconds {
+                left = true
+                nextSkipped += 1
+            }
+            let limit = left ? min(maximumGapMilliseconds ?? Self.omittedGapMilliseconds,
+                                   Self.omittedGapMilliseconds) : maximumGapMilliseconds
+            if let limit, stroke.startMilliseconds > previousEnd {
                 let gap = stroke.startMilliseconds - previousEnd
-                if gap > maximumGapMilliseconds { removed += gap - maximumGapMilliseconds }
+                if gap > limit { removed += gap - limit }
             }
             let start = Double(stroke.startMilliseconds - origin - removed) / 1000
             let length = stroke.endMilliseconds >= stroke.startMilliseconds

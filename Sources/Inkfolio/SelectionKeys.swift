@@ -7,6 +7,8 @@ struct SelectionKeys: ViewModifier {
     let deselect: () -> Bool
     /// ⌫ or forward delete on selected ink.
     let delete: () -> Bool
+    /// Any other shortcut; true when used.
+    let other: (NSEvent) -> Bool
     @State private var monitor: Any?
 
     func body(content: Content) -> some View {
@@ -24,7 +26,7 @@ struct SelectionKeys: ViewModifier {
                     if flags.isEmpty || flags == .command, event.keyCode == 51 || event.keyCode == 117 {
                         return delete() ? nil : event
                     }
-                    return event
+                    return other(event) ? nil : event
                 }
             }
             .onDisappear {

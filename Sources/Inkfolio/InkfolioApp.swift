@@ -9,6 +9,7 @@ struct InkfolioApp: App {
     @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
     @AppStorage("neoLegacyShowPlaybackBar") private var showPlaybackBar = true
     @AppStorage("neoLegacyTextMode") private var textMode = false
+    @AppStorage("inkfolioSequencing") private var sequencing = false
 
     init() {
         // Before anything reads preferences or opens the archive.
@@ -30,6 +31,9 @@ struct InkfolioApp: App {
                     .keyboardShortcut("o", modifiers: [.command, .shift])
                 Button("Show Archive in Finder") { model.handwriting.revealArchive() }
                 Button("Show Backups in Finder") { model.handwriting.revealBackups() }
+                Divider()
+                Button("Export Ink…") { model.handwriting.exportRequested = true }
+                    .keyboardShortcut("e")
             }
             CommandGroup(replacing: .undoRedo) {
                 // Text fields keep their own undo while being edited.
@@ -63,6 +67,11 @@ struct InkfolioApp: App {
                     .keyboardShortcut("i", modifiers: [.command, .option])
                 Toggle("Playback Bar", isOn: $showPlaybackBar)
                     .keyboardShortcut("b", modifiers: [.command, .option])
+                Toggle("Sequencing Timeline", isOn: Binding(get: { sequencing && showPlaybackBar }, set: {
+                    sequencing = $0
+                    if $0 { showPlaybackBar = true }
+                }))
+                .keyboardShortcut("t", modifiers: [.command, .option])
                 Toggle("Recognized Text", isOn: $textMode)
                     .keyboardShortcut("t", modifiers: [.command, .shift])
             }
