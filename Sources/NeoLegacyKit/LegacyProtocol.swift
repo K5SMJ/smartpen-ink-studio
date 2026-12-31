@@ -89,6 +89,15 @@ public struct PenStatus: Equatable {
     public let batteryRaw: UInt8
     public let memoryUsedRaw: UInt8
     private let bytes: [UInt8]
+    /// The pen reports whole percent; anything above 100 means it is charging.
+    public var batteryPercent: Int? { batteryRaw <= 100 ? Int(batteryRaw) : nil }
+    public var batteryText: String { batteryPercent.map { "\($0)%" } ?? "Charging" }
+    /// Same 20% and 10% thresholds as the original Neo Notes app.
+    public var batteryWarning: String? {
+        guard let percent = batteryPercent, percent <= 20 else { return nil }
+        return percent <= 10 ? "Pen battery is very low (\(percent)%). Charge it now."
+                             : "Pen battery is low (\(percent)%). Charge it soon."
+    }
     public var autoPowerRaw: UInt8? { bytes.count > 21 ? bytes[21] : nil }
     public var accelerationRaw: UInt8? { bytes.count > 22 ? bytes[22] : nil }
     public var autoShutdownRaw: UInt16? {

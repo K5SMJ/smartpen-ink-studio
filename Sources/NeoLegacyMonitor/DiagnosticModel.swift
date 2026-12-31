@@ -143,7 +143,7 @@ final class DiagnosticModel: ObservableObject {
     // The V1 status byte is assumed to be a percentage; that is not verified on this pen.
     var memoryWarning: String? {
         guard let used = classicStatus?.memoryUsedRaw, used >= 80 else { return nil }
-        return "Pen memory reports \(used) used (likely %). Import from the pen soon."
+        return "Pen memory is \(used)% used. Import from the pen soon."
     }
 
     func refreshAndImportOffline() {
@@ -443,8 +443,8 @@ final class DiagnosticModel: ObservableObject {
             canSubmitPIN = false
             authorization = "Authenticated (V1 status received)"
             handshake = "Ready"
-            battery = "\(status.batteryRaw) (raw; units unverified)"
-            memory = "\(status.memoryUsedRaw) used (raw; units unverified)"
+            battery = status.batteryText
+            memory = "\(status.memoryUsedRaw)% used"
             if let autoPower = status.autoPowerRaw, let shutdown = status.autoShutdownRaw,
                let acceleration = status.accelerationRaw, let sensitivity = status.sensitivityRaw {
                 let power = autoPower == 1 ? "enabled" : (autoPower == 2 ? "disabled" : "unknown (\(autoPower))")

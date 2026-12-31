@@ -22,10 +22,12 @@ struct MonitorView: View {
         let theme = AppTheme(darkness: darkness)
         TabView {
             VStack(spacing: 0) {
-                if let warning = model.memoryWarning { memoryBanner(warning) }
+                if let warning = model.memoryWarning { warningBanner(warning) }
+                if model.penReady, let warning = model.classicStatus?.batteryWarning { warningBanner(warning) }
                 HandwritingView(model: model.handwriting,
                                 penStatus: model.offlineStatus == "Not requested" ? "" : "Pen import: \(model.offlineStatus)") {
                     ConnectionIndicator(model: model)
+                    if model.penReady, let status = model.classicStatus { BatteryIndicator(status: status) }
                     Button(model.canDisconnect ? "Disconnect" : "Connect") {
                         if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
                     }
@@ -58,7 +60,7 @@ struct MonitorView: View {
         .preferredColorScheme(theme.scheme)
     }
 
-    private func memoryBanner(_ warning: String) -> some View {
+    private func warningBanner(_ warning: String) -> some View {
         Label(warning, systemImage: "exclamationmark.triangle.fill")
             .font(.callout.bold())
             .foregroundColor(.black)
@@ -136,7 +138,10 @@ struct MonitorView: View {
                 }
             }
             Text("Firmware: \(model.firmware)")
-            Text("Battery: \(model.battery)")
+            if model.penReady {
+                Text("Battery: \(model.battery)")
+                if let warning = model.classicStatus?.batteryWarning { Text(warning).foregroundColor(.orange) }
+            }
             Text("Memory: \(model.memory)")
             if let warning = model.memoryWarning { Text(warning).foregroundColor(.orange) }
             Text("Power: \(model.powerSettings)")

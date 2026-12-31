@@ -230,6 +230,16 @@ enum ProtocolChecks {
         data[16] = 42
         let status = try PenStatus.decode(data)
         try expect(status.batteryRaw == 87 && status.memoryUsedRaw == 42, "wrong status values")
+        data[15] = 128
+        let charging = try PenStatus.decode(data)
+        try expect(status.batteryPercent == 87 && charging.batteryPercent == nil &&
+                   charging.batteryText == "Charging", "battery level or charging misread")
+        let warnings = try [21, 20, 10, 128].map { level -> String? in
+            data[15] = UInt8(level)
+            return try PenStatus.decode(data).batteryWarning
+        }
+        try expect(warnings[0] == nil && warnings[1]?.contains("is low") == true &&
+                   warnings[2]?.contains("very low") == true && warnings[3] == nil, "wrong battery warning")
         try expect(status.autoPowerRaw == nil && status.autoShutdownRaw == nil, "missing settings should be unavailable")
         data.append(contentsOf: Array(repeating: 0, count: 10))
         data[21] = 2

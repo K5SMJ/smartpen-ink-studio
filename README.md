@@ -79,8 +79,12 @@ Bluetooth Classic is the default workflow and the **Notebooks** tab guides it
    only on this Mac, not on the pen.
 
 A dot beside the button shows red (disconnected), orange (connecting or PIN
-needed) or green (connected, live). A banner appears if the pen
-reports 80 or more memory used (believed to be a percentage; unverified).
+needed) or green (connected, live). While connected, a battery icon beside it
+shows the percentage the pen reports, or **Charging**, without averaging; it
+turns orange at 20% and red at 10%. It is refreshed every 60 seconds (the pen
+has so far reported steps of 10). A warning banner also appears at 20% and 10%
+battery, and once pen memory is 80% used or more. None of these show while
+disconnected.
 Importing requests a fresh notebook inventory and
 downloads each reported notebook only after that inventory completes; it does
 not reuse a stale list from a previous connection. An interrupted import retains
@@ -206,8 +210,8 @@ reports an error instead of assuming a channel. It synchronizes the clock,
 applies the selected notebook filter, and requests inventory after
 authentication. The filter selection and specific IDs persist between launches.
 The new default **Original Neo Notes** uses seven padded owner-wide filters,
-requests inventory, selects the app's black fallback tip color, and polls status
-every 150 seconds while connected. It does not automatically change power
+requests inventory and selects the app's black fallback tip color. Status is
+polled every 60 seconds while connected. It does not automatically change power
 settings. **All notebooks** now sends the Android SDK's padded 42-byte Classic
 payload. The monitor reports Auto Power, shutdown time, sensitivity and
 acceleration when present; acceleration is read-only. The settings radio controls

@@ -400,14 +400,14 @@ public final class ClassicPenClient: NSObject, IOBluetoothRFCOMMChannelDelegate 
         }
         if case .originalNeoNotes = notebookFilter {
             onEvent?(.diagnostic("Neo Notes default black pen-tip color requested; power settings unchanged."))
-            statusTimer?.invalidate()
-            statusTimer = Timer.scheduledTimer(withTimeInterval: 150, repeats: true) { [weak self] _ in
-                guard let self, self.authenticated else { return }
-                do {
-                    try self.send(0x21, Data())
-                } catch {
-                    self.fail("Status polling failed: \(error.localizedDescription)")
-                }
+        }
+        statusTimer?.invalidate()
+        statusTimer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
+            guard let self, self.authenticated else { return }
+            do {
+                try self.send(0x21, Data())
+            } catch {
+                self.fail("Status polling failed: \(error.localizedDescription)")
             }
         }
     }
