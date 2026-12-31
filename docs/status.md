@@ -7,6 +7,7 @@ Version 0.1.0 (build 34), developer preview.
 - Regression checks and a fresh-clone build.
 - Migration from the research app on the author's Mac: pages identical, backups copied, PIN moved
   to the Keychain.
+- Smooth wheel and pinch zoom in use on the author's Mac.
 - In the research app, on the F110 (firmware 1.05): live capture, page recognition, stored-writing
   import, automatic power-on.
 
