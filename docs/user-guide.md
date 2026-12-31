@@ -47,6 +47,10 @@ None of these change the recorded handwriting.
 area, chosen pages or the whole book). Select, copy or export text, double-click to correct a word,
 or hide a false detection. Recognition runs on the Mac and makes mistakes.
 
+After you add writing to a page you have read, **Read new writing** reads only the lines that changed
+and leaves other text and corrections alone; adding to a line reads that whole line. **Reread whole
+page** is still available. It appears only as a button: new writing is never read automatically.
+
 ## Paper artwork (optional)
 
 Pages are drawn as plain paper of the measured size. If you have your own copy of the Neo Notes

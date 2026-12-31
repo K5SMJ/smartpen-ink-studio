@@ -63,7 +63,8 @@ Some `raw/` files are ZIP containers as sent by the pen; `records/` links them t
 `records/`: `sha256`, `source`, `byteCount`, `importedAt` (seconds since 2001-01-01 UTC),
 `pages`, `containerSHA256`.
 
-`text/`: `strokeCount`, `pointCount` (to detect stale text), and `words[]` with `line`, `recognized`,
+`text/`: `strokeCount`, `pointCount`, `readStrokes` (optional; which strokes have been read, as
+"start end color pointCount") and `words[]` with `line`, `recognized`,
 `correction` (empty string hides a word) and a box `minX…maxY` in dot units.
 
 Not in the archive: ink style, thickness and view preferences (macOS user defaults), and PINs (Keychain).

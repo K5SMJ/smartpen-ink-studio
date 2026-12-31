@@ -65,8 +65,10 @@ final class HandwritingModel: ObservableObject {
         }
     }
 
-    /// Reads pages one at a time, only when asked. `completion` receives the words found in `area`.
-    func read(_ targets: [InkPage], area: CGRect? = nil, completion: @escaping (Set<Int>) -> Void = { _ in }) {
+    /// Reads pages one at a time, only when asked. With `newOnly`, a page read before has just the lines
+    /// holding unread writing read again. `completion` receives the words found in the areas read.
+    func read(_ targets: [InkPage], area: CGRect? = nil, newOnly: Bool = false,
+              completion: @escaping (Set<Int>) -> Void = { _ in }) {
         guard reading == nil, !targets.isEmpty else { return }
         reading = (1, targets.count)
         readTask = Task { @MainActor [weak self] in
@@ -74,19 +76,27 @@ final class HandwritingModel: ObservableObject {
                 guard let self, !Task.isCancelled else { break }
                 self.reading = (offset + 1, targets.count)
                 guard self.loadSavedText(page.identity) else { continue }
-                do {
-                    let fresh = try await Task.detached(priority: .userInitiated) {
-                        try InkTextRecognizer.recognize(page, area: area)
-                    }.value
-                    // Merge with the text as it is now, so corrections made while reading survive.
-                    let text = self.pageTexts[page.identity]?.merging(fresh, area: area) ?? fresh
-                    self.saveText(text, for: page.identity)
-                    if let area {
-                        completion(Set(text.words.indices.filter {
-                            area.contains(CGPoint(x: text.words[$0].box.midX, y: text.words[$0].box.midY))
-                        }))
-                    }
-                } catch { self.report(error) }
+                var areas = [area]
+                if newOnly, let saved = self.pageTexts[page.identity] {
+                    areas = saved.newWritingAreas(of: page)
+                }
+                var read: [CGRect] = []
+                for area in areas {
+                    do {
+                        let fresh = try await Task.detached(priority: .userInitiated) {
+                            try InkTextRecognizer.recognize(page, area: area)
+                        }.value
+                        // Merge with the text as it is now, so corrections made while reading survive.
+                        let text = self.pageTexts[page.identity]?.tracking(page).merging(fresh, area: area) ?? fresh
+                        self.saveText(text, for: page.identity)
+                        if let area { read.append(area) }
+                    } catch { self.report(error) }
+                }
+                if !read.isEmpty, let words = self.pageTexts[page.identity]?.words {
+                    completion(Set(words.indices.filter { index in
+                        read.contains { $0.contains(CGPoint(x: words[index].box.midX, y: words[index].box.midY)) }
+                    }))
+                }
             }
             self?.reading = nil
         }

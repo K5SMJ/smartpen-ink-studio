@@ -28,17 +28,65 @@ public struct RecognizedWord: Codable, Equatable, Sendable {
 public struct PageText: Codable, Equatable, Sendable {
     public let strokeCount: Int
     public let pointCount: Int
+    /// Which strokes have been read. Missing in text saved before this was tracked.
+    var readStrokes: Set<String>?
     /// In reading order; words sharing `line` are consecutive.
     public var words: [RecognizedWord]
 
-    public init(page: InkPage, words: [RecognizedWord]) {
+    public init(page: InkPage, words: [RecognizedWord], read: [InkStroke]? = nil) {
         strokeCount = page.strokes.count
         pointCount = page.strokes.reduce(0) { $0 + $1.points.count }
+        readStrokes = Set((read ?? page.strokes).map(Self.key))
         self.words = words
     }
 
+    private static func key(_ stroke: InkStroke) -> String {
+        "\(stroke.startMilliseconds) \(stroke.endMilliseconds) \(stroke.color) \(stroke.points.count)"
+    }
+
+    /// Strokes not yet read, or nil when an older saved text cannot say which those are.
+    public func unreadStrokes(of page: InkPage) -> [InkStroke]? {
+        if let readStrokes { return page.strokes.filter { !readStrokes.contains(Self.key($0)) } }
+        // Older text covered the page as it then was: the earliest strokes, if their point total still agrees.
+        guard page.strokes.count >= strokeCount,
+              page.strokes.prefix(strokeCount).reduce(0, { $0 + $1.points.count }) == pointCount else { return nil }
+        return Array(page.strokes.dropFirst(strokeCount))
+    }
+
     public func isCurrent(for page: InkPage) -> Bool {
-        strokeCount == page.strokes.count && pointCount == page.strokes.reduce(0) { $0 + $1.points.count }
+        unreadStrokes(of: page)?.isEmpty ?? false
+    }
+
+    /// Records what an older saved text had read, before more of the page is read.
+    public func tracking(_ page: InkPage) -> PageText {
+        guard readStrokes == nil, let unread = unreadStrokes(of: page) else { return self }
+        var result = self
+        result.readStrokes = Set(page.strokes.map(Self.key)).subtracting(unread.map(Self.key))
+        return result
+    }
+
+    /// The lines holding unread writing, each widened to take in words already read on that line.
+    public func newWritingAreas(of page: InkPage) -> [CGRect] {
+        let boxes = (unreadStrokes(of: page) ?? []).compactMap { stroke -> CGRect? in
+            let x = stroke.points.map(\.coordinateX), y = stroke.points.map(\.coordinateY)
+            guard let minX = x.min(), let maxX = x.max(), let minY = y.min(), let maxY = y.max() else { return nil }
+            // A sliver of padding keeps the edge points and lone dots inside their own box.
+            return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY).insetBy(dx: -0.1, dy: -0.1)
+        }
+        var areas: [CGRect] = []
+        for var box in boxes.sorted(by: { $0.minY < $1.minY }) {
+            while true {
+                if let index = areas.firstIndex(where: { $0.minY <= box.maxY && box.minY <= $0.maxY }) {
+                    box = box.union(areas.remove(at: index))
+                } else if let word = words.first(where: {
+                    $0.box.midY >= box.minY && $0.box.midY <= box.maxY && !box.contains($0.box)
+                }) {
+                    box = box.union(word.box)
+                } else { break }
+            }
+            areas.append(box)
+        }
+        return areas.sorted { $0.minY < $1.minY }
     }
 
     public func string(for indices: Set<Int>) -> String {
@@ -101,6 +149,7 @@ public struct PageText: Codable, Equatable, Sendable {
             }
         }
         var result = self
+        if let readStrokes { result.readStrokes = readStrokes.union(fresh.readStrokes ?? []) }
         result.words = ordered.enumerated().flatMap { number, line in
             line.map { word in
                 var word = word
@@ -128,7 +177,7 @@ public enum InkTextRecognizer {
         let points = strokes.flatMap(\.points)
         guard let minX = points.map(\.coordinateX).min(), let maxX = points.map(\.coordinateX).max(),
               let minY = points.map(\.coordinateY).min(), let maxY = points.map(\.coordinateY).max() else {
-            return PageText(page: page, words: [])
+            return PageText(page: page, words: [], read: strokes)
         }
         let margin = 40.0
         let scale = min(20, 4000 / max(1, maxX - minX, maxY - minY))
@@ -178,7 +227,7 @@ public enum InkTextRecognizer {
                 words.append(RecognizedWord(line: line, recognized: String(part), box: box))
             }
         }
-        return PageText(page: page, words: words)
+        return PageText(page: page, words: words, read: strokes)
     }
 }
 

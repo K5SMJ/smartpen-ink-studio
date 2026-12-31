@@ -6,6 +6,7 @@
 - Remembered PINs moved to the Keychain.
 - Builds without proprietary files: plain built-in paper, optional local artwork import.
 - Versioned, documented archive format with a portable test fixture.
+- **Read new writing**: on request, reads only the lines added since a page was last read.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.
 

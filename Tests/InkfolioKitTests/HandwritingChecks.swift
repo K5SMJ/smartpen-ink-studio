@@ -182,6 +182,38 @@ enum HandwritingChecks {
         }
         let drawn = InkPage(identity: page.identity, strokes: [stroke(at: 20), stroke(at: 2)])
         try require(InkTextRecognizer.strokes(of: drawn, in: area) == [drawn.strokes[0]], "Area picked up outside ink")
+
+        // Writing added after a reading: its line is read again, words on other lines are left alone.
+        func line(_ x: UInt16, _ y: UInt16, at time: UInt64) -> InkStroke {
+            InkStroke(startMilliseconds: time, endMilliseconds: time + 1, color: 0, points: [y, y + 3].map {
+                InkPoint(x: x, y: $0, fractionX: 0, fractionY: 0, pressure: 128, deltaMilliseconds: 1,
+                         timestampMilliseconds: time, cumulativeTimestampMilliseconds: time)
+            })
+        }
+        let before = InkPage(identity: page.identity, strokes: [line(5, 0, at: 1), line(5, 20, at: 2)])
+        var old = PageText(page: before, words: [word(0, "first", x: 0, y: 0), word(1, "second", x: 0, y: 20)])
+        let after = InkPage(identity: page.identity, strokes: before.strokes + [line(40, 21, at: 3), line(5, 40, at: 4)])
+        try require(old.unreadStrokes(of: after) == Array(after.strokes.suffix(2)) && !old.isCurrent(for: after),
+                    "New writing was not detected")
+        let areas = old.newWritingAreas(of: after)
+        try require(areas.count == 2 && areas[0].contains(old.words[1].box) && !areas[0].intersects(old.words[0].box),
+                    "New writing areas are wrong: \(areas)")
+        for area in areas {
+            old = old.merging(PageText(page: after, words: [],
+                                       read: InkTextRecognizer.strokes(of: after, in: area)), area: area)
+        }
+        try require(old.isCurrent(for: after), "Writing stayed unread after reading it")
+
+        // Text saved without a stroke record uses the stored counts, or admits it cannot tell.
+        var legacy = PageText(page: before, words: [])
+        legacy = try JSONDecoder().decode(PageText.self, from: Data(
+            #"{"strokeCount":\#(legacy.strokeCount),"pointCount":\#(legacy.pointCount),"words":[]}"#.utf8))
+        try require(legacy.unreadStrokes(of: after) == Array(after.strokes.suffix(2))
+                        && legacy.tracking(after).isCurrent(for: before), "Older saved text lost its progress")
+        let inserted = InkPage(identity: page.identity, strokes: [
+            InkStroke(startMilliseconds: 0, endMilliseconds: 1, color: 0, points: [after.strokes[0].points[0]])
+        ] + before.strokes)
+        try require(legacy.unreadStrokes(of: inserted) == nil, "Guessed which strokes were new")
     }
 
     static func bookFrames() throws {

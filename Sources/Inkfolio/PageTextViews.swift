@@ -165,18 +165,38 @@ struct TextPanel: View {
                 Button("Stop") { model.stopReading() }.disabled(reading.total == 1)
             }
         } else {
-            Button(multiplePages ? "Read \(targets.count) page(s)" : scope == .area ? "Read area" : "Read page") {
-                showComplete()
-                selection = []
-                let shown = page.identity
-                model.read(targets, area: scope == .area ? area : nil) { found in
-                    guard model.selectedPage == shown else { return }
-                    selection = found
-                    area = nil
+            let unread = scope == .area ? [] : targets.filter(hasNewWriting)
+            if !unread.isEmpty {
+                Button(multiplePages ? "Read new writing (\(unread.count) page(s))" : "Read new writing") {
+                    read(unread, newOnly: true)
                 }
+                .buttonStyle(.borderedProminent)
+                .help("Reads only lines with writing that has not been read. Other text is left as it is.")
+                Button(multiplePages ? "Reread all \(targets.count) page(s)" : "Reread whole page") { read(targets) }
+            } else {
+                Button(multiplePages ? "Read \(targets.count) page(s)" : scope == .area ? "Read area" : "Read page") {
+                    read(targets)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(targets.isEmpty || (scope == .area && area == nil))
             }
-            .buttonStyle(.borderedProminent)
-            .disabled(targets.isEmpty || (scope == .area && area == nil))
+        }
+    }
+
+    /// Never read counts as new only among several pages; a single unread page just offers "Read page".
+    private func hasNewWriting(_ target: InkPage) -> Bool {
+        guard let text = model.pageTexts[target.identity] else { return multiplePages }
+        return !(text.unreadStrokes(of: target)?.isEmpty ?? true)
+    }
+
+    private func read(_ pages: [InkPage], newOnly: Bool = false) {
+        showComplete()
+        selection = []
+        let shown = page.identity
+        model.read(pages, area: scope == .area ? area : nil, newOnly: newOnly) { found in
+            guard model.selectedPage == shown else { return }
+            selection = found
+            area = nil
         }
     }
 
@@ -187,7 +207,7 @@ struct TextPanel: View {
             caption("No handwriting on this page.")
         } else if let text {
             caption("\(visible.count) words on this page")
-            if !text.isCurrent(for: page) { caption("Handwriting was added since this page was last read.") }
+            if !text.isCurrent(for: page) { caption("This page has writing that has not been read.") }
         } else {
             caption("This page has not been read yet.")
         }
