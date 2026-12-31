@@ -34,7 +34,7 @@ Notebooks and page thumbnails are on the left, the open book in the middle, disp
 on the right, and playback and zoom below. Panels can be hidden and resized settings are remembered.
 
 - **Single page** or **Two-page spread**, **Show pages below**, **Clean page** (ink on plain white).
-- **Ink · this book**: Round or Calligraphy, and thickness, saved per notebook.
+- **Ink**: shape, thickness and colour for the book, a page or selected strokes (see below).
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). Playback, page and zoom
   shortcuts work while the playback bar is shown.
@@ -60,12 +60,22 @@ Pages, ink and recognised words are separate selections that use the usual Mac k
 active. In the ink, a range follows
 writing order; dragging a box selects, Shift-drag adds and ⌘-drag adds or removes.
 
-## Ink colours
+## Ink shape, thickness and colour
 
-Unless **Text** is on, click a stroke, double-click a word or drag a box on the finished page. Click a
-swatch to colour the selection; **Original** restores the recorded colour. Double-click a swatch (or
-right-click it) to change it with the macOS colour wheel. Each notebook has its own swatches.
-Changing a swatch does not recolour ink that is not selected. Recorded handwriting is never altered.
+In **Ink**, choose **Apply to: Book, Page or Selection**, then pick Round or Calligraphy, a thickness
+or a colour swatch. Selection overrides Page, which overrides Book, so changing the book leaves custom
+pages and strokes as they are.
+
+- To select, leave **Text** off and click a stroke, double-click a word or drag a box on the finished
+  page. The controls switch to **Selection**, and back again when the selection is cleared.
+- **Reset** returns the chosen level to the one above: a selection to the page style, a page (and its
+  selections) to the book style, and the book to recorded colour, round shape and 2.2 pt.
+- Double-click a swatch (or right-click it) to change it with the macOS colour wheel. Each notebook has
+  its own swatches.
+- **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, swatch and text correction changes, until you quit.
+
+Recorded handwriting is never altered. Sections of the right-hand panel fold away by clicking their
+headings.
 
 ## Text recognition
 

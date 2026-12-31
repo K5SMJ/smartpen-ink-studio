@@ -260,11 +260,45 @@ enum HandwritingChecks {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }
         let archive = try InkArchive(root: folder)
-        try archive.saveColors([keys[1]: 0xFFC62828], for: page.identity)
-        let drawn = page.colored(try archive.colors(for: page.identity))
-        try require(drawn.strokes.map(\.color) == [0xFF000000, 0xFFC62828, 0xFF000000]
+        try archive.saveStyles(PageInkStyle(page: InkStyle(thickness: 4),
+                                            strokes: [keys[1]: InkStyle(color: 0xFFC62828)]), for: page.identity)
+        let styles = try archive.styles(for: page.identity)
+        let drawn = page.colored(styles, book: 0xFF1565C0)
+        try require(drawn.strokes.map(\.color) == [0xFF1565C0, 0xFFC62828, 0xFF1565C0]
                         && drawn.strokes[1].points == strokes[1].points
-                        && drawn.strokes[1].contentKey == keys[1], "Colour changed more than the chosen stroke")
+                        && drawn.strokes[1].contentKey == keys[1], "Stroke colour did not override the book colour")
+
+        var layered = styles
+        layered.modify(strokes: [keys[1]]) { $0.shape = .calligraphy }
+        let book = InkStyle(shape: .round, thickness: 2)
+        try require(layered.style(for: keys[1]).over(book)
+                        == InkStyle(color: 0xFFC62828, shape: .calligraphy, thickness: 4)
+                        && layered.style(for: keys[0]).over(book) == InkStyle(shape: .round, thickness: 4),
+                    "Selection, page and book did not override in that order")
+        layered.modify(strokes: [keys[1]]) { $0 = InkStyle() }
+        try require(layered.strokes.isEmpty, "A reset stroke kept an entry")
+
+        // Colours saved before page styles existed still apply.
+        let old = PageIdentity(section: 3, owner: 27, note: 601, page: 2)
+        try FileManager.default.createDirectory(at: folder.appendingPathComponent("colors"),
+                                                withIntermediateDirectories: true)
+        try JSONEncoder().encode([keys[0]: UInt32(7)])
+            .write(to: folder.appendingPathComponent("colors/\(old.key).json"))
+        try require(try archive.styles(for: old).strokes == [keys[0]: InkStyle(color: 7)],
+                    "Earlier colour file was not read")
+
+        var history = EditHistory<Int>()
+        history.record(before: [0], after: [1], group: "drag")
+        history.record(before: [1], after: [2], group: "drag")
+        history.record(before: [2], after: [3])
+        try require(history.undo() == [2] && history.undo() == [0] && history.undo() == nil
+                        && history.redo() == [2], "A grouped change did not undo as one step")
+        history.record(before: [2], after: [9])
+        try require(!history.canRedo, "A new change kept the redo steps")
+        for value in 0...EditHistory<Int>.limit { history.record(before: [value], after: [value + 1]) }
+        var steps = 0
+        while history.undo() != nil { steps += 1 }
+        try require(steps == 50, "Undo did not keep 50 steps")
         try require(try archive.palette(for: page.identity.notebook) == InkColors.defaultPalette,
                     "Missing palette did not use the default")
     }

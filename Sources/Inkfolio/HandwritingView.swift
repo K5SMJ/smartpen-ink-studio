@@ -20,6 +20,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @AppStorage(TextScope.key) private var textScope = TextScope.page
     @State private var inkSelection: Set<String> = []
     @State private var inkAnchor: String?
+    @State private var inkScope = InkScope.book
+    /// The level to return to once the selection that switched to Selection is cleared.
+    @State private var priorInkScope = InkScope.book
     @FocusState private var correctionFocused: Bool
     @AppStorage("neoLegacyShowLibraryPanel") private var showLibrary = true
     @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
@@ -45,20 +48,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         guard let notebook = model.selectedPage?.notebook else { return nil }
         return model.notebookLineStyles[notebook]
     }
-    private var selectedLineStyle: Binding<InkLineStyle?> {
-        Binding(get: { lineStyle }, set: { style in
-            guard let style, let notebook = model.selectedPage?.notebook else { return }
-            model.setLineStyle(style, for: notebook)
-        })
-    }
     private var thickness: Double {
         model.selectedPage.flatMap { model.notebookThickness[$0.notebook] } ?? 2.2
-    }
-    private var selectedThickness: Binding<Double> {
-        Binding(get: { thickness }, set: { value in
-            guard let notebook = model.selectedPage?.notebook else { return }
-            model.setThickness(value, for: notebook)
-        })
     }
     private var layout: BookPageLayout {
         let notebook = model.selectedPage?.notebook
@@ -137,7 +128,14 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 inkSelection = []; inkAnchor = nil
             }
             // The inspector's Select All also makes the page the active panel.
-            .onChange(of: inkSelection) { if !$0.isEmpty { model.pageListFocused = false } }
+            .onChange(of: inkSelection) { selection in
+                if !selection.isEmpty {
+                    model.pageListFocused = false
+                    if inkScope != .selection { priorInkScope = inkScope; inkScope = .selection }
+                } else if inkScope == .selection {
+                    inkScope = priorInkScope
+                }
+            }
             .onChange(of: textSelection) { if !$0.isEmpty { model.pageListFocused = false } }
             .onChange(of: textScope) { _ in textSelection = []; textArea = nil }
             .onChange(of: textMode) { enabled in
@@ -236,6 +234,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 PaperViewport(page: page, definition: definition, definitions: model.paperDefinitions,
                               importedPages: model.pages.map(model.inked), backgrounds: model.paperBackgrounds,
                               timeline: timeline, elapsed: elapsed, thickness: thickness, lineStyle: lineStyle,
+                              styles: model.inkStyles,
                               showBackground: showPaperBackground, backgroundOpacity: backgroundOpacity,
                               cleanPage: cleanPage,
                               displayStyle: displayStyle, showFollowingPages: showFollowingPages,
@@ -326,10 +325,18 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                               correctionFocused: $correctionFocused) { playing = false; elapsed = duration }
                     Divider()
                 }
-                displayControls
+                InspectorSection("Theme") { themeControls }
                 Divider()
-                inkControls
-                pageInfo
+                InspectorSection("Ink") {
+                    if let page {
+                        InkControls(model: model, page: page, scope: $inkScope, selection: $inkSelection,
+                                    selectable: !textMode)
+                    }
+                }
+                if page != nil {
+                    Divider()
+                    InspectorSection("Page info") { pageInfo }
+                }
             }
             .toggleStyle(.checkbox)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -338,19 +345,24 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     }
 
     @ViewBuilder
-    private var displayControls: some View {
-        PanelHeader("Theme")
+    private var themeControls: some View {
         Text("Darkness \(darkness, specifier: "%.0f")%")
         Slider(value: $darkness, in: 0...100)
             .accessibilityLabel("Theme darkness")
-        Divider()
-        PanelHeader("Display")
+        InspectorSection("Display") { displayControls }
+        InspectorSection("Paper") { paperControls }
+    }
+
+    @ViewBuilder
+    private var displayControls: some View {
         Picker("Display", selection: $displayStyle) {
             ForEach(BookDisplayStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }.pickerStyle(.radioGroup).labelsHidden()
         Toggle("Show pages below", isOn: $showFollowingPages)
-        Divider()
-        PanelHeader("Paper")
+    }
+
+    @ViewBuilder
+    private var paperControls: some View {
         Toggle("Clean page", isOn: $cleanPage)
             .toggleStyle(.button)
             .help("Ink on plain white: no cover, rings, shadow or printed lines")
@@ -363,24 +375,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 .accessibilityLabel("Paper background opacity")
         }
         .disabled(cleanPage)
-    }
-
-    @ViewBuilder
-    private var inkControls: some View {
-        PanelHeader("Ink · this book")
-        Picker("Book line style", selection: selectedLineStyle) {
-            ForEach(InkLineStyle.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
-            if lineStyle == nil { Text("Unavailable").tag(nil as InkLineStyle?).disabled(true) }
-        }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden().disabled(lineStyle == nil)
-        Text("Thickness \(thickness, specifier: "%.1f") pt")
-        Slider(value: selectedThickness, in: 0.2...8, step: 0.1)
-            .disabled(lineStyle == nil)
-            .accessibilityLabel("Ink thickness")
-            .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
-        if let page {
-            InkColorControls(model: model, page: page, selection: $inkSelection)
-                .disabled(textMode)
-        }
     }
 
     @ViewBuilder
@@ -425,8 +419,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @ViewBuilder
     private var pageInfo: some View {
         if let page {
-            Divider()
-            PanelHeader("Page info")
             Text("\(page.identity.notebook.title) · page \(page.identity.page)")
             Text("\(page.strokes.count) strokes")
             if let geometry = model.paperDefinitions[page.identity]?.geometry {
@@ -476,16 +468,21 @@ struct InkPreview: View {
     let lineStyle: InkLineStyle
     let geometry: PaperGeometry
     let zoom: Double
+    /// Page and stroke choices that replace the book's shape and thickness.
+    var overrides = PageInkStyle()
 
     var body: some View {
         Canvas { context, _ in
             func location(_ point: InkPoint) -> CGPoint {
                 geometry.location(dotX: point.coordinateX, dotY: point.coordinateY, zoom: zoom)
             }
+            let plain = overrides.page.isEmpty && overrides.strokes.isEmpty
             for entry in timeline.strokes {
                 let stroke = entry.stroke
                 let visible = stroke.points.prefix { entry.timeSeconds(for: $0) <= elapsed }
                 guard let head = visible.first else { continue }
+                let own = plain ? InkStyle() : overrides.style(for: stroke.contentKey)
+                let thickness = own.thickness ?? self.thickness, lineStyle = own.shape ?? self.lineStyle
                 let rgb = stroke.color & 0xFFFFFF
                 let color = Color(red: Double((rgb >> 16) & 255) / 255,
                                   green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)

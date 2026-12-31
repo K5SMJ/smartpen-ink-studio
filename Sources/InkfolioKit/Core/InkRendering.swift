@@ -1,6 +1,6 @@
 import Foundation
 
-public enum InkLineStyle: String, CaseIterable {
+public enum InkLineStyle: String, CaseIterable, Codable {
     case round = "Round"
     case calligraphy = "Calligraphy"
 }

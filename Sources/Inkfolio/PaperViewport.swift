@@ -13,6 +13,7 @@ struct PaperViewport: View {
     let elapsed: Double
     let thickness: Double
     let lineStyle: InkLineStyle
+    let styles: [PageIdentity: PageInkStyle]
     let showBackground: Bool
     let backgroundOpacity: Double
     /// Ink on plain white, without the book drawn around it.
@@ -54,7 +55,7 @@ struct PaperViewport: View {
                         BookRow(row: row, frame: frame(for: row), selected: page.identity,
                                 definitions: bookDefinitions, importedPages: importedPages,
                                 backgrounds: backgrounds, timeline: timeline, elapsed: elapsed, scale: scale,
-                                thickness: thickness, lineStyle: lineStyle,
+                                thickness: thickness, lineStyle: lineStyle, styles: styles,
                                 showBackground: showBackground && !cleanPage,
                                 backgroundOpacity: backgroundOpacity, cleanPage: cleanPage,
                                 selectPage: selectPage, textLayer: textLayer, inkLayer: inkLayer)
@@ -102,6 +103,7 @@ private struct BookRow: View {
     let scale: Double
     let thickness: Double
     let lineStyle: InkLineStyle
+    let styles: [PageIdentity: PageInkStyle]
     let showBackground: Bool
     let backgroundOpacity: Double
     let cleanPage: Bool
@@ -188,7 +190,8 @@ private struct BookRow: View {
                 if let ink, let pageTimeline {
                     InkPreview(page: ink, timeline: pageTimeline,
                                elapsed: active ? elapsed : pageTimeline.durationSeconds,
-                               thickness: thickness, lineStyle: lineStyle, geometry: geometry, zoom: scale)
+                               thickness: thickness, lineStyle: lineStyle, geometry: geometry, zoom: scale,
+                               overrides: styles[identity] ?? PageInkStyle())
                 }
             }
             .frame(width: geometry.widthPoints * scale, height: geometry.heightPoints * scale)

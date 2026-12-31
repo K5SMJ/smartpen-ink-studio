@@ -27,8 +27,11 @@ final class HandwritingModel: ObservableObject {
     @Published var chosenPages: Set<PageIdentity> = []
     /// Whether the page list, rather than the page itself, was clicked last.
     @Published var pageListFocused = false
-    @Published private(set) var inkColors: [PageIdentity: [String: UInt32]] = [:]
+    @Published private(set) var inkStyles: [PageIdentity: PageInkStyle] = [:]
+    @Published private(set) var notebookColors: [NotebookIdentity: UInt32] = [:]
     @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
+    /// Lasts until the app quits.
+    @Published var history = EditHistory<InkEdit>()
     private var readTask: Task<Void, Never>?
     private var lineStylePreferences: NotebookLineStylePreferences?
     var onLog: ((String) -> Void)?
@@ -109,33 +112,27 @@ final class HandwritingModel: ObservableObject {
     /// Stops after the page currently being read.
     func stopReading() { readTask?.cancel() }
 
-    func setCorrection(_ correction: String?, for word: RecognizedWord, page: PageIdentity) {
-        // Matched by position, because indices change when a page is read again.
-        guard var text = pageTexts[page], let index = text.words.firstIndex(where: {
-            $0.box == word.box && $0.recognized == word.recognized
-        }) else { return }
-        text.words[index].correction = correction == word.recognized ? nil : correction
-        saveText(text, for: page)
-    }
-
-    private func saveText(_ text: PageText, for identity: PageIdentity) {
+    func saveText(_ text: PageText, for identity: PageIdentity) {
         pageTexts[identity] = text
         do { try archive?.saveText(text, for: identity) }
         catch { report(error) }
     }
 
-    func setLineStyle(_ style: InkLineStyle, for notebook: NotebookIdentity) {
+    func saveBookStyle(_ style: InkStyle, for notebook: NotebookIdentity) {
         guard let lineStylePreferences else {
             report(LegacyError.invalidData("Notebook style preferences unavailable"))
             return
         }
-        lineStylePreferences.setStyle(style, for: notebook)
-        notebookLineStyles[notebook] = style
-    }
-
-    func setThickness(_ thickness: Double, for notebook: NotebookIdentity) {
-        lineStylePreferences?.setThickness(thickness, for: notebook)
-        notebookThickness[notebook] = thickness
+        lineStylePreferences.setColor(style.color, for: notebook)
+        notebookColors[notebook] = style.color
+        if let shape = style.shape {
+            lineStylePreferences.setStyle(shape, for: notebook)
+            notebookLineStyles[notebook] = shape
+        }
+        if let thickness = style.thickness {
+            lineStylePreferences.setThickness(thickness, for: notebook)
+            notebookThickness[notebook] = thickness
+        }
     }
 
     private func loadLineStyles(for pages: [InkPage]) {
@@ -145,6 +142,7 @@ final class HandwritingModel: ObservableObject {
         }
         for notebook in Set(pages.map { $0.identity.notebook }) where notebookLineStyles[notebook] == nil {
             notebookThickness[notebook] = lineStylePreferences.thickness(for: notebook)
+            notebookColors[notebook] = lineStylePreferences.color(for: notebook)
             do { notebookLineStyles[notebook] = try lineStylePreferences.style(for: notebook) }
             catch { report(error) }
         }
@@ -380,29 +378,20 @@ final class HandwritingModel: ObservableObject {
         guard let archive else { return }
         do {
             for page in pages {
-                if inkColors[page.identity] == nil { inkColors[page.identity] = try archive.colors(for: page.identity) }
+                if inkStyles[page.identity] == nil { inkStyles[page.identity] = try archive.styles(for: page.identity) }
                 let notebook = page.identity.notebook
                 if palettes[notebook] == nil { palettes[notebook] = try archive.palette(for: notebook) }
             }
         } catch { report(error) }
     }
 
-    /// The page as it should be drawn. The archive keeps the recorded colours.
-    func inked(_ page: InkPage) -> InkPage { page.colored(inkColors[page.identity] ?? [:]) }
-
-    /// `nil` returns the strokes to their recorded colour.
-    func setColor(_ color: UInt32?, for strokes: Set<String>, page: PageIdentity) {
-        // Without loaded colours, an unreadable file would be overwritten.
-        guard !strokes.isEmpty, var colors = inkColors[page] else { return }
-        for key in strokes { colors[key] = color }
-        inkColors[page] = colors
-        do { try archive?.saveColors(colors, for: page) }
+    func saveStyles(_ styles: PageInkStyle, for page: PageIdentity) {
+        inkStyles[page] = styles
+        do { try archive?.saveStyles(styles, for: page) }
         catch { report(error) }
     }
 
-    func setSwatch(_ color: UInt32, at index: Int, notebook: NotebookIdentity) {
-        guard var palette = palettes[notebook], palette.indices.contains(index) else { return }
-        palette[index] = color
+    func savePalette(_ palette: [UInt32], for notebook: NotebookIdentity) {
         palettes[notebook] = palette
         do { try archive?.savePalette(palette, for: notebook) }
         catch { report(error) }

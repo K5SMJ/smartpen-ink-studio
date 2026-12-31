@@ -31,6 +31,19 @@ struct InkfolioApp: App {
                 Button("Show Archive in Finder") { model.handwriting.revealArchive() }
                 Button("Show Backups in Finder") { model.handwriting.revealBackups() }
             }
+            CommandGroup(replacing: .undoRedo) {
+                // Text fields keep their own undo while being edited.
+                Button("Undo") {
+                    if let editor = NSApp.keyWindow?.firstResponder as? NSTextView { editor.undoManager?.undo() }
+                    else { model.handwriting.undo() }
+                }
+                .keyboardShortcut("z")
+                Button("Redo") {
+                    if let editor = NSApp.keyWindow?.firstResponder as? NSTextView { editor.undoManager?.redo() }
+                    else { model.handwriting.redo() }
+                }
+                .keyboardShortcut("z", modifiers: [.command, .shift])
+            }
             CommandMenu("Pen") {
                 Button(model.canDisconnect ? "Disconnect" : "Connect") {
                     if model.canDisconnect { model.disconnect() } else { model.startConnecting() }

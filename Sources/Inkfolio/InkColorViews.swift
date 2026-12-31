@@ -122,50 +122,105 @@ private final class SwatchEditor: NSObject {
     }
 }
 
-/// Swatches for the book, applied to the selected strokes of this page.
-struct InkColorControls: View {
+/// Which level the ink controls change.
+enum InkScope: String, CaseIterable {
+    case book = "Book"
+    case page = "Page"
+    case selection = "Selection"
+}
+
+/// Shape, thickness and colour for the book, the page or the selected strokes.
+struct InkControls: View {
     @ObservedObject var model: HandwritingModel
     let page: InkPage
+    @Binding var scope: InkScope
     @Binding var selection: Set<String>
-    @Environment(\.isEnabled) private var isEnabled
+    /// False while Text takes the clicks on the page.
+    let selectable: Bool
+    /// Counts slider drags so that each one undoes as a single step.
+    @State private var drag = 0
+
+    private var target: InkTarget {
+        switch scope {
+        case .book: return .book
+        case .page: return .page
+        case .selection: return .selection(selection)
+        }
+    }
+    private var canStyle: Bool { scope != .selection || !selection.isEmpty }
 
     var body: some View {
         let notebook = page.identity.notebook
         let palette = model.palettes[notebook] ?? InkColors.defaultPalette
-        Text("Colour")
-        HStack(spacing: 6) {
-            ForEach(palette.indices, id: \.self) { index in
-                swatch(palette[index], index: index, notebook: notebook)
+        let shown = model.shownStyle(target, page: page.identity)
+        Text("Apply to")
+        Picker("Apply to", selection: $scope) {
+            ForEach(InkScope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+        }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
+        Group {
+            Picker("Line shape", selection: Binding(get: { shown.shape }, set: { shape in
+                guard let shape else { return }
+                model.setStyle(target, page: page.identity) { $0.shape = shape }
+            })) {
+                ForEach(InkLineStyle.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
+            }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
+            Text(shown.thickness.map { String(format: "Thickness %.1f pt", $0) } ?? "Thickness: mixed")
+            Slider(value: Binding(get: { shown.thickness ?? model.bookStyle(notebook).thickness ?? 2.2 }, set: { value in
+                // Keyboard steps report no drag, so the target keeps separate changes apart.
+                let group = "thickness \(drag) \(page.identity.key) \(scope.rawValue) \(selection.hashValue)"
+                model.setStyle(target, page: page.identity, group: group) { $0.thickness = value }
+            }), in: 0.2...8, step: 0.1, onEditingChanged: { if $0 { drag += 1 } })
+                .accessibilityLabel("Ink thickness")
+                .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
+            Text("Colour")
+            HStack(spacing: 6) {
+                ForEach(palette.indices, id: \.self) { swatch(palette[$0], index: $0) }
             }
         }
+        .disabled(!canStyle)
         HStack {
             Button("Select All") { selection = Set(page.strokes.map(\.contentKey)) }
-                .disabled(page.strokes.isEmpty)
+                .disabled(!selectable || page.strokes.isEmpty)
             Button("Clear") { selection = [] }.disabled(selection.isEmpty)
-            Button("Original") { model.setColor(nil, for: selection, page: page.identity) }
-                .disabled(selection.isEmpty)
-                .help("Return the selected ink to its recorded colour")
+            Button("Reset") { model.resetStyle(target, page: page.identity) }
+                .disabled(!canStyle)
+                .help(resetHelp)
         }
         .controlSize(.small)
-        Text(!isEnabled ? "Turn off Text to select and colour ink."
-             : selection.isEmpty
-             ? "Click a stroke, double-click a word or drag a box on the page, then click a colour. Double-click a colour to change it."
-             : "\(selection.count) stroke(s) selected")
-            .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+        HStack {
+            Button("Undo") { model.undo() }.disabled(!model.history.canUndo).help("Undo (⌘Z)")
+            Button("Redo") { model.redo() }.disabled(!model.history.canRedo).help("Redo (⇧⌘Z)")
+        }
+        .controlSize(.small)
+        Text(caption).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
-    private func swatch(_ color: UInt32, index: Int, notebook: NotebookIdentity) -> some View {
+    private var caption: String {
+        if !selectable { return "Turn off Text to select ink." }
+        if !selection.isEmpty { return "\(selection.count) stroke(s) selected" }
+        if scope == .selection { return "Click a stroke, double-click a word or drag a box on the page." }
+        return "Selection overrides Page, which overrides Book."
+    }
+
+    private var resetHelp: String {
+        switch scope {
+        case .book: return "Return the book to recorded colour, round shape and 2.2 pt"
+        case .page: return "Return this page, including its selections, to the book style"
+        case .selection: return "Return the selected ink to the page style"
+        }
+    }
+
+    private func swatch(_ color: UInt32, index: Int) -> some View {
         let edit = {
-            let keys = selection, identity = page.identity
+            let target = target, identity = page.identity, group = UUID().uuidString
             SwatchEditor.shared.edit(color) { chosen in
-                model.setSwatch(chosen, at: index, notebook: notebook)
-                model.setColor(chosen, for: keys, page: identity)
+                model.setSwatch(chosen, at: index, target: target, page: identity, group: group)
             }
         }
+        let apply = { model.setStyle(target, page: page.identity) { $0.color = color } }
         return Button {
             // The first click of a double-click applies; the second opens the colour wheel.
-            if NSApp.currentEvent?.clickCount == 2 { edit() }
-            else { model.setColor(color, for: selection, page: page.identity) }
+            if NSApp.currentEvent?.clickCount == 2 { edit() } else { apply() }
         } label: {
             RoundedRectangle(cornerRadius: 4).fill(Color(argb: color))
                 .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.primary.opacity(0.4), lineWidth: 1))
@@ -174,5 +229,34 @@ struct InkColorControls: View {
         .buttonStyle(.plain)
         .contextMenu { Button("Change Colour…", action: edit) }
         .accessibilityLabel("Colour swatch \(index + 1)")
+    }
+}
+
+/// A collapsible part of the inspector that remembers whether it is open.
+struct InspectorSection<Content: View>: View {
+    let title: String
+    let content: Content
+    @AppStorage private var open: Bool
+
+    init(_ title: String, @ViewBuilder content: () -> Content) {
+        self.title = title
+        self.content = content()
+        _open = AppStorage(wrappedValue: true, "inkfolioSectionOpen.\(title)")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Button { open.toggle() } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption2).frame(width: 10)
+                    PanelHeader(title)
+                    Spacer(minLength: 0)
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? "expanded" : "collapsed")
+            if open { content }
+        }
     }
 }

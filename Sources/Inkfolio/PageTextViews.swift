@@ -241,7 +241,8 @@ struct TextPanel: View {
         let hidden = words.filter { $0.text.isEmpty }
         if !hidden.isEmpty {
             Button("Restore \(hidden.count) hidden") {
-                hidden.forEach { model.setCorrection(nil, for: $0, page: page.identity) }
+                let group = UUID().uuidString
+                hidden.forEach { model.setCorrection(nil, for: $0, page: page.identity, group: group) }
             }
         }
         caption("Drag to select; Shift or ⌘-click to adjust. Double-click a word to correct it.")
