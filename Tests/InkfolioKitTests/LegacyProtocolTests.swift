@@ -76,6 +76,10 @@ import Testing
     try HandwritingChecks.transferAndZIP()
 }
 
+@Test func pageMultipleSelection() throws {
+    try HandwritingChecks.pageSelection()
+}
+
 @Test func portablePageFixture() throws {
     try HandwritingChecks.portableFixture()
 }

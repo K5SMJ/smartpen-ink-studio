@@ -216,6 +216,22 @@ enum HandwritingChecks {
         try require(legacy.unreadStrokes(of: inserted) == nil, "Guessed which strokes were new")
     }
 
+    static func pageSelection() throws {
+        func page(_ number: UInt32) -> PageIdentity { PageIdentity(section: 3, owner: 27, note: 601, page: number) }
+        let inked = [page(2), page(3), page(5), page(9)]
+        func click(_ number: UInt32, _ selection: Set<PageIdentity>, extend: Bool = false,
+                   toggle: Bool = false) -> Set<PageIdentity> {
+            PageSelection.clicked(page(number), in: selection, anchor: page(3), available: inked,
+                                  extend: extend, toggle: toggle)
+        }
+        try require(click(9, [page(2)], extend: true) == [page(3), page(5), page(9)], "Shift did not select a range")
+        try require(click(2, [page(9)], extend: true, toggle: true) == [page(2), page(3), page(9)],
+                    "⌘-Shift did not add a range")
+        try require(click(9, [], toggle: true) == [page(3), page(9)], "First ⌘-click dropped the open page")
+        try require(click(5, [page(3), page(5)], toggle: true) == [page(3)], "⌘-click did not remove a page")
+        try require(click(4, [page(3)], extend: true) == [page(3)], "A blank page changed the selection")
+    }
+
     static func bookFrames() throws {
         let college = BookBinding(notebook: NotebookIdentity(section: 3, owner: 27, note: 617))
         let pocket = BookBinding(notebook: NotebookIdentity(section: 3, owner: 27, note: 601))

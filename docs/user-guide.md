@@ -41,6 +41,10 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 
 None of these change the recorded handwriting.
 
+In the page list, **Shift-click** selects a range of written pages and **⌘-click**
+adds or removes one; a plain click opens a page and clears the selection. **Use for Text** reads the
+selected pages with the text tools.
+
 ## Text recognition
 
 **Text** (⇧⌘T) shows recognized words. Nothing is read until you click **Read** (this page, a drawn

@@ -9,6 +9,7 @@ struct LibraryPanel: View {
     @AppStorage("neoLegacyShowPaperBackground") private var showPaperBackground = true
     @AppStorage("neoLegacyTextMode") private var textMode = false
     @AppStorage(TextScope.key) private var textScope = TextScope.page
+    @State private var anchor: PageIdentity?
 
     private var notebooks: [NotebookIdentity] { Set(model.pages.map { $0.identity.notebook }).sorted() }
 
@@ -27,8 +28,43 @@ struct LibraryPanel: View {
                 }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
             }
             thumbnails
+            if !model.chosenPages.isEmpty { selectionBar }
         }
         .padding(10)
+    }
+
+    private var selectionBar: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Divider()
+            Text("\(model.chosenPages.count) page(s) selected").font(.caption)
+            HStack {
+                if !(textMode && textScope == .chosen) {
+                    Button("Use for Text") { textMode = true; textScope = .chosen }
+                        .help("Opens Text with these pages chosen. Nothing is read until you click Read.")
+                }
+                Button("Clear") { model.chosenPages = []; anchor = nil }
+            }.controlSize(.small)
+        }
+    }
+
+    /// Click opens a page; Shift-click selects a range; ⌘-click adds or removes one.
+    private func click(_ identity: PageIdentity) {
+        let flags = NSEvent.modifierFlags
+        let extend = flags.contains(.shift)
+        let toggle = flags.contains(.command)
+        guard extend || toggle else {
+            model.chosenPages = []
+            anchor = nil
+            model.selectedPage = identity
+            return
+        }
+        let start = anchor.flatMap { $0.notebook == identity.notebook ? $0 : nil } ?? model.selectedPage ?? identity
+        let available = model.pages.filter { !$0.strokes.isEmpty }.map(\.identity)
+        guard available.contains(identity) else { return }
+        model.chosenPages = PageSelection.clicked(identity, in: model.chosenPages, anchor: start,
+                                                  available: available, extend: extend, toggle: toggle)
+        anchor = extend ? start : identity
+        if textMode { textScope = .chosen }
     }
 
     private func notebookRow(_ notebook: NotebookIdentity) -> some View {
@@ -94,13 +130,15 @@ struct LibraryPanel: View {
             let identity = PageIdentity(section: notebook.section, owner: notebook.owner, note: notebook.note, page: number)
             let definition = model.paperDefinitions[identity]
             let selected = model.selectedPage == identity
-            Button { model.selectedPage = identity } label: {
+            let chosen = model.chosenPages.contains(identity)
+            Button { click(identity) } label: {
                 VStack(spacing: 2) {
                     PageThumbnail(page: imported[number], geometry: definition?.geometry,
                                   background: showPaperBackground
                                     ? definition?.backgroundFileName.flatMap { model.paperBackgrounds[$0] } : nil,
                                   width: width)
                         .equatable()
+                        .overlay(Color.accentColor.opacity(chosen ? 0.3 : 0))
                         .overlay(Rectangle().stroke(selected ? Color.accentColor : .clear, lineWidth: 3))
                     Text("\(number)")
                         .font(.caption2.weight(imported[number] == nil ? .regular : .bold))
@@ -109,9 +147,9 @@ struct LibraryPanel: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Page \(number), \(imported[number] == nil ? "not imported" : "imported handwriting")")
-            .accessibilityAddTraits(selected ? .isSelected : [])
+            .accessibilityAddTraits(selected || chosen ? .isSelected : [])
             .overlay(alignment: .topTrailing) {
-                if textMode, textScope == .chosen, imported[number] != nil { tick(identity) }
+                if chosen || (textMode && textScope == .chosen), imported[number] != nil { tick(identity) }
             }
         } else {
             Color.clear.frame(width: width, height: 1)
@@ -128,7 +166,7 @@ struct LibraryPanel: View {
                 .padding(4)
         }
         .buttonStyle(.plain)
-        .accessibilityLabel("Choose page \(identity.page) for reading")
+        .accessibilityLabel("Select page \(identity.page)")
         .accessibilityAddTraits(ticked ? .isSelected : [])
     }
 }
