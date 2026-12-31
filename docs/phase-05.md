@@ -9,6 +9,8 @@ Not implemented. Constraints agreed in Phase 04:
 - Build on `InkPlaybackTimeline` (pause compression, speed) and the playback bar for in/out points.
 - Segment automatically by pen-up gaps, with manual splits; select spatially in dot units, as text
   recognition's drawn area does.
+- Reuse the page list's multiple selection (Shift-click, ⌘-click, blue outline; `PageSelection` and
+  `HandwritingModel.chosenPages`) to choose pages for video and other exports.
 - Render every format from the same geometry (`PaperGeometry`, `InkRendering`): SVG, PNG, PDF first,
   then MP4 and transparent ProRes 4444 with AVFoundation. Crop, ink appearance and background are
   export options.
