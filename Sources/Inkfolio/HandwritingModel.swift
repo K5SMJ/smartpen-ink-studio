@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import Foundation
-import NeoLegacyKit
+import InkfolioKit
 
 final class HandwritingModel: ObservableObject {
     @Published var usbEnabled = UserDefaults.standard.bool(forKey: "neoLegacyUSBEnabled") {
@@ -28,7 +28,7 @@ final class HandwritingModel: ObservableObject {
     private var readTask: Task<Void, Never>?
     private var lineStylePreferences: NotebookLineStylePreferences?
     var onLog: ((String) -> Void)?
-    private let queue = DispatchQueue(label: "NeoLegacyKit.archive", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.k5smj.smartpen-inkfolio.archive", qos: .userInitiated)
     private var archive: InkArchive?
     /// Only touched on `queue`.
     private var newestImport: (page: PageIdentity, written: UInt64)?
@@ -36,8 +36,7 @@ final class HandwritingModel: ObservableObject {
     private var activeMount: URL?
     private var liveDecoder = LiveInkDecoder()
     private var livePackets = Data()
-    let archiveURL = FileManager.default.homeDirectoryForCurrentUser
-        .appendingPathComponent("Library/Application Support/NeoLegacyKit/Handwriting")
+    let archiveURL = AppMigration.supportFolder.appendingPathComponent("Handwriting")
 
     func start() {
         loadNotebookCovers()
@@ -145,38 +144,30 @@ final class HandwritingModel: ObservableObject {
     }
 
     private func loadPaperDefinitions() {
+        let folder = AppMigration.supportFolder.appendingPathComponent("NotebookPaper")
+        var catalog = PaperCatalog.generic
         do {
-            guard let url = Bundle.main.url(forResource: "catalog", withExtension: "json", subdirectory: "NotebookPaper") else {
-                throw LegacyError.invalidData("Verified paper catalog not bundled; full-page preview unavailable")
+            if let imported = try PaperCatalog.imported(from: folder) {
+                catalog.merge(imported) { _, new in new }
             }
-            let catalog = try JSONDecoder().decode([String: [PaperPageDefinition]].self, from: Data(contentsOf: url))
-            for (key, definitions) in catalog {
-                let fields = key.split(separator: "-")
-                guard fields.count == 3, let section = UInt8(fields[0]), let owner = UInt32(fields[1]),
-                      owner <= 0xFFFFFF, let note = UInt32(fields[2]) else {
-                    throw LegacyError.invalidData("Invalid notebook identity in paper catalog")
-                }
-                for definition in definitions {
-                    try definition.geometry.validate()
-                    guard definition.backgroundFileName == "\(key)-1.jpg" || definition.backgroundFileName == "\(key)-2.jpg" else {
-                        throw LegacyError.invalidData("Unexpected paper background filename")
-                    }
-                    let identity = PageIdentity(section: section, owner: owner, note: note, page: definition.page)
-                    guard paperDefinitions[identity] == nil else { throw LegacyError.invalidData("Duplicate page in paper catalog") }
-                    paperDefinitions[identity] = definition
-                    if paperBackgrounds[definition.backgroundFileName] == nil {
-                        let backgroundURL = url.deletingLastPathComponent().appendingPathComponent(definition.backgroundFileName)
-                        guard let image = NSImage(contentsOf: backgroundURL) else {
-                            throw LegacyError.invalidData("Cannot load paper background \(definition.backgroundFileName)")
-                        }
-                        paperBackgrounds[definition.backgroundFileName] = image
-                    }
-                }
-            }
-            onLog?("Loaded \(paperDefinitions.count) verified paper definitions and \(paperBackgrounds.count) backgrounds.")
         } catch {
-            onLog?("ERROR: Paper catalog: \(error.localizedDescription)")
+            onLog?("ERROR: Imported paper ignored, using plain pages: \(error.localizedDescription)")
         }
+        for (key, definitions) in catalog {
+            let fields = key.split(separator: "-")
+            guard fields.count == 3, let section = UInt8(fields[0]), let owner = UInt32(fields[1]),
+                  owner <= 0xFFFFFF, let note = UInt32(fields[2]) else {
+                onLog?("ERROR: Invalid notebook identity in paper catalog: \(key)")
+                continue
+            }
+            for definition in definitions {
+                paperDefinitions[PageIdentity(section: section, owner: owner, note: note, page: definition.page)] = definition
+                if let name = definition.backgroundFileName, paperBackgrounds[name] == nil {
+                    paperBackgrounds[name] = NSImage(contentsOf: folder.appendingPathComponent(name))
+                }
+            }
+        }
+        onLog?("Loaded \(paperDefinitions.count) paper definitions and \(paperBackgrounds.count) backgrounds.")
     }
 
     private func updateUSBMonitoring() {

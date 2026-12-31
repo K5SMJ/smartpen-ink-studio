@@ -1,6 +1,6 @@
 import Foundation
 #if SWIFT_PACKAGE
-@testable import NeoLegacyKit
+@testable import InkfolioKit
 #endif
 
 enum HandwritingChecks {
@@ -416,15 +416,71 @@ enum HandwritingChecks {
 
     static func pinStorage() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
-        defer { try? FileManager.default.removeItem(at: folder) }
-        let file = folder.appendingPathComponent("pins.json")
-        let store = PenPINStore(file: file)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let service = "com.k5smj.smartpen-inkfolio.check.\(UUID().uuidString)"
+        let store = PenPINStore(service: service)
+        defer {
+            try? store.remove(for: "aa-bb")
+            try? store.remove(for: "cc-dd")
+            try? FileManager.default.removeItem(at: folder)
+        }
         try store.save("1234", for: "AA-BB")
         try store.save("5678", for: "aa-bb")
-        try require(try PenPINStore(file: file).pin(for: "Aa-Bb") == "5678", "Saved PIN not reloaded")
-        let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
-        try require(mode == 0o600, "PIN file readable by others")
+        try require(try PenPINStore(service: service).pin(for: "Aa-Bb") == "5678", "Saved PIN not reloaded")
+        let old = folder.appendingPathComponent("pen-pins.json")
+        try Data(#"{"aa-bb":"1111","cc-dd":"2222"}"#.utf8).write(to: old)
+        try require(try store.importPINs(from: old) == 1, "Wrong number of earlier PINs imported")
+        try require(try store.pin(for: "aa-bb") == "5678", "Earlier file replaced a newer PIN")
+        try require(try store.pin(for: "cc-dd") == "2222", "Earlier PIN not imported")
         try store.remove(for: "AA-BB")
-        try require(try store.pin(for: "aa-bb") == nil, "PIN not removed")
+        try require(try !store.hasPIN(for: "aa-bb"), "PIN not removed")
+    }
+
+    static func folderMigration() throws {
+        let manager = FileManager.default
+        let root = manager.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? manager.removeItem(at: root) }
+        let old = root.appendingPathComponent("old"), new = root.appendingPathComponent("new")
+        try manager.createDirectory(at: old.appendingPathComponent("Handwriting"), withIntermediateDirectories: true)
+        try Data([1]).write(to: old.appendingPathComponent("Handwriting/page"))
+        try Data([2]).write(to: old.appendingPathComponent("pen-pins.json"))
+        try require(try AppFolders.copyOnce(from: old, to: new, excluding: ["pen-pins.json"]), "Nothing migrated")
+        try require(try Data(contentsOf: new.appendingPathComponent("Handwriting/page")) == Data([1]), "Data changed")
+        try require(!manager.fileExists(atPath: new.appendingPathComponent("pen-pins.json").path), "Plaintext PINs copied")
+        try require(manager.fileExists(atPath: old.appendingPathComponent("pen-pins.json").path), "Source changed")
+        try Data([3]).write(to: old.appendingPathComponent("Handwriting/page"))
+        try require(try !AppFolders.copyOnce(from: old, to: new), "Migrated twice")
+        try require(try Data(contentsOf: new.appendingPathComponent("Handwriting/page")) == Data([1]), "Newer data replaced")
+    }
+
+    static func paperCatalog() throws {
+        let generic = PaperCatalog.generic
+        try require(generic["3-27-601"]?.count == 64 && generic["3-27-617"]?.count == 200, "Wrong page counts")
+        for definition in generic.values.flatMap({ $0 }) { try definition.geometry.validate() }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try require(try PaperCatalog.imported(from: folder) == nil, "Missing catalog reported as present")
+        let entry = #"{"page":1,"geometry":{"widthPoints":10,"heightPoints":20,"originDotX":0,"originDotY":0},"backgroundFileName":"../x.jpg"}"#
+        try Data(#"{"3-27-601":[\#(entry)]}"#.utf8).write(to: folder.appendingPathComponent("catalog.json"))
+        do {
+            _ = try PaperCatalog.imported(from: folder)
+            try require(false, "Unsafe background path accepted")
+        } catch is LegacyError {}
+    }
+
+    static func archiveVersion() throws {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: root) }
+        _ = try InkArchive(root: root)
+        let file = root.appendingPathComponent("format.json")
+        try require(String(decoding: try Data(contentsOf: file), as: UTF8.self)
+                        .contains("\"version\":1"), "Archive version not recorded")
+        _ = try InkArchive(root: root)
+        try Data(#"{"format":"smartpen-inkfolio-archive","version":2}"#.utf8).write(to: file)
+        do {
+            _ = try InkArchive(root: root)
+            try require(false, "Newer archive opened")
+        } catch is LegacyError {}
     }
 }

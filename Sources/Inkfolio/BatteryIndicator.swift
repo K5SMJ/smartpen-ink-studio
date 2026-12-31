@@ -1,4 +1,4 @@
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 
 /// Filled to the reported percentage; SF battery symbols only step in quarters.

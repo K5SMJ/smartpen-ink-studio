@@ -5,24 +5,24 @@ import PackageDescription
 let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 
 let package = Package(
-    name: "NeoLegacyKit",
+    name: "SmartpenInkfolio",
     platforms: [.macOS(.v13)],
     products: [
-        .library(name: "NeoLegacyKit", targets: ["NeoLegacyKit"]),
-        .executable(name: "neo-legacy-diagnostic", targets: ["NeoLegacyDiagnostic"]),
-        .executable(name: "neo-legacy-monitor", targets: ["NeoLegacyMonitor"]),
+        .library(name: "InkfolioKit", targets: ["InkfolioKit"]),
+        .executable(name: "inkfolio-diagnostic", targets: ["InkfolioDiagnostic"]),
+        .executable(name: "smartpen-inkfolio", targets: ["Inkfolio"]),
     ],
     targets: [
-        .target(name: "NeoLegacyKit"),
+        .target(name: "InkfolioKit"),
         .executableTarget(
-            name: "NeoLegacyDiagnostic",
-            dependencies: ["NeoLegacyKit"],
+            name: "InkfolioDiagnostic",
+            dependencies: ["InkfolioKit"],
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
                 "-Xlinker", "\(packageDirectory)/DiagnosticInfo.plist",
             ])]
         ),
-        .executableTarget(name: "NeoLegacyMonitor", dependencies: ["NeoLegacyKit"]),
-        .testTarget(name: "NeoLegacyKitTests", dependencies: ["NeoLegacyKit"]),
+        .executableTarget(name: "Inkfolio", dependencies: ["InkfolioKit"]),
+        .testTarget(name: "InkfolioKitTests", dependencies: ["InkfolioKit"]),
     ]
 )

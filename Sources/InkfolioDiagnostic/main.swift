@@ -1,5 +1,5 @@
 import Foundation
-import NeoLegacyKit
+import InkfolioKit
 
 let timestamp = ISO8601DateFormatter()
 timestamp.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -16,7 +16,7 @@ if arguments.isEmpty || arguments == ["--scan"] {
           arguments[0] == "--connect", let id = UUID(uuidString: arguments[1]) {
     target = id
 } else {
-    fputs("Usage: neo-legacy-diagnostic [--scan | --connect <peripheral-uuid> [--all-notebooks]]\n", stderr)
+    fputs("Usage: inkfolio-diagnostic [--scan | --connect <peripheral-uuid> [--all-notebooks]]\n", stderr)
     exit(2)
 }
 

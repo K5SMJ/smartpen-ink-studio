@@ -1,21 +1,64 @@
 import AppKit
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 
 @main
-struct NeoLegacyMonitorApp: App {
+struct InkfolioApp: App {
+    @StateObject private var model: DiagnosticModel
+    @AppStorage("neoLegacyShowLibraryPanel") private var showLibrary = true
+    @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
+    @AppStorage("neoLegacyShowPlaybackBar") private var showPlaybackBar = true
+    @AppStorage("neoLegacyTextMode") private var textMode = false
+
+    init() {
+        // Before anything reads preferences or opens the archive.
+        AppMigration.run()
+        _model = StateObject(wrappedValue: DiagnosticModel())
+    }
+
     var body: some Scene {
-        WindowGroup("Neo Legacy Monitor") {
-            MonitorView()
+        // One window: a second one would compete for the same pen.
+        Window("Smartpen Inkfolio", id: "main") {
+            MainView(model: model)
                 .frame(minWidth: 900, minHeight: 560)
                 .onAppear { NSApp.activate(ignoringOtherApps: true) }
         }
         .defaultSize(width: 1400, height: 900)
+        .commands {
+            CommandGroup(replacing: .importExport) {
+                Button("Import Backup Folder…") { model.handwriting.chooseFolder() }
+                    .keyboardShortcut("o", modifiers: [.command, .shift])
+                Button("Show Archive in Finder") { model.handwriting.revealArchive() }
+                Button("Show Backups in Finder") { model.handwriting.revealBackups() }
+            }
+            CommandMenu("Pen") {
+                Button(model.canDisconnect ? "Disconnect" : "Connect") {
+                    if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
+                }
+                .keyboardShortcut("k")
+                Button("Import Stored Writing") { model.refreshAndImportOffline() }
+                    .keyboardShortcut("i", modifiers: [.command, .shift])
+                    .disabled(!model.penHasStoredWriting)
+                Button("Check for Stored Writing") { model.refreshInventory() }
+                    .keyboardShortcut("r")
+                    .disabled(!model.penReady || model.inventoryInProgress || model.offlineInProgress)
+            }
+            CommandGroup(after: .sidebar) {
+                Toggle("Notebooks and Pages", isOn: $showLibrary)
+                    .keyboardShortcut("s", modifiers: [.command, .control])
+                Toggle("Display and Ink Controls", isOn: $showInspector)
+                    .keyboardShortcut("i", modifiers: [.command, .option])
+                Toggle("Playback Bar", isOn: $showPlaybackBar)
+                    .keyboardShortcut("b", modifiers: [.command, .option])
+                Toggle("Recognized Text", isOn: $textMode)
+                    .keyboardShortcut("t", modifiers: [.command, .shift])
+            }
+        }
     }
 }
 
-struct MonitorView: View {
-    @StateObject private var model = DiagnosticModel()
+struct MainView: View {
+    @ObservedObject var model: DiagnosticModel
     @AppStorage(AppTheme.darknessKey) private var darkness = AppTheme.defaultDarkness
 
     var body: some View {
@@ -31,12 +74,12 @@ struct MonitorView: View {
                     Button(model.canDisconnect ? "Disconnect" : "Connect") {
                         if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
                     }
-                    .help(model.canDisconnect ? "Disconnect the pen" : "Connect your pen")
+                    .help(model.canDisconnect ? "Disconnect the pen (⌘K)" : "Connect your pen (⌘K)")
                     // While the import prompt is showing, it already offers this.
                     if model.penHasStoredWriting, model.importPromptDismissed {
                         Button("Import from Pen") { model.refreshAndImportOffline() }
-                            .help("Downloads strokes stored on the pen. The pen appears to clear them afterwards; "
-                                  + "this Mac keeps the archive and a backup copy.")
+                            .help("Download the writing stored on the pen (⇧⌘I). The pen clears its storage when it "
+                                  + "connects and syncs; this Mac keeps the archive and a backup copy.")
                     }
                 } guide: { hasContent in
                     PenGuide(model: model, banner: hasContent)
@@ -75,14 +118,14 @@ struct MonitorView: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack {
                 Text("Connection").font(.headline)
-                InfoButton("This app sends no delete, reset or firmware commands. The pen itself appears to clear "
-                           + "stored strokes after a completed import, so this Mac keeps the copy.")
+                InfoButton("This app sends no delete, reset or firmware commands. The F110 itself clears stored "
+                           + "writing when it connects and syncs, which is normal, so this Mac keeps the copy.")
                 Spacer()
                 ConnectionIndicator(model: model)
             }
             Text("Bluetooth: \(model.bluetooth)")
             HStack {
-                Button("Find Paired") { model.scan() }.disabled(!model.canScan)
+                Button("Find Paired Pens") { model.scan() }.disabled(!model.canScan)
                 Button("Connect") { model.connect() }.disabled(!model.canConnect)
                 Button("Disconnect") { model.disconnect() }.disabled(!model.canDisconnect)
             }
@@ -128,8 +171,8 @@ struct MonitorView: View {
             HStack {
                 Toggle("Remember PIN on this Mac", isOn: $model.rememberPIN)
                     .toggleStyle(.checkbox)
-                InfoButton("Saved after the pen accepts it, in a file only your Mac account can read. "
-                           + "It is not encrypted by Keychain.")
+                InfoButton("Saved in your login Keychain after the pen accepts it. "
+                           + "macOS may ask you to allow the app to read it.")
             }
             HStack {
                 Text(model.pinMemoryStatus).font(.caption)
@@ -156,7 +199,7 @@ struct MonitorView: View {
                 Text("Section \(notebook.section), owner \(notebook.owner), notebook \(notebook.noteID)")
                     .font(.caption.monospaced())
             }
-            Text("Classic service").font(.headline)
+            Text("Bluetooth service").font(.headline)
             if model.services.isEmpty { Text("Unavailable") }
             ForEach(model.services.keys.sorted(), id: \.self) { service in
                 Text(service).font(.caption.monospaced().bold())
@@ -184,7 +227,8 @@ struct MonitorView: View {
 
     private var settings: some View {
         VStack(alignment: .leading, spacing: 16) {
-            Text("Settings · Build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "unknown")")
+            Text("Settings · Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") "
+                 + "(build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
                 .font(.headline)
             notebookSettings
             penSettings
@@ -196,7 +240,7 @@ struct MonitorView: View {
     private var notebookSettings: some View {
         GroupBox {
             VStack(alignment: .leading) {
-                Picker("Initialization", selection: $model.notebookFilterMode) {
+                Picker("Notebooks to report", selection: $model.notebookFilterMode) {
                     ForEach(NotebookFilterMode.allCases, id: \.self) { Text($0.rawValue).tag($0) }
                 }.pickerStyle(.radioGroup)
                 if model.notebookFilterMode == .specific {
@@ -207,14 +251,14 @@ struct MonitorView: View {
                     }.textFieldStyle(.roundedBorder)
                 }
                 if model.notebookFilterMode == .legacyCatalog {
-                    Text("Uses note_support_list.plist; no DN119 mapping found.").font(.caption)
+                    Text("The notebook list from the original Neo SDK.").font(.caption)
                 }
             }
             .disabled(model.isConnecting || model.isConnected)
             .frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {
-                Text("Notebook initialization")
+                Text("Notebook detection")
                 InfoButton("Which notebooks the pen is told to report, applied when connecting. "
                            + "Disconnect to change.")
             }

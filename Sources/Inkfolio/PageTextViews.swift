@@ -1,5 +1,5 @@
 import AppKit
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 import UniformTypeIdentifiers
 

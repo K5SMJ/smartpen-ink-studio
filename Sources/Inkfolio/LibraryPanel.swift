@@ -1,5 +1,5 @@
 import AppKit
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 
 /// Left panel: notebooks above, page thumbnails laid out as spreads below.
@@ -98,7 +98,7 @@ struct LibraryPanel: View {
                 VStack(spacing: 2) {
                     PageThumbnail(page: imported[number], geometry: definition?.geometry,
                                   background: showPaperBackground
-                                    ? definition.flatMap { model.paperBackgrounds[$0.backgroundFileName] } : nil,
+                                    ? definition?.backgroundFileName.flatMap { model.paperBackgrounds[$0] } : nil,
                                   width: width)
                         .equatable()
                         .overlay(Rectangle().stroke(selected ? Color.accentColor : .clear, lineWidth: 3))

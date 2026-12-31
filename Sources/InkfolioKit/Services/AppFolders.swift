@@ -1,0 +1,33 @@
+import Foundation
+
+/// Where the app keeps its files, and where its research predecessor kept them.
+public enum AppFolders {
+    private static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
+
+    public static var support: URL { home.appendingPathComponent("Library/Application Support/Smartpen Inkfolio") }
+    public static var backups: URL { home.appendingPathComponent("Inkfolio Backups") }
+    public static var legacySupport: URL { home.appendingPathComponent("Library/Application Support/NeoLegacyKit") }
+    public static var legacyBackups: URL { home.appendingPathComponent("Neo Pen Backups") }
+
+    /// Copies a folder once and leaves the source alone. An existing destination is never
+    /// touched, and a failed copy leaves no destination behind.
+    @discardableResult
+    public static func copyOnce(from source: URL, to destination: URL, excluding: [String] = []) throws -> Bool {
+        let manager = FileManager.default
+        guard manager.fileExists(atPath: source.path), !manager.fileExists(atPath: destination.path) else { return false }
+        try manager.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
+        let partial = destination.appendingPathExtension("migrating")
+        try? manager.removeItem(at: partial)
+        do {
+            try manager.copyItem(at: source, to: partial)
+            for name in excluding where manager.fileExists(atPath: partial.appendingPathComponent(name).path) {
+                try manager.removeItem(at: partial.appendingPathComponent(name))
+            }
+            try manager.moveItem(at: partial, to: destination)
+        } catch {
+            try? manager.removeItem(at: partial)
+            throw error
+        }
+        return true
+    }
+}

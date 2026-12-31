@@ -1,6 +1,6 @@
 import Foundation
 #if SWIFT_PACKAGE
-@testable import NeoLegacyKit
+@testable import InkfolioKit
 #endif
 
 private enum CheckFailure: Error {

@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import Foundation
-import NeoLegacyKit
+import InkfolioKit
 
 struct DiscoveredPen: Identifiable {
     let id: String
@@ -94,6 +94,7 @@ final class DiagnosticModel: ObservableObject {
         specificOwner = UserDefaults.standard.string(forKey: PreferenceKey.owner) ?? ""
         specificNote = UserDefaults.standard.string(forKey: PreferenceKey.note) ?? ""
         append("Ready. Bluetooth has not been started; readings are unverified.")
+        AppMigration.messages.forEach(append)
         handwriting.onLog = { [weak self] in self?.append($0) }
         handwriting.start()
         scan()
@@ -359,7 +360,7 @@ final class DiagnosticModel: ObservableObject {
 
     func saveLog() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "neo-legacy-diagnostic.log"
+        panel.nameFieldStringValue = "inkfolio-diagnostic.log"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try log.write(to: url, atomically: true, encoding: .utf8)
@@ -557,7 +558,7 @@ final class DiagnosticModel: ObservableObject {
             return
         }
         do {
-            hasSavedPIN = try pinStore.pin(for: selectedID) != nil
+            hasSavedPIN = try pinStore.hasPIN(for: selectedID)
             pinMemoryStatus = hasSavedPIN ? "PIN saved for this pen" : "No PIN saved"
         } catch {
             hasSavedPIN = false
@@ -600,7 +601,7 @@ final class DiagnosticModel: ObservableObject {
             try pinStore.save(pendingPINForKeychain, for: selectedID)
             hasSavedPIN = true
             pinMemoryStatus = "PIN saved for this pen"
-            append("Successfully authenticated PIN saved on this Mac.")
+            append("Successfully authenticated PIN saved in the Keychain.")
         } catch {
             pinMemoryStatus = "PIN storage error"
             append("Authentication succeeded, but the PIN could not be saved: \(error.localizedDescription)")

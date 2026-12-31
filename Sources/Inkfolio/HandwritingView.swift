@@ -1,4 +1,4 @@
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 
 struct HandwritingView<Connection: View, Guide: View>: View {
@@ -158,8 +158,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             }
             Menu("Files") {
                 Button("Import backup folder…") { model.chooseFolder() }.disabled(model.importing)
-                Button("Open archive") { model.revealArchive() }
-                Button("Show pen backups") { model.revealBackups() }
+                Button("Show Archive in Finder") { model.revealArchive() }
+                Button("Show Backups in Finder") { model.revealBackups() }
                 Divider()
                 Toggle("USB import (optional)", isOn: $model.usbEnabled).disabled(model.importing)
                 Button("Retry USB") { model.retryUSB() }.disabled(!model.usbEnabled || model.importing)
@@ -225,8 +225,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 if !playing, elapsed >= duration { elapsed = 0 }
                 playing.toggle()
             }.disabled(page == nil || duration == 0).frame(minWidth: 56)
+                .keyboardShortcut(.return, modifiers: .command)
+                .help("Play or pause the writing (⌘↩)")
             Button("Restart") { elapsed = 0; playing = false }
+                .help("Return to the first stroke")
             Button("Show all") { elapsed = duration; playing = false }
+                .help("Show the finished page")
             Slider(value: $elapsed, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
             Text("\(elapsed, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
         }
@@ -237,15 +241,22 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             Button { navigate(-1) } label: { Image(systemName: "chevron.left") }
                 .disabled(layout.pages.first == model.selectedPage?.page)
                 .accessibilityLabel("Previous page")
+                .keyboardShortcut("[")
+                .help("Previous page (⌘[)")
             Text(model.selectedPage.map { "Page \($0.page) of \(layout.pages.count)" } ?? "No page")
                 .monospacedDigit().fixedSize()
             Button { navigate(1) } label: { Image(systemName: "chevron.right") }
                 .disabled(layout.pages.last == model.selectedPage?.page)
                 .accessibilityLabel("Next page")
+                .keyboardShortcut("]")
+                .help("Next page (⌘])")
             Spacer()
             Button("Fit") { fitPage = true }.fontWeight(fitPage ? .bold : .regular)
+                .keyboardShortcut("0")
+                .help("Fit the page to the window (⌘0)")
             Button("100%") { fitPage = false; zoom = 1 }
-                .help("One document point per screen point; physical ruler matching depends on your display.")
+                .keyboardShortcut("1")
+                .help("Actual size (⌘1): one document point per screen point; ruler matching depends on your display.")
             Slider(value: Binding(get: { min(4, max(0.25, displayScale)) },
                                   set: { fitPage = false; zoom = $0 }), in: 0.25...4)
                 .frame(minWidth: 60, maxWidth: 130).accessibilityLabel("Page zoom")
@@ -290,7 +301,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             .toggleStyle(.button)
             .help("Ink on plain white: no cover, rings, shadow or printed lines")
         Group {
-            Toggle("Lines/background", isOn: $showPaperBackground)
+            Toggle("Printed lines", isOn: $showPaperBackground)
+                .help("Show imported paper artwork, when you have imported it")
             Text("Opacity \(backgroundOpacity * 100, specifier: "%.0f")%")
             Slider(value: $backgroundOpacity, in: 0...1, step: 0.05)
                 .disabled(!showPaperBackground)

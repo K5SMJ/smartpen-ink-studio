@@ -3,22 +3,26 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Neo Legacy Monitor</string>
+	<string>Smartpen Inkfolio</string>
 	<key>CFBundleExecutable</key>
-	<string>neo-legacy-monitor</string>
+	<string>smartpen-inkfolio</string>
 	<key>CFBundleIdentifier</key>
-	<string>org.neolegacykit.monitor</string>
+	<string>com.k5smj.smartpen-inkfolio</string>
 	<key>CFBundleName</key>
-	<string>Neo Legacy Monitor</string>
+	<string>Inkfolio</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>33</string>
+	<string>34</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
+	<key>LSApplicationCategoryType</key>
+	<string>public.app-category.productivity</string>
+	<key>NSHumanReadableCopyright</key>
+	<string>Copyright © 2026 K5SMJ and contributors. GPL-3.0.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Discover and inspect a Neo smartpen when you start a scan.</string>
+	<string>Smartpen Inkfolio connects to your paired smartpen to capture your handwriting.</string>
 </dict>
 </plist>

@@ -1,5 +1,5 @@
 import AppKit
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 
 private func openBluetoothSettings() {
@@ -46,6 +46,7 @@ struct PenGuide: View {
                         Text(storedSummary)
                         Button("Import") { model.refreshAndImportOffline() }.buttonStyle(.borderedProminent)
                         Button("Not now") { model.importPromptDismissed = true }
+                            .help("The pen may not keep this writing. Import before disconnecting.")
                     } else {
                         Label("Couldn't check the pen for stored writing", systemImage: "exclamationmark.triangle")
                         Button("Try again") { model.refreshInventory() }
@@ -72,7 +73,7 @@ struct PenGuide: View {
                 .buttonStyle(.borderedProminent).controlSize(.large)
                 .disabled(!model.canScan)
             note("Anything you write while the pen is disconnected is stored on the pen. "
-                 + "You can import it after connecting.")
+                 + "Import it as soon as you connect: the F110 clears its storage when it syncs.")
         } else if model.offlineInProgress {
             heading("Importing from your pen…", icon: "tray.and.arrow.down")
             ProgressView()
@@ -93,17 +94,25 @@ struct PenGuide: View {
                 Button("Not now") { model.importPromptDismissed = true }
             }.controlSize(.large)
             if model.offlineStatus.hasPrefix("Incomplete") { note(model.offlineStatus) }
-            note("This Mac keeps the archive and a backup copy. The pen appears to clear strokes once imported.")
+            warning("Import now. The F110 clears its storage when it connects and syncs, so do not rely on "
+                    + "the pen keeping this writing. This Mac keeps the archive and a backup copy.")
         } else if inventoryFailed {
             heading("Couldn't check the pen for stored writing", icon: "exclamationmark.triangle")
             Button("Try again") { model.refreshInventory() }
         } else {
             heading("Start writing", icon: "pencil.line")
             Text("Your writing appears here as you go.")
-            note("While connected, writing is saved only on this Mac, not on the pen. "
-                 + "To store it on the pen instead, disconnect first.")
-            if model.penHasStoredWriting { note("Stored writing stays on the pen until you import it.") }
+            note("While connected, writing goes straight to this Mac and is not stored on the pen. "
+                 + "To write without the Mac, disconnect first.")
+            if model.penHasStoredWriting {
+                warning("The pen still lists stored writing. Import it now; it may not be kept.")
+            }
         }
+    }
+
+    private func warning(_ text: String) -> some View {
+        Label(text, systemImage: "exclamationmark.triangle")
+            .font(.callout).foregroundColor(.orange).fixedSize(horizontal: false, vertical: true)
     }
 
     @ViewBuilder

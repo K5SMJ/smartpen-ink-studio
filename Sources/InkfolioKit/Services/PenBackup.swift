@@ -5,7 +5,7 @@ import Foundation
 public enum PenBackup {
     public static var defaultRoot: URL {
         // Not Documents or Desktop, which would add a macOS permission prompt.
-        FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Neo Pen Backups")
+        AppFolders.backups
     }
 
     @discardableResult

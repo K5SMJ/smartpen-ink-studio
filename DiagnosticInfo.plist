@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>org.neolegacykit.diagnostic</string>
+    <string>com.k5smj.smartpen-inkfolio.diagnostic</string>
     <key>CFBundleName</key>
-    <string>Neo Legacy Diagnostic</string>
+    <string>Inkfolio Diagnostic</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Discover and inspect a Neo smartpen with your permission.</string>
 </dict>

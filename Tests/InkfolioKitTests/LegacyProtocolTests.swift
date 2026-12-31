@@ -88,6 +88,18 @@ import Testing
     try HandwritingChecks.pinStorage()
 }
 
+@Test func earlierDataIsCopiedOnce() throws {
+    try HandwritingChecks.folderMigration()
+}
+
+@Test func genericAndImportedPaper() throws {
+    try HandwritingChecks.paperCatalog()
+}
+
+@Test func archiveFormatVersion() throws {
+    try HandwritingChecks.archiveVersion()
+}
+
 @Test func livePointTimingAndPressure() throws {
     try HandwritingChecks.live()
 }

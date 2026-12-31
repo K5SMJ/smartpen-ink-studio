@@ -1,5 +1,5 @@
 import AppKit
-import NeoLegacyKit
+import InkfolioKit
 import SwiftUI
 
 /// The centre canvas: the open book, as large as the window allows.
@@ -180,7 +180,7 @@ private struct BookRow: View {
             let geometry = definition.geometry
             ZStack {
                 Color.white
-                if showBackground, let background = backgrounds[definition.backgroundFileName] {
+                if showBackground, let background = definition.backgroundFileName.flatMap({ backgrounds[$0] }) {
                     Image(nsImage: background).resizable().opacity(backgroundOpacity)
                 }
                 if let ink, let pageTimeline {

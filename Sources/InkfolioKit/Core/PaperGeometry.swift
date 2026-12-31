@@ -36,5 +36,5 @@ public struct PaperGeometry: Codable, Equatable, Sendable {
 public struct PaperPageDefinition: Decodable {
     public let page: UInt32
     public let geometry: PaperGeometry
-    public let backgroundFileName: String
+    public let backgroundFileName: String?
 }

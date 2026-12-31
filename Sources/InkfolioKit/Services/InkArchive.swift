@@ -24,6 +24,27 @@ public final class InkArchive {
         for directory in ["raw", "records", "pages", "live"] {
             try manager.createDirectory(at: root.appendingPathComponent(directory), withIntermediateDirectories: true)
         }
+        try checkFormat()
+    }
+
+    /// See docs/archive-format.md. Archives written before the marker existed are version 1.
+    public static let formatVersion = 1
+
+    private struct Format: Codable {
+        let format: String
+        let version: Int
+    }
+
+    private func checkFormat() throws {
+        let url = root.appendingPathComponent("format.json")
+        guard manager.fileExists(atPath: url.path) else {
+            let marker = Format(format: "smartpen-inkfolio-archive", version: Self.formatVersion)
+            return try commit(encoder.encode(marker), to: url, immutable: false)
+        }
+        let marker = try JSONDecoder().decode(Format.self, from: Data(contentsOf: url))
+        guard marker.version <= Self.formatVersion else {
+            throw LegacyError.invalidData("This archive needs a newer version of Smartpen Inkfolio")
+        }
     }
 
     public static func digest(_ data: Data) -> String {
