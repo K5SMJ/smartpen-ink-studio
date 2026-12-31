@@ -10,7 +10,6 @@ struct TextLayer {
     /// Non-nil when reading a drawn area; the box is in Ncode dot units.
     let area: Binding<CGRect?>?
     let edit: () -> Void
-    let focus: () -> Void
 }
 
 enum TextScope: String, CaseIterable {
@@ -75,7 +74,6 @@ struct TextOverlay: View {
                 let toggling = flags.contains(.command) && !flags.contains(.shift)
                 if !dragging {
                     dragging = true
-                    layer.focus()
                     base = flags.contains(.command) ? layer.selection.wrappedValue : []
                     let start = word(at: value.startLocation)
                     // In area mode, a drag that starts on blank paper draws the box.

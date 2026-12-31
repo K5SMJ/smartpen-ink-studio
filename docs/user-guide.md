@@ -56,13 +56,13 @@ Pages, ink and recognised words are separate selections that use the usual Mac k
 | Add a range | ⌘-Shift-click |
 | Select all / none | ⌘A / Esc, or click blank space |
 
-⌘A and Esc act on whichever you clicked last: the page list or the page. In the ink, a range follows
+⌘A and Esc act on the outlined panel: the page list or the page. Click anywhere in one to make it
+active. In the ink, a range follows
 writing order; dragging a box selects, Shift-drag adds and ⌘-drag adds or removes.
 
 ## Ink colours
 
-Under **Ink · this book**, turn on **Select ink**, then click a stroke, double-click a word or drag a
-box. Click a
+Unless **Text** is on, click a stroke, double-click a word or drag a box on the finished page. Click a
 swatch to colour the selection; **Original** restores the recorded colour. Double-click a swatch (or
 right-click it) to change it with the macOS colour wheel. Each notebook has its own swatches.
 Changing a swatch does not recolour ink that is not selected. Recorded handwriting is never altered.

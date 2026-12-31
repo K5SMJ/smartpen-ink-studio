@@ -15,8 +15,6 @@ struct InkLayer {
     let words: [CGRect]
     let selection: Binding<Set<String>>
     let anchor: Binding<String?>
-    /// Directs ⌘A and Esc to the page rather than the page list.
-    let focus: () -> Void
 }
 
 /// Click a stroke, double-click a word or drag a box; Shift and ⌘ work as in the page list.
@@ -52,7 +50,6 @@ struct InkSelectionOverlay: View {
                              width: abs(value.translation.width), height: abs(value.translation.height))
             }
             .onEnded { value in
-                layer.focus()
                 if let box { select(in: box) } else { click(value.startLocation) }
                 box = nil
             })
@@ -129,8 +126,8 @@ private final class SwatchEditor: NSObject {
 struct InkColorControls: View {
     @ObservedObject var model: HandwritingModel
     let page: InkPage
-    @Binding var selecting: Bool
     @Binding var selection: Set<String>
+    @Environment(\.isEnabled) private var isEnabled
 
     var body: some View {
         let notebook = page.identity.notebook
@@ -142,22 +139,17 @@ struct InkColorControls: View {
             }
         }
         HStack {
-            Toggle("Select ink", isOn: $selecting)
-                .toggleStyle(.button)
-                .help("Click a stroke, double-click a word or drag a box. Shift-click selects a range, ⌘-click adds or removes.")
+            Button("Select All") { selection = Set(page.strokes.map(\.contentKey)) }
+                .disabled(page.strokes.isEmpty)
+            Button("Clear") { selection = [] }.disabled(selection.isEmpty)
             Button("Original") { model.setColor(nil, for: selection, page: page.identity) }
                 .disabled(selection.isEmpty)
                 .help("Return the selected ink to its recorded colour")
         }
-        if selecting {
-            HStack {
-                Button("Select All") { selection = Set(page.strokes.map(\.contentKey)) }
-                Button("Clear") { selection = [] }.disabled(selection.isEmpty)
-            }
-            .controlSize(.small)
-        }
-        Text(selection.isEmpty
-             ? "Select ink, then click a colour. Double-click a colour to change it."
+        .controlSize(.small)
+        Text(!isEnabled ? "Turn off Text to select and colour ink."
+             : selection.isEmpty
+             ? "Click a stroke, double-click a word or drag a box on the page, then click a colour. Double-click a colour to change it."
              : "\(selection.count) stroke(s) selected")
             .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
     }

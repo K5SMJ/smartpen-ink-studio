@@ -18,7 +18,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @State private var textSelection: Set<Int> = []
     @State private var textArea: CGRect?
     @AppStorage(TextScope.key) private var textScope = TextScope.page
-    @State private var inkSelecting = false
     @State private var inkSelection: Set<String> = []
     @State private var inkAnchor: String?
     @FocusState private var correctionFocused: Bool
@@ -87,19 +86,16 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                          edit: {
                              showInspector = true
                              DispatchQueue.main.async { correctionFocused = true }
-                         },
-                         focus: { model.pageListFocused = false })
+                         })
     }
 
     private var inkLayer: InkLayer? {
-        guard inkSelecting, elapsed >= duration, let page else { return nil }
+        guard !textMode, elapsed >= duration, let page else { return nil }
         let words = pageText?.words.map(\.box) ?? []
-        return InkLayer(page: page, words: words, selection: $inkSelection, anchor: $inkAnchor,
-                        focus: { model.pageListFocused = false })
+        return InkLayer(page: page, words: words, selection: $inkSelection, anchor: $inkAnchor)
     }
 
-    /// Selection keys go to the page list when it was clicked last or the page has nothing selectable.
-    private var keysSelectPages: Bool { model.pageListFocused || !(inkSelecting || textMode) }
+    private var keysSelectPages: Bool { showLibrary && model.pageListFocused }
 
     private func selectAll() -> Bool {
         guard let page else { return false }
@@ -108,7 +104,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 $0.identity.notebook == page.identity.notebook && !$0.strokes.isEmpty
             }.map(\.identity))
             if textMode { textScope = .chosen }
-        } else if inkSelecting {
+        } else if !textMode {
             inkSelection = Set(page.strokes.map(\.contentKey))
         } else {
             let words = pageText?.words ?? []
@@ -121,7 +117,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         if keysSelectPages {
             guard !model.chosenPages.isEmpty else { return false }
             model.chosenPages = []
-        } else if inkSelecting {
+        } else if !textMode {
             guard !inkSelection.isEmpty else { return false }
             inkSelection = []
             inkAnchor = nil
@@ -140,19 +136,18 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 playing = false; elapsed = duration; textSelection = []; textArea = nil
                 inkSelection = []; inkAnchor = nil
             }
-            // Text and ink selection share the clicks on the page, so only one is on at a time.
-            .onChange(of: inkSelecting) { enabled in
-                inkSelection = []
-                inkAnchor = nil
-                model.pageListFocused = false
-                if enabled { textMode = false; playing = false; elapsed = duration }
-            }
+            // The inspector's Select All also makes the page the active panel.
+            .onChange(of: inkSelection) { if !$0.isEmpty { model.pageListFocused = false } }
+            .onChange(of: textSelection) { if !$0.isEmpty { model.pageListFocused = false } }
             .onChange(of: textScope) { _ in textSelection = []; textArea = nil }
             .onChange(of: textMode) { enabled in
                 textSelection = []
                 textArea = nil
+                // Text takes over the clicks on the page from ink selection.
+                inkSelection = []
+                inkAnchor = nil
                 model.pageListFocused = false
-                if enabled { inkSelecting = false; playing = false; elapsed = duration; showInspector = true }
+                if enabled { playing = false; elapsed = duration; showInspector = true }
             }
             .task(id: textTaskKey) {
                 // Shows text saved earlier; nothing is read until asked.
@@ -178,10 +173,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             HStack(spacing: 0) {
                 if showLibrary, hasContent {
                     LibraryPanel(model: model).frame(width: 232)
+                        .modifier(ActivePane(active: keysSelectPages) { model.pageListFocused = true })
                     Divider()
                 }
                 VStack(spacing: 0) {
                     canvas.frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .modifier(ActivePane(active: hasContent && !keysSelectPages) { model.pageListFocused = false })
                     if hasContent {
                         Divider()
                         bottomBarHandle
@@ -381,7 +378,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             .accessibilityLabel("Ink thickness")
             .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
         if let page {
-            InkColorControls(model: model, page: page, selecting: $inkSelecting, selection: $inkSelection)
+            InkColorControls(model: model, page: page, selection: $inkSelection)
+                .disabled(textMode)
         }
     }
 

@@ -26,7 +26,7 @@ final class HandwritingModel: ObservableObject {
     /// Pages selected together in the thumbnail list for reading and exporting.
     @Published var chosenPages: Set<PageIdentity> = []
     /// Whether the page list, rather than the page itself, was clicked last.
-    var pageListFocused = false
+    @Published var pageListFocused = false
     @Published private(set) var inkColors: [PageIdentity: [String: UInt32]] = [:]
     @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
     private var readTask: Task<Void, Never>?

@@ -49,7 +49,6 @@ struct LibraryPanel: View {
 
     /// Click opens a page; Shift-click selects a range; ⌘-click adds or removes one.
     private func click(_ identity: PageIdentity) {
-        model.pageListFocused = true
         let flags = NSEvent.modifierFlags
         let extend = flags.contains(.shift)
         let toggle = flags.contains(.command)
@@ -113,10 +112,7 @@ struct LibraryPanel: View {
                 .frame(maxWidth: .infinity)
                 // Clicking between thumbnails deselects, as in Finder.
                 .contentShape(Rectangle())
-                .onTapGesture {
-                    model.pageListFocused = true
-                    model.chosenPages = []
-                }
+                .onTapGesture { model.chosenPages = [] }
             }
             .onAppear { scroll(proxy, to: model.selectedPage) }
             .onChange(of: model.selectedPage) { scroll(proxy, to: $0) }
