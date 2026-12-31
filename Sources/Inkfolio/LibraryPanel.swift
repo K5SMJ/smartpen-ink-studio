@@ -61,7 +61,7 @@ struct LibraryPanel: View {
         // A range left over from a cleared selection starts again at the open page.
         let kept = model.chosenPages.isEmpty ? nil : anchor
         let start = kept.flatMap { $0.notebook == identity.notebook ? $0 : nil } ?? model.selectedPage ?? identity
-        let available = model.pages.filter { !$0.strokes.isEmpty }.map(\.identity)
+        let available = model.pages.filter(model.hasInk).map(\.identity)
         guard available.contains(identity) else { return }
         model.chosenPages = PageSelection.clicked(identity, in: model.chosenPages, anchor: start,
                                                   available: available, extend: extend, toggle: toggle)
@@ -78,7 +78,7 @@ struct LibraryPanel: View {
                 NotebookCover(image: model.notebookCovers[notebook.key])
                 VStack(alignment: .leading, spacing: 2) {
                     Text(notebook.title).font(.headline)
-                    Text("\(model.pages.filter { $0.identity.notebook == notebook }.count) page(s) with ink")
+                    Text("\(model.pages.filter { $0.identity.notebook == notebook && model.hasInk($0) }.count) page(s) with ink")
                         .font(.caption).foregroundColor(.secondary)
                 }
                 Spacer(minLength: 0)
@@ -98,7 +98,8 @@ struct LibraryPanel: View {
             .map { ($0.identity.page, $0) })
         let catalog = model.paperDefinitions.keys.filter { $0.notebook == notebook }.map(\.page)
         let layout = BookPageLayout(catalogPages: catalog.isEmpty ? Array(imported.keys) : catalog)
-        let spreads = onlyInk ? layout.spreads.filter { $0.pages.contains { imported[$0] != nil } } : layout.spreads
+        let spreads = onlyInk ? layout.spreads.filter { $0.pages.contains { imported[$0].map(model.hasInk) == true } }
+            : layout.spreads
         return ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(spacing: 10) {

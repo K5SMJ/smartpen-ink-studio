@@ -22,6 +22,19 @@ public enum InkSelection {
         return nearest.flatMap { $0.1 <= tolerance ? $0.0 : nil }
     }
 
+    /// Strokes with at least half their points inside the hand-drawn outline.
+    public static func strokes(of page: InkPage, inside lasso: [CGPoint]) -> [InkStroke] {
+        guard lasso.count > 2 else { return [] }
+        let path = CGMutablePath()
+        path.addLines(between: lasso)
+        path.closeSubpath()
+        return page.strokes.filter { stroke in
+            stroke.points.filter {
+                path.contains(CGPoint(x: $0.coordinateX, y: $0.coordinateY), using: .evenOdd)
+            }.count * 2 >= max(1, stroke.points.count)
+        }
+    }
+
     private static func bounds(_ stroke: InkStroke) -> CGRect {
         let x = stroke.points.map(\.coordinateX), y = stroke.points.map(\.coordinateY)
         let minX = x.min() ?? 0, minY = y.min() ?? 0

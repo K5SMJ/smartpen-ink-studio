@@ -13,6 +13,7 @@ enum InkEdit: Equatable {
     case page(PageIdentity, PageInkStyle)
     case palette(NotebookIdentity, [UInt32])
     case correction(PageIdentity, RecognizedWord, String?)
+    case deletion(PageIdentity, Set<String>)
 }
 
 /// What the controls show for a target; `nil` shape or thickness means the selection is mixed.
@@ -29,9 +30,34 @@ extension HandwritingModel {
                  thickness: notebookThickness[notebook])
     }
 
+    /// The page without its deleted strokes. Everything shown, played, read or exported starts here.
+    func visible(_ page: InkPage) -> InkPage {
+        page.excluding(deletions[page.identity] ?? [])
+    }
+
     /// The page as it should be drawn. The archive keeps the recorded colours.
     func inked(_ page: InkPage) -> InkPage {
-        page.colored(inkStyles[page.identity] ?? PageInkStyle(), book: notebookColors[page.identity.notebook])
+        visible(page)
+            .colored(inkStyles[page.identity] ?? PageInkStyle(), book: notebookColors[page.identity.notebook])
+    }
+
+    func hasInk(_ page: InkPage) -> Bool { !visible(page).strokes.isEmpty }
+
+    /// Recognised text without the words belonging to deleted ink.
+    func shownText(_ identity: PageIdentity) -> PageText? {
+        guard let text = pageTexts[identity] else { return nil }
+        guard let deleted = deletions[identity], !deleted.isEmpty,
+              let page = pages.first(where: { $0.identity == identity }) else { return text }
+        return text.hiding(deleted, of: page)
+    }
+
+    func delete(_ keys: Set<String>, page: PageIdentity) {
+        if let deleted = deletions[page] { perform([.deletion(page, deleted.union(keys))]) }
+    }
+
+    /// Brings back the given strokes, or everything deleted on the page.
+    func restoreDeleted(_ keys: Set<String>? = nil, page: PageIdentity) {
+        if let deleted = deletions[page] { perform([.deletion(page, keys.map(deleted.subtracting) ?? [])]) }
     }
 
     func shownStyle(_ target: InkTarget, page: PageIdentity) -> ShownInkStyle {
@@ -97,7 +123,7 @@ extension HandwritingModel {
         // Shows the page or book that changed.
         for edit in edits {
             switch edit {
-            case .page(let identity, _), .correction(let identity, _, _):
+            case .page(let identity, _), .correction(let identity, _, _), .deletion(let identity, _):
                 if selectedPage != identity { selectedPage = identity }
             case .book(let notebook, _), .palette(let notebook, _):
                 if selectedPage?.notebook != notebook {
@@ -120,6 +146,7 @@ extension HandwritingModel {
         case .book(let notebook, _): return .book(notebook, bookStyle(notebook))
         case .page(let identity, _): return inkStyles[identity].map { .page(identity, $0) }
         case .palette(let notebook, _): return palettes[notebook].map { .palette(notebook, $0) }
+        case .deletion(let identity, _): return deletions[identity].map { .deletion(identity, $0) }
         case .correction(let identity, let word, _):
             return wordIndex(word, page: identity).map {
                 .correction(identity, word, pageTexts[identity]?.words[$0].correction)
@@ -137,6 +164,7 @@ extension HandwritingModel {
         case .book(let notebook, let style): saveBookStyle(style, for: notebook)
         case .page(let identity, let styles): saveStyles(styles, for: identity)
         case .palette(let notebook, let palette): savePalette(palette, for: notebook)
+        case .deletion(let identity, let keys): saveDeletions(keys, for: identity)
         case .correction(let identity, let word, let correction):
             guard var text = pageTexts[identity], let index = wordIndex(word, page: identity) else { return }
             text.words[index].correction = correction

@@ -254,6 +254,36 @@ enum HandwritingChecks {
         try require(column.offset.y == 20, "A short column did not start at the top")
     }
 
+    static func inkDeletion() throws {
+        func stroke(x: UInt16, at time: UInt64) -> InkStroke {
+            InkStroke(startMilliseconds: time, endMilliseconds: time + 1, color: 0xFF000000, points: [x, x + 1].map {
+                InkPoint(x: $0, y: 10, fractionX: 0, fractionY: 0, pressure: 128, deltaMilliseconds: 1,
+                         timestampMilliseconds: time, cumulativeTimestampMilliseconds: time)
+            })
+        }
+        let strokes = [stroke(x: 10, at: 100), stroke(x: 30, at: 200), stroke(x: 50, at: 9000)]
+        let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 601, page: 1), strokes: strokes)
+        let keys = strokes.map(\.contentKey)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        try InkArchive(root: folder).saveDeletions([keys[1]], for: page.identity)
+        let deleted = try InkArchive(root: folder).deletions(for: page.identity)
+        try require(page.excluding(deleted).strokes == [strokes[0], strokes[2]], "Deletion did not persist")
+
+        let words = [10, 30].map {
+            RecognizedWord(line: 0, recognized: "w\($0)", box: CGRect(x: $0, y: 9, width: 1, height: 2))
+        }
+        try require(PageText(page: page, words: words).hiding(deleted, of: page).words == [words[0]],
+                    "Text of deleted ink was still shown")
+
+        let lasso = [CGPoint(x: 28, y: 5), CGPoint(x: 55, y: 5), CGPoint(x: 55, y: 15), CGPoint(x: 28, y: 15)]
+        try require(InkSelection.strokes(of: page, inside: lasso) == [strokes[1], strokes[2]],
+                    "Lasso picked the wrong strokes")
+        try require(InkBursts.split(strokes, pauseMilliseconds: 2000) == [Array(strokes.prefix(2)), [strokes[2]]],
+                    "Bursts were not divided at the long pause")
+    }
+
     static func inkColorsAndSelection() throws {
         func stroke(x: UInt16, at time: UInt64) -> InkStroke {
             InkStroke(startMilliseconds: time, endMilliseconds: time + 1, color: 0xFF000000, points: [x, x + 1].map {

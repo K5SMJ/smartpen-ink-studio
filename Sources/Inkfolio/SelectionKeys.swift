@@ -5,6 +5,8 @@ import SwiftUI
 struct SelectionKeys: ViewModifier {
     let selectAll: () -> Bool
     let deselect: () -> Bool
+    /// ⌫ or forward delete on selected ink.
+    let delete: () -> Bool
     @State private var monitor: Any?
 
     func body(content: Content) -> some View {
@@ -19,6 +21,9 @@ struct SelectionKeys: ViewModifier {
                         return selectAll() ? nil : event
                     }
                     if flags.isEmpty, event.keyCode == 53 { return deselect() ? nil : event }
+                    if flags.isEmpty || flags == .command, event.keyCode == 51 || event.keyCode == 117 {
+                        return delete() ? nil : event
+                    }
                     return event
                 }
             }

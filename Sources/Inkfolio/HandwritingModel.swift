@@ -47,6 +47,8 @@ final class HandwritingModel: ObservableObject {
     /// Whether the page list, rather than the page itself, was clicked last.
     @Published var pageListFocused = false
     @Published private(set) var inkStyles: [PageIdentity: PageInkStyle] = [:]
+    /// Strokes left out of each page, by `InkStroke.contentKey`.
+    @Published private(set) var deletions: [PageIdentity: Set<String>] = [:]
     @Published private(set) var notebookColors: [NotebookIdentity: UInt32] = [:]
     @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
     /// Lasts until the app quits.
@@ -98,8 +100,9 @@ final class HandwritingModel: ObservableObject {
         guard reading == nil, !targets.isEmpty else { return }
         reading = (1, targets.count)
         readTask = Task { @MainActor [weak self] in
-            for (offset, page) in targets.enumerated() {
+            for (offset, target) in targets.enumerated() {
                 guard let self, !Task.isCancelled else { break }
+                let page = self.visible(target)
                 self.reading = (offset + 1, targets.count)
                 guard self.loadSavedText(page.identity) else { continue }
                 var areas = [area]
@@ -118,7 +121,7 @@ final class HandwritingModel: ObservableObject {
                         if let area { read.append(area) }
                     } catch { self.report(error) }
                 }
-                if !read.isEmpty, let words = self.pageTexts[page.identity]?.words {
+                if !read.isEmpty, let words = self.shownText(page.identity)?.words {
                     completion(Set(words.indices.filter { index in
                         read.contains { $0.contains(CGPoint(x: words[index].box.midX, y: words[index].box.midY)) }
                     }))
@@ -398,6 +401,9 @@ final class HandwritingModel: ObservableObject {
         do {
             for page in pages {
                 if inkStyles[page.identity] == nil { inkStyles[page.identity] = try archive.styles(for: page.identity) }
+                if deletions[page.identity] == nil {
+                    deletions[page.identity] = try archive.deletions(for: page.identity)
+                }
                 let notebook = page.identity.notebook
                 if palettes[notebook] == nil { palettes[notebook] = try archive.palette(for: notebook) }
             }
@@ -407,6 +413,12 @@ final class HandwritingModel: ObservableObject {
     func saveStyles(_ styles: PageInkStyle, for page: PageIdentity) {
         inkStyles[page] = styles
         do { try archive?.saveStyles(styles, for: page) }
+        catch { report(error) }
+    }
+
+    func saveDeletions(_ keys: Set<String>, for page: PageIdentity) {
+        deletions[page] = keys
+        do { try archive?.saveDeletions(keys, for: page) }
         catch { report(error) }
     }
 

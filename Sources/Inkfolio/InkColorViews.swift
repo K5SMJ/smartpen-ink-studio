@@ -11,48 +11,80 @@ extension Color {
 
 /// What the selected page needs to choose strokes.
 struct InkLayer {
+    /// The strokes that can be chosen; includes deleted ones while they are being shown.
     let page: InkPage
     let words: [CGRect]
     let selection: Binding<Set<String>>
     let anchor: Binding<String?>
+    /// Deleted strokes drawn faintly so that they can be restored.
+    let ghosts: Set<String>
+    let lasso: Bool
+    let delete: () -> Void
+    let restore: () -> Void
 }
 
-/// Click a stroke, double-click a word or drag a box; Shift and ⌘ work as in the page list.
+/// Pauses shorter than this keep strokes in one burst of writing.
+private let burstPauseMilliseconds: UInt64 = 2000
+
+/// Click a stroke, double-click a word or drag a box or lasso; Shift and ⌘ work as in the page list.
 struct InkSelectionOverlay: View {
     let layer: InkLayer
     let geometry: PaperGeometry
     let zoom: Double
     @State private var box: CGRect?
+    @State private var trail: [CGPoint] = []
 
     var body: some View {
         Canvas { context, _ in
-            for stroke in layer.page.strokes where layer.selection.wrappedValue.contains(stroke.contentKey) {
+            func path(_ stroke: InkStroke) -> Path {
                 let points = stroke.points.map {
                     geometry.location(dotX: $0.coordinateX, dotY: $0.coordinateY, zoom: zoom)
                 }
-                guard let first = points.first else { continue }
                 var path = Path()
+                guard let first = points.first else { return path }
                 path.move(to: first)
                 for point in points { path.addLine(to: point) }
-                context.stroke(path, with: .color(.accentColor.opacity(0.35)),
-                               style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                return path
             }
-            if let box {
-                context.stroke(Path(box), with: .color(.accentColor), style: StrokeStyle(lineWidth: 1, dash: [5, 3]))
+            func draw(_ stroke: InkStroke, _ color: Color, width: Double) {
+                context.stroke(path(stroke), with: .color(color),
+                               style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
+            }
+            for stroke in layer.page.strokes {
+                let key = stroke.contentKey
+                if layer.ghosts.contains(key) { draw(stroke, .red.opacity(0.4), width: max(1, 1.5 * zoom)) }
+                if layer.selection.wrappedValue.contains(key) { draw(stroke, .accentColor.opacity(0.35), width: 9) }
+            }
+            let dashed = StrokeStyle(lineWidth: 1, dash: [5, 3])
+            if let box { context.stroke(Path(box), with: .color(.accentColor), style: dashed) }
+            if trail.count > 1 {
+                var outline = Path()
+                outline.addLines(trail)
+                context.stroke(outline, with: .color(.accentColor), style: dashed)
             }
         }
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { value in
-                guard hypot(value.translation.width, value.translation.height) > 4 else { return box = nil }
+                let dragged = hypot(value.translation.width, value.translation.height) > 4
+                if layer.lasso {
+                    if trail.isEmpty { trail = [value.startLocation] }
+                    if dragged || trail.count > 1 { trail.append(value.location) }
+                    return
+                }
+                guard dragged else { return box = nil }
                 box = CGRect(x: min(value.startLocation.x, value.location.x),
                              y: min(value.startLocation.y, value.location.y),
                              width: abs(value.translation.width), height: abs(value.translation.height))
             }
             .onEnded { value in
-                if let box { select(in: box) } else { click(value.startLocation) }
+                if let box { select(in: box) }
+                else if trail.count > 2 { select(inLasso: trail) }
+                else { click(value.startLocation) }
                 box = nil
+                trail = []
             })
+        .overlay(ContextClick(menu: menu))
         .accessibilityLabel("Ink selection, \(layer.selection.wrappedValue.count) strokes selected")
     }
 
@@ -63,12 +95,20 @@ struct InkSelectionOverlay: View {
         apply(InkTextRecognizer.strokes(of: layer.page, in: area), boxed: true)
     }
 
-    private func click(_ location: CGPoint) {
+    private func select(inLasso trail: [CGPoint]) {
+        apply(InkSelection.strokes(of: layer.page, inside: trail.map { geometry.dot(at: $0, zoom: zoom) }),
+              boxed: true)
+    }
+
+    private func stroke(at location: CGPoint) -> InkStroke? {
         let point = geometry.dot(at: location, zoom: zoom)
         // Six screen points of slack at any zoom.
         let tolerance = abs(geometry.dot(at: CGPoint(x: location.x + 6, y: location.y), zoom: zoom).x - point.x)
-        guard let stroke = InkSelection.stroke(at: CGPoint(x: point.x, y: point.y), in: layer.page,
-                                               tolerance: tolerance) else {
+        return InkSelection.stroke(at: CGPoint(x: point.x, y: point.y), in: layer.page, tolerance: tolerance)
+    }
+
+    private func click(_ location: CGPoint) {
+        guard let stroke = stroke(at: location) else {
             if NSEvent.modifierFlags.isDisjoint(with: [.shift, .command]) { apply([]) }
             return
         }
@@ -82,6 +122,34 @@ struct InkSelectionOverlay: View {
         }
     }
 
+    /// A right-click on an unselected stroke selects it first, as elsewhere on the Mac.
+    private func menu(at location: CGPoint) -> [(String, (() -> Void)?)?] {
+        let under = stroke(at: location)
+        if let under, !layer.selection.wrappedValue.contains(under.contentKey) {
+            layer.selection.wrappedValue = [under.contentKey]
+            layer.anchor.wrappedValue = under.contentKey
+        }
+        let selected = layer.selection.wrappedValue
+        let live = selected.subtracting(layer.ghosts).count, gone = selected.count - live
+        var items: [(String, (() -> Void)?)?] = [
+            ("Delete Ink" + (live > 0 ? " (\(live))" : ""), live > 0 ? layer.delete : nil),
+        ]
+        if gone > 0 { items.append(("Restore Ink (\(gone))", layer.restore)) }
+        items.append(nil)
+        if let under {
+            let burst = InkBursts.split(layer.page.strokes, pauseMilliseconds: burstPauseMilliseconds)
+                .first { $0.contains(under) } ?? []
+            items.append(("Select Writing Burst", { layer.selection.wrappedValue = Set(burst.map(\.contentKey)) }))
+            items.append(("Select This and Everything Later", {
+                layer.selection.wrappedValue = Set(layer.page.strokes
+                    .filter { $0.startMilliseconds >= under.startMilliseconds }.map(\.contentKey))
+            }))
+        }
+        items.append(("Select All", { layer.selection.wrappedValue = Set(layer.page.strokes.map(\.contentKey)) }))
+        items.append(("Deselect", selected.isEmpty ? nil : { layer.selection.wrappedValue = [] }))
+        return items
+    }
+
     private func apply(_ picked: [InkStroke], boxed: Bool = false) {
         let flags = NSEvent.modifierFlags
         let extend = flags.contains(.shift)
@@ -91,6 +159,52 @@ struct InkSelectionOverlay: View {
         if !extend || layer.anchor.wrappedValue == nil {
             layer.anchor.wrappedValue = picked.count == 1 ? picked[0].contentKey : nil
         }
+    }
+}
+
+/// A native contextual menu that knows where it was opened. Other clicks pass through.
+struct ContextClick: NSViewRepresentable {
+    /// Titles with actions; no action disables the item and nil is a separator.
+    let menu: (CGPoint) -> [(String, (() -> Void)?)?]
+
+    func makeNSView(context: Context) -> Catcher { Catcher() }
+    func updateNSView(_ view: Catcher, context: Context) { view.items = menu }
+
+    final class Catcher: NSView {
+        var items: (CGPoint) -> [(String, (() -> Void)?)?] = { _ in [] }
+        override var isFlipped: Bool { true }
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard let event = NSApp.currentEvent,
+                  event.type == .rightMouseDown
+                    || (event.type == .leftMouseDown && event.modifierFlags.contains(.control)) else { return nil }
+            return super.hitTest(point)
+        }
+
+        override func menu(for event: NSEvent) -> NSMenu? {
+            let menu = NSMenu()
+            menu.autoenablesItems = false
+            for item in items(convert(event.locationInWindow, from: nil)) {
+                guard let item else { menu.addItem(.separator()); continue }
+                menu.addItem(ActionItem(item.0, item.1))
+            }
+            return menu
+        }
+    }
+
+    private final class ActionItem: NSMenuItem {
+        private let run: (() -> Void)?
+
+        init(_ title: String, _ run: (() -> Void)?) {
+            self.run = run
+            super.init(title: title, action: #selector(choose), keyEquivalent: "")
+            target = self
+            isEnabled = run != nil
+        }
+
+        required init(coder: NSCoder) { fatalError("Not used from a nib") }
+
+        @objc private func choose() { run?() }
     }
 }
 
@@ -139,6 +253,7 @@ struct InkControls: View {
     let selectable: Bool
     /// Counts slider drags so that each one undoes as a single step.
     @State private var drag = 0
+    @AppStorage("inkfolioLasso") private var lasso = false
 
     private var target: InkTarget {
         switch scope {
@@ -187,6 +302,14 @@ struct InkControls: View {
                 .help(resetHelp)
         }
         .controlSize(.small)
+        HStack {
+            Text("Drag selects")
+            Picker("Drag selects", selection: $lasso) {
+                Text("Box").tag(false)
+                Text("Lasso").tag(true)
+            }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
+        }
+        .disabled(!selectable)
         HStack {
             Button("Undo") { model.undo() }.disabled(!model.history.canUndo).help("Undo (⌘Z)")
             Button("Redo") { model.redo() }.disabled(!model.history.canRedo).help("Redo (⇧⌘Z)")

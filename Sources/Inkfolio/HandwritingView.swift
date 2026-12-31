@@ -23,6 +23,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @State private var inkScope = InkScope.book
     /// The level to return to once the selection that switched to Selection is cleared.
     @State private var priorInkScope = InkScope.book
+    @State private var showDeleted = false
+    @AppStorage("inkfolioLasso") private var lasso = false
     @FocusState private var correctionFocused: Bool
     @AppStorage("neoLegacyShowLibraryPanel") private var showLibrary = true
     @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
@@ -39,11 +41,17 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         = 1 - UserDefaults.standard.double(forKey: "neoLegacyPaperBackgroundTransparency")
     private let timer = Timer.publish(every: 1 / 30, on: .main, in: .common).autoconnect()
 
-    private var page: InkPage? {
+    /// The selected page as captured, deleted strokes included.
+    private var recorded: InkPage? {
         guard let identity = model.selectedPage else { return nil }
         return model.pages.first { $0.identity == identity }
             ?? (model.paperDefinitions[identity] == nil ? nil : InkPage(identity: identity, strokes: []))
     }
+    private var page: InkPage? { recorded.map(model.visible) }
+    private var deleted: Set<String> {
+        model.selectedPage.flatMap { model.deletions[$0] } ?? []
+    }
+    private var deletedCount: Int { (recorded?.strokes.count ?? 0) - (page?.strokes.count ?? 0) }
     private var lineStyle: InkLineStyle? {
         guard let notebook = model.selectedPage?.notebook else { return nil }
         return model.notebookLineStyles[notebook]
@@ -66,7 +74,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private var hasContent: Bool { !model.pages.isEmpty || model.selectedPage != nil }
     private var duration: Double { timeline?.durationSeconds ?? 0 }
     private var displayScale: Double { fitPage ? fittedZoom : zoom }
-    private var pageText: PageText? { page.flatMap { model.pageTexts[$0.identity] } }
+    private var pageText: PageText? { page.flatMap { model.shownText($0.identity) } }
     private var textTaskKey: String {
         textMode ? "\(model.selectedPage?.key ?? "") \(model.pages.count)" : ""
     }
@@ -81,22 +89,37 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     }
 
     private var inkLayer: InkLayer? {
-        guard !textMode, elapsed >= duration, let page else { return nil }
+        guard !textMode, elapsed >= duration, let shown = showDeleted ? recorded : page else { return nil }
         let words = pageText?.words.map(\.box) ?? []
-        return InkLayer(page: page, words: words, selection: $inkSelection, anchor: $inkAnchor)
+        return InkLayer(page: shown, words: words, selection: $inkSelection, anchor: $inkAnchor,
+                        ghosts: showDeleted ? deleted : [], lasso: lasso,
+                        delete: { deleteSelected() }, restore: { restoreSelected() })
     }
 
     private var keysSelectPages: Bool { showLibrary && model.pageListFocused }
+
+    @discardableResult
+    private func deleteSelected() -> Bool {
+        guard !textMode, !keysSelectPages, let identity = model.selectedPage,
+              !inkSelection.subtracting(deleted).isEmpty else { return false }
+        model.delete(inkSelection, page: identity)
+        return true
+    }
+
+    private func restoreSelected() {
+        guard let identity = model.selectedPage else { return }
+        model.restoreDeleted(inkSelection, page: identity)
+    }
 
     private func selectAll() -> Bool {
         guard let page else { return false }
         if keysSelectPages {
             model.chosenPages = Set(model.pages.filter {
-                $0.identity.notebook == page.identity.notebook && !$0.strokes.isEmpty
+                $0.identity.notebook == page.identity.notebook && model.hasInk($0)
             }.map(\.identity))
             if textMode { textScope = .chosen }
         } else if !textMode {
-            inkSelection = Set(page.strokes.map(\.contentKey))
+            inkSelection = Set((inkLayer?.page ?? page).strokes.map(\.contentKey))
         } else {
             let words = pageText?.words ?? []
             textSelection = Set(words.indices.filter { !words[$0].text.isEmpty })
@@ -122,10 +145,20 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     var body: some View {
         panels
-            .modifier(SelectionKeys(selectAll: selectAll, deselect: deselect))
+            .modifier(SelectionKeys(selectAll: selectAll, deselect: deselect, delete: { deleteSelected() }))
             .onChange(of: model.selectedPage) { _ in
                 playing = false; elapsed = duration; textSelection = []; textArea = nil
-                inkSelection = []; inkAnchor = nil
+                inkSelection = []; inkAnchor = nil; showDeleted = false
+            }
+            // Deleted ink leaves the selection unless it is being shown; also covers undo and redo.
+            .onChange(of: model.deletions) { _ in
+                playing = false; elapsed = duration; textSelection = []
+                if deletedCount == 0 { showDeleted = false }
+                if !showDeleted { inkSelection.subtract(deleted) }
+            }
+            .onChange(of: showDeleted) { shown in
+                if shown { textMode = false; playing = false; elapsed = duration }
+                else { inkSelection.subtract(deleted) }
             }
             // The inspector's Select All also makes the page the active panel.
             .onChange(of: inkSelection) { selection in
@@ -208,6 +241,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             connectionControls
             Spacer()
             if hasContent {
+                if deletedCount > 0 { restoreMenu }
                 Toggle(isOn: $textMode) { Label("Text", systemImage: "text.viewfinder") }
                     .toggleStyle(.button)
                     .help("Highlight recognised words to select, correct and export them")
@@ -229,6 +263,23 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             }
         }
         .padding(8)
+    }
+
+    /// Shown only while the page has deleted ink.
+    private var restoreMenu: some View {
+        Menu {
+            Toggle("Show Deleted Ink", isOn: $showDeleted)
+            Button("Restore Selected Ink") { restoreSelected() }
+                .disabled(inkSelection.isDisjoint(with: deleted))
+            Button("Restore All Deleted Ink on This Page") {
+                if let identity = model.selectedPage { model.restoreDeleted(page: identity) }
+            }
+        } label: {
+            Label("\(deletedCount) deleted", systemImage: "arrow.uturn.backward.circle")
+                .labelStyle(.titleAndIcon)
+        }
+        .fixedSize()
+        .help("Show or restore ink deleted from this page. The captured writing is always kept.")
     }
 
     @ViewBuilder
@@ -422,7 +473,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private var pageInfo: some View {
         if let page {
             Text("\(page.identity.notebook.title) · page \(page.identity.page)")
-            Text("\(page.strokes.count) strokes")
+            Text("\(page.strokes.count) strokes" + (deletedCount > 0 ? " · \(deletedCount) deleted" : ""))
             if let geometry = model.paperDefinitions[page.identity]?.geometry {
                 Text("\(geometry.widthMM, specifier: "%.0f") × \(geometry.heightMM, specifier: "%.0f") mm")
             }

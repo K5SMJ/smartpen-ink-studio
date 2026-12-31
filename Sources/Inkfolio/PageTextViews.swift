@@ -125,7 +125,7 @@ struct TextPanel: View {
     @AppStorage(TextScope.key) private var scope = TextScope.page
     @State private var exportError: String?
 
-    private var text: PageText? { model.pageTexts[page.identity] }
+    private var text: PageText? { model.shownText(page.identity) }
     private var words: [RecognizedWord] { text?.words ?? [] }
     private var selectedString: String { text?.string(for: selection) ?? "" }
 
@@ -133,14 +133,16 @@ struct TextPanel: View {
     private var targets: [InkPage] {
         switch scope {
         case .page, .area: return page.strokes.isEmpty ? [] : [page]
-        case .chosen: return model.pages.filter { model.chosenPages.contains($0.identity) && !$0.strokes.isEmpty }
-        case .book: return model.pages.filter { $0.identity.notebook == page.identity.notebook && !$0.strokes.isEmpty }
+        case .chosen: return model.pages.filter { model.chosenPages.contains($0.identity) && model.hasInk($0) }
+            .map(model.visible)
+        case .book: return model.pages.filter { $0.identity.notebook == page.identity.notebook && model.hasInk($0) }
+            .map(model.visible)
         }
     }
     private var multiplePages: Bool { scope == .chosen || scope == .book }
 
     private func allText(_ page: InkPage) -> String {
-        guard let text = model.pageTexts[page.identity] else { return "" }
+        guard let text = model.shownText(page.identity) else { return "" }
         return text.string(for: Set(text.words.indices))
     }
 
