@@ -29,8 +29,8 @@ struct PlacedSegment {
     }
 }
 
-/// Stroke activity and segments over time. Drag the ruler or blank space to move the playhead; click or
-/// drag across strokes to select ink, click a segment to select it, and drag its brackets to trim it.
+/// Stroke activity and segments over time. Drag the ruler to move the playhead, or click blank space;
+/// click or drag across strokes to select ink, click a segment to select it, and drag its brackets to trim.
 struct SequenceTrack: View {
     let timeline: InkPlaybackTimeline
     let sequence: InkSequence
@@ -187,8 +187,8 @@ struct SequenceTrack: View {
                 let length = max(1.5, position(entry.endSeconds - entry.startSeconds, width))
                 if hidden.contains(key) {
                     // Where deleted ink was.
-                    context.fill(Path(CGRect(x: x, y: bottom - 2, width: length, height: 2)),
-                                 with: .color(.secondary.opacity(0.35)))
+                    context.fill(Path(CGRect(x: x, y: bottom - 5, width: length, height: 5)),
+                                 with: .color(.secondary.opacity(0.7)))
                     continue
                 }
                 let pressure = Double(entry.stroke.points.reduce(0) { $0 + Int($1.pressure) })
@@ -196,16 +196,18 @@ struct SequenceTrack: View {
                 let height = 8 + pressure / 255 * (Self.activity - 12)
                 let rect = CGRect(x: x, y: bottom - height, width: length, height: height)
                 let chosen = selection.contains(key), ghost = layer.ghosts.contains(key)
-                // Selection is marked around the bar, which keeps the ink's own colour.
+                // Selection is a solid band and an outline; the bar keeps the ink's own colour.
                 if chosen {
-                    context.fill(Path(CGRect(x: x - 1, y: middle, width: length + 2, height: Self.activity)),
-                                 with: .color(.accentColor.opacity(0.3)))
+                    context.fill(Path(CGRect(x: x - 1.5, y: middle, width: length + 3, height: Self.activity)),
+                                 with: .color(.accentColor.opacity(0.85)))
                 }
                 context.fill(Path(rect), with: .color(ghost ? .red.opacity(0.55)
-                    : Self.color(of: entry.stroke).opacity(sequence.includes(entry.stroke) ? 0.8 : 0.18)))
-                if chosen || ghost {
-                    context.fill(Path(CGRect(x: x, y: bottom - 3, width: length, height: 3)),
-                                 with: .color(ghost ? .red : .accentColor))
+                    : Self.color(of: entry.stroke).opacity(chosen ? 1
+                        : sequence.includes(entry.stroke) ? 0.8 : 0.18)))
+                if chosen {
+                    context.stroke(Path(rect), with: .color(.yellow), lineWidth: 1.5)
+                } else if ghost {
+                    context.fill(Path(CGRect(x: x, y: bottom - 3, width: length, height: 3)), with: .color(.red))
                 }
             }
             if let span {
@@ -243,8 +245,7 @@ struct SequenceTrack: View {
             guard case .active(let point) = phase else { return NSCursor.arrow.set() }
             if bracket(at: point, width) != nil { return NSCursor.resizeLeftRight.set() }
             (point.y < Self.ruler ? NSCursor.resizeLeftRight
-                : point.y < Self.ruler + Self.strip ? .pointingHand
-                : stroke(at: point.x, width) == nil ? .resizeLeftRight : .crosshair).set()
+                : point.y < Self.ruler + Self.strip ? .pointingHand : .crosshair).set()
         }
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { value in
@@ -252,6 +253,8 @@ struct SequenceTrack: View {
                 switch drag {
                 case .scrub:
                     scrub(seconds(value.location.x, width))
+                case .segment where abs(value.translation.width) > 3:
+                    drag = .select
                 case .select where abs(value.translation.width) > 3:
                     let a = seconds(value.startLocation.x, width), b = seconds(value.location.x, width)
                     span = min(a, b)...max(a, b)
@@ -265,21 +268,23 @@ struct SequenceTrack: View {
                 let plain = NSEvent.modifierFlags.isDisjoint(with: [.shift, .command])
                 switch drag {
                 case .scrub:
-                    // A click on blank space also clears the selection.
-                    if value.startLocation.y >= Self.ruler, abs(value.translation.width) <= 3, plain {
-                        layer.choose([])
-                    }
+                    break
                 case .select:
                     if let span {
                         layer.choose(strokes.filter {
                             $0.startSeconds <= span.upperBound && $0.endSeconds >= span.lowerBound
                         }.map(\.stroke), boxed: true)
-                    } else {
-                        let picked = stroke(at: value.startLocation.x, width)
-                        if picked != nil || plain { layer.choose([picked].compactMap { $0 }) }
+                    } else if let picked = stroke(at: value.startLocation.x, width) {
+                        layer.choose([picked])
+                    } else if plain {
+                        // A click on blank space moves the playhead and clears the selection.
+                        scrub(seconds(value.location.x, width))
+                        layer.choose([])
                     }
                 case .segment:
-                    if let placed = segment(at: value.startLocation.x, width) { select(placed) }
+                    if let placed = segment(at: value.startLocation.x, width) {
+                        layer.select(placed, among: segments)
+                    }
                 case .bracket(let held) where abs(value.translation.width) > 1:
                     trim(held.segment, held.inEnd, held.seconds)
                 default: break
@@ -294,7 +299,7 @@ struct SequenceTrack: View {
                 under = stroke(at: point.x, width)
             } else if let placed = segment(at: point.x, width),
                       !placed.segment.strokes.contains(where: { selection.contains($0.contentKey) }) {
-                select(placed)
+                layer.select(placed, among: segments)
             }
             return layer.menu(under: under)
         })
@@ -305,26 +310,11 @@ struct SequenceTrack: View {
         NSApp.mainWindow?.makeFirstResponder(nil)
         if point.y < Self.ruler { return .scrub }
         if point.y < Self.ruler + Self.strip { return bracket(at: point, width).map(Drag.bracket) ?? .segment }
-        let selects = !NSEvent.modifierFlags.isDisjoint(with: [.shift, .command])
-        return selects || stroke(at: point.x, width) != nil ? .select : .scrub
+        return .select
     }
 
     private func segment(at x: Double, _ width: Double) -> PlacedSegment? {
         segments.last { $0.start <= seconds(x, width) }
-    }
-
-    /// Segments select like pages: Shift takes the range, ⌘ toggles one.
-    private func select(_ placed: PlacedSegment) {
-        let chosen = segments.indices.filter { index in
-            segments[index].segment.strokes.contains { selection.contains($0.contentKey) }
-        }
-        if NSEvent.modifierFlags.contains(.shift), let first = chosen.first,
-           let clicked = segments.firstIndex(where: { $0.segment.part == placed.segment.part }) {
-            layer.selection.wrappedValue = Set(segments[min(first, clicked)...max(chosen.last!, clicked)]
-                .flatMap { $0.segment.strokes.map(\.contentKey) })
-        } else {
-            layer.choose(placed.segment.strokes, boxed: true)
-        }
     }
 
     static func time(_ seconds: Double) -> String {
@@ -333,75 +323,96 @@ struct SequenceTrack: View {
     }
 }
 
-/// Inspector section for the selected segments, or the one under the playhead.
+/// Inspector section listing the page's segments; the selected one opens to show its times.
 struct SegmentPanel: View {
     @ObservedObject var model: HandwritingModel
     /// The page without deleted ink.
     let page: InkPage
+    let segments: [PlacedSegment]
     /// The segments the controls act on.
     let current: [PlacedSegment]
+    let selection: Set<String>
     let editing: SequenceEditing
-    @AppStorage("inkfolioSegmentPause") private var pause = 2.0
 
     var body: some View {
-        if let only = current.first, current.count == 1 {
-            TextField(only.segment.title, text: Binding(get: { only.segment.name }, set: { name in
-                model.setSequence(page: page.identity, group: "name \(page.identity.key) \(only.segment.start)") {
-                    $0.set(part: only.segment.part, name: name)
+        ScrollViewReader { scroll in
+            ScrollView {
+                VStack(spacing: 2) {
+                    ForEach(segments, id: \.segment.start) { row($0) }
                 }
-            }))
-            .accessibilityLabel("Segment name")
-        } else {
-            Text("\(current.count) segments")
+            }
+            .frame(maxHeight: 300)
+            .onChange(of: current.first?.segment.start) { start in
+                if let start { scroll.scrollTo(start) }
+            }
         }
-        if let first = current.first, let last = current.last {
-            Toggle("Include in export", isOn: Binding(get: { current.allSatisfy(\.segment.included) },
-                                                      set: { editing.include($0) }))
-                .help("Excluded writing stays in the notebook (⇧E)")
-            if current.count == 1 {
-                end("In (s)", first, inEnd: true)
-                end("Out (s)", first, inEnd: false)
-            }
-            row("Duration", String(format: "%.1f s", current.reduce(0) {
-                $0 + max(0, $1.outSeconds - $1.inSeconds)
-            }))
-            row("Strokes", "\(current.reduce(0) { $0 + $1.segment.kept.count })")
-            if let written = first.segment.strokes.first?.startMilliseconds {
-                row("Written", Date(timeIntervalSince1970: Double(written) / 1000)
-                    .formatted(date: .abbreviated, time: .standard))
-            }
-            HStack {
-                Button("Set In") { editing.setIn() }.help("Start this segment at the playhead (I)")
-                Button("Set Out") { editing.setOut() }.help("End this segment at the playhead (O)")
-                Button("Clear") { editing.clearTrim() }
-                    .disabled(!current.contains { $0.segment.trimmed })
-                    .help("Remove the trim from the selected segments (X)")
-            }
-            .controlSize(.small)
-            let strokes = first.segment.part == last.segment.part ? "Delete Segment Ink" : "Delete Segments' Ink"
-            HStack {
-                Button("Split") { editing.split() }.help("Split at the playhead (⌘B)")
-                Button("Merge") { editing.merge() }
-                    .help("Join the selected segments, or this one and the next (⇧⌘B)")
-            }
-            .controlSize(.small)
-            Button(strokes) { editing.delete() }
-                .controlSize(.small)
-                .help("Deletes the ink from the notebook; it can be restored. To leave it out of exports "
-                      + "only, turn off Include in export.")
-        }
-        Text("Split automatically at pauses over \(pause, specifier: "%.1f") s")
-        Slider(value: $pause, in: 0.5...30, step: 0.5).accessibilityLabel("Segment pause")
-        Button("Auto Segment") {
-            model.setSequence(page: page.identity) {
-                $0.segment(page, pauseMilliseconds: UInt64(pause * 1000))
-            }
+        HStack {
+            Button("New Segment") { editing.add() }
+                .disabled(selection.isEmpty || segments.contains {
+                    Set($0.segment.strokes.map(\.contentKey)) == selection
+                })
+                .help("Make a segment from the first to the last selected stroke (⌘B)")
+            Button("Clear") { editing.clearTrim() }
+                .disabled(!current.contains { $0.segment.trimmed })
+                .help("Reset the in and out points of the selected segments (X)")
         }
         .controlSize(.small)
-        .help("Replaces the present segments; Undo brings them back.")
-        Text("I / O in and out · X clear · ⌘B split · ⇧E include · ← → frame · ↑ ↓ segments · K or Space play"
-             + " · + − \\ zoom")
+        Text("Drag across the timeline, then New Segment (⌘B) · I / O in and out · X clear · ⇧E include"
+             + " · ← → frame · ↑ ↓ segments · K or Space play · + − \\ zoom")
             .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func row(_ placed: PlacedSegment) -> some View {
+        let segment = placed.segment
+        let chosen = current.contains { $0.segment.part == segment.part }
+        return VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 6) {
+                Toggle("Include \(segment.title) in export", isOn: Binding(get: { segment.included }, set: { on in
+                    model.setSequence(page: page.identity) { $0.set(part: segment.part, included: on) }
+                }))
+                .labelsHidden()
+                .help("Include in export (⇧E)")
+                Button { editing.select(placed) } label: {
+                    Text("\(segment.number)").monospacedDigit().frame(minWidth: 16).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help("Select this segment; Shift-click takes a range, ⌘-click adds or removes")
+                .accessibilityLabel("Select \(segment.title)")
+                TextField(segment.title, text: Binding(get: { segment.name }, set: { name in
+                    model.setSequence(page: page.identity, group: "name \(page.identity.key) \(segment.start)") {
+                        $0.set(part: segment.part, name: name)
+                    }
+                }))
+                .textFieldStyle(.roundedBorder)
+                .accessibilityLabel("Segment \(segment.number) name")
+                Text(String(format: "%.1f s", max(0, placed.outSeconds - placed.inSeconds)))
+                    .monospacedDigit().foregroundColor(.secondary).fixedSize()
+                if segments.count > 1 {
+                    Button {
+                        model.setSequence(page: page.identity) { $0.remove(part: segment.part, of: page) }
+                    } label: { Image(systemName: "xmark") }
+                    .buttonStyle(.plain)
+                    .help("Remove this segment; its writing joins the one beside it")
+                    .accessibilityLabel("Remove \(segment.title)")
+                }
+            }
+            if chosen, current.count == 1 {
+                end("In (s)", placed, inEnd: true)
+                end("Out (s)", placed, inEnd: false)
+                let written = segment.strokes.first.map {
+                    Date(timeIntervalSince1970: Double($0.startMilliseconds) / 1000)
+                        .formatted(date: .abbreviated, time: .standard)
+                }
+                Text("\(segment.kept.count) strokes · \(written ?? "")")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+        }
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 6)
+            .fill(chosen ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.04)))
+        .contentShape(Rectangle())
+        .onTapGesture { editing.select(placed) }
+        .id(segment.start)
     }
 
     /// An in or out time, dragged or typed, which moves the bracket to the nearest stroke.
@@ -420,12 +431,21 @@ struct SegmentPanel: View {
                 .accessibilityLabel(inEnd ? "Segment in time" : "Segment out time")
         }
     }
+}
 
-    private func row(_ label: String, _ value: String) -> some View {
-        HStack {
-            Text(label).foregroundColor(.secondary)
-            Spacer()
-            Text(value).monospacedDigit()
+extension InkLayer {
+    /// Segments select like pages: Shift takes the range, ⌘ toggles one.
+    func select(_ placed: PlacedSegment, among segments: [PlacedSegment]) {
+        let selected = selection.wrappedValue
+        let chosen = segments.indices.filter { index in
+            segments[index].segment.strokes.contains { selected.contains($0.contentKey) }
+        }
+        if NSEvent.modifierFlags.contains(.shift), let first = chosen.first,
+           let clicked = segments.firstIndex(where: { $0.segment.part == placed.segment.part }) {
+            selection.wrappedValue = Set(segments[min(first, clicked)...max(chosen.last!, clicked)]
+                .flatMap { $0.segment.strokes.map(\.contentKey) })
+        } else {
+            choose(placed.segment.strokes, boxed: true)
         }
     }
 }
@@ -493,8 +513,9 @@ struct ScrubbableNumber: View {
 
 /// The edits shared by the Segment panel and the keyboard.
 struct SequenceEditing {
-    let split: () -> Void
-    let merge: () -> Void
+    /// A segment from the selected ink.
+    let add: () -> Void
+    let select: (PlacedSegment) -> Void
     let include: (Bool) -> Void
     let setIn: () -> Void
     let setOut: () -> Void
@@ -502,5 +523,4 @@ struct SequenceEditing {
     /// Moves a segment's in (true) or out end to the stroke nearest a time; changes sharing a group
     /// undo together.
     let trim: (InkSequence.Segment, Bool, Double, String?) -> Void
-    let delete: () -> Void
 }

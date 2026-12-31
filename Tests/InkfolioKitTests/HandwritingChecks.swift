@@ -297,9 +297,17 @@ enum HandwritingChecks {
         let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 601, page: 1), strokes: strokes)
 
         var sequence = InkSequence()
-        sequence.segment(page, pauseMilliseconds: 2000)
-        try require(sequence.segments(of: page).map(\.strokes.count) == [2, 1, 1], "Wrong automatic segments")
+        sequence.isolate([strokes[2]], in: page)
+        try require(sequence.segments(of: page).map(\.strokes.count) == [2, 1, 1], "Wrong segment from a selection")
         sequence.set(part: 1, name: "Middle", included: false)
+        var rearranged = sequence
+        rearranged.isolate([strokes[1], strokes[2]], in: page)
+        try require(rearranged.segments(of: page).map(\.strokes.count) == [1, 2, 1], "Old cut survived")
+        rearranged = sequence
+        rearranged.remove(part: 0, of: page)
+        try require(rearranged.segments(of: page).map(\.title) == ["Middle", "Segment 2"], "First not joined on")
+        rearranged.remove(part: 1, of: page)
+        try require(rearranged.segments(of: page).map(\.strokes.count) == [4], "Segment not removed")
         sequence.split(at: 1200)
         try require(sequence.segments(of: page).map(\.title) == ["Segment 1", "Segment 2", "Middle", "Segment 4"],
                     "Split moved a name")

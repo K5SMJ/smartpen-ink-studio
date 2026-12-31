@@ -81,23 +81,26 @@ quitting. This is separate from Undo.
 **Sequencer** is a timeline with a time ruler, segments and one bar per stroke. Bars take the
 ink's colour.
 
-- Move the marker by clicking or dragging on the **ruler** or on any **blank space**. Click a stroke, or
-  drag starting on one, to select; Shift and ⌘ work as above. The selection is the same one as on the
-  page, so it can be deleted, restyled or exported from either place.
+- Move the marker by clicking or dragging on the **ruler**, or click any **blank space**. Click a stroke,
+  or drag across the timeline, to select; Shift and ⌘ work as above. The selection is the same one as
+  on the page, so it can be deleted, restyled or exported from either place.
 - **Zoom** the timeline with **+** and **−** (keys or the magnifiers beside **Sequencer**) or a trackpad pinch.
 - Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
-- A page starts as one segment. **Split** at the marker, **Merge**, or **Auto Segment** at pauses.
+- A page starts as one segment. Drag across the timeline (or select ink on the page), then **New
+  Segment** (⌘B) makes one from the first to the last selected stroke. The writing before and after
+  stays as its own segments.
 - Each segment has its own in and out points, shown as orange **brackets**. Drag them in the segment
-  row, press **I** or **O** at the marker, use **Set In** and **Set Out**, or drag the In and Out
+  row, press **I** or **O** at the marker, or drag the In and Out
   numbers sideways (double-click one to type). With the marker at the end and nothing selected, **I**
   and **O** use the last stroke. Brackets snap to whole strokes and cannot cross: moving one past the
   other takes the other with it.
 - While you type in a field, keys go to the field. Press Return or Esc, or click elsewhere, to get the
   shortcuts back.
-- The **Segment** section of the right-hand panel, below **Ink**, holds the name, **Include in export**,
-  In and Out, Split, Merge and **Delete Segment Ink**. Collapse **Theme** or other sections to see more.
+- The **Segment** section of the right-hand panel, below **Ink**, lists the segments. Each row has
+  include-in-export, a name and the duration; **✕** removes a segment, and its writing joins the one
+  beside it. The selected row opens to show In and Out. **Clear** resets them.
 - Excluding and trimming affect only this page's export sequence, never the notebook. Playing or
-  scrubbing here previews the result. **Delete Segment Ink** deletes from the notebook, like Delete.
+  scrubbing here previews the result.
 
 | Action | Keys |
 | --- | --- |
@@ -105,7 +108,7 @@ ink's colour.
 | Step one frame / five | ← → / Shift-← → |
 | Previous / next segment | ↑ ↓ |
 | Start / end | Home / End |
-| Split / merge | ⌘B / ⇧⌘B |
+| New segment from selection | ⌘B |
 | Include or exclude | ⇧E |
 | Set in, set out, clear | I, O, X |
 | Zoom timeline in, out, fit | + (or =) − \ |
@@ -115,7 +118,7 @@ ink's colour.
 **Export** (⌘E) shows a preview and saves a copy.
 
 - Content: the sequence, the full page, selected ink, selected segments or pages chosen in the page
-  list; optionally one file per segment.
+  list; optionally one file per segment. Segment names become part of the file names.
 - Formats: SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
 - Bounds: the page, cropped to the ink or custom; aspect ratio and, for PNG and video, size.
 - Background: paper, clean, a colour or transparent (MP4 uses white instead).

@@ -190,18 +190,16 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     private var sequenceEditing: SequenceEditing {
         SequenceEditing(
-            split: {
-                guard let time = strokeStart(last: false) else { return }
-                editSequence { $0.split(at: time) }
+            add: {
+                guard let page else { return }
+                let inked = model.inked(page)
+                let chosen = inked.strokes.filter { inkSelection.contains($0.contentKey) }
+                guard !chosen.isEmpty else { return }
+                editSequence { $0.isolate(chosen, in: inked) }
             },
-            merge: {
-                let current = currentSegments, placed = placedSegments
-                guard let first = current.first?.segment.part, var last = current.last?.segment.part else { return }
-                if first == last {
-                    guard let next = placed.first(where: { $0.segment.part > last }) else { return }
-                    last = next.segment.part
-                }
-                editSequence { $0.merge(first...last) }
+            select: { placed in
+                model.pageListFocused = false
+                selectionLayer?.select(placed, among: placedSegments)
             },
             include: { included in
                 let parts = currentSegments.map(\.segment.part)
@@ -224,11 +222,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 model.setSequence(page: identity, group: group) {
                     $0.trim(segment, on: timeline, inEnd: inEnd, near: seconds)
                 }
-            },
-            delete: {
-                inkSelection = Set(currentSegments.flatMap { $0.segment.strokes.map(\.contentKey) })
-                model.pageListFocused = false
-                deleteSelected()
             })
     }
 
@@ -274,8 +267,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         }
         guard !textMode, !keysSelectPages else { return false }
         switch (flags, key) {
-        case (.command, "b"): sequenceEditing.split()
-        case ([.command, .shift], "b"): sequenceEditing.merge()
+        case (.command, "b"): sequenceEditing.add()
         case (.shift, "e"): sequenceEditing.include(!currentSegments.allSatisfy(\.segment.included))
         case ([], "k"), ([], " "): togglePlay()
         default:
@@ -644,8 +636,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 if isSequencing, let page {
                     Divider()
                     InspectorSection("Segment") {
-                        SegmentPanel(model: model, page: model.inked(page),
-                                     current: currentSegments, editing: sequenceEditing)
+                        SegmentPanel(model: model, page: model.inked(page), segments: placedSegments,
+                                     current: currentSegments, selection: inkSelection, editing: sequenceEditing)
                         Button("Export…") { openExport() }.controlSize(.small)
                     }
                 }

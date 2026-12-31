@@ -25,6 +25,8 @@ public struct InkSequence: Codable, Equatable, Sendable {
     /// A part as it applies to a page: its number, settings and strokes.
     public struct Segment: Equatable, Sendable {
         public let part: Int
+        /// Its place among the segments that hold ink, counting from one.
+        public let number: Int
         public let start: UInt64
         public let name: String
         public let included: Bool
@@ -38,7 +40,7 @@ public struct InkSequence: Codable, Equatable, Sendable {
                 $0.startMilliseconds >= (inPoint ?? 0) && $0.startMilliseconds <= (outPoint ?? .max)
             }
         }
-        public var title: String { name.isEmpty ? "Segment \(part + 1)" : name }
+        public var title: String { name.isEmpty ? "Segment \(number)" : name }
     }
 
     /// In time order; the first starts at zero.
@@ -61,8 +63,8 @@ public struct InkSequence: Codable, Equatable, Sendable {
     /// The parts that hold ink on this page.
     public func segments(of page: InkPage) -> [Segment] {
         let grouped = Dictionary(grouping: page.strokes) { part(at: $0.startMilliseconds) }
-        return grouped.keys.sorted().map { index in
-            Segment(part: index, start: parts[index].start, name: parts[index].name,
+        return grouped.keys.sorted().enumerated().map { number, index in
+            Segment(part: index, number: number + 1, start: parts[index].start, name: parts[index].name,
                     included: parts[index].included, inPoint: parts[index].inPoint,
                     outPoint: parts[index].outPoint,
                     strokes: grouped[index]!.sorted { $0.startMilliseconds < $1.startMilliseconds })
@@ -114,10 +116,35 @@ public struct InkSequence: Codable, Equatable, Sendable {
         if inEnd { trim(part: segment.part, inPoint: point) } else { trim(part: segment.part, outPoint: point) }
     }
 
-    /// Replaces the cuts with one at every pause longer than `pause`. Names and exclusions are reset.
-    public mutating func segment(_ page: InkPage, pauseMilliseconds pause: UInt64) {
-        let bursts = InkBursts.split(page.strokes, pauseMilliseconds: pause)
-        parts = [Part(start: 0)] + bursts.dropFirst().compactMap { $0.first.map { Part(start: $0.startMilliseconds) } }
+    /// Makes one segment of the writing from the first to the last of `strokes`, without a name or trim.
+    /// The writing before and after keeps its own settings.
+    public mutating func isolate(_ strokes: [InkStroke], in page: InkPage) {
+        let times = strokes.map(\.startMilliseconds)
+        guard let first = times.min(), let last = times.max() else { return }
+        let next = page.strokes.map(\.startMilliseconds).filter { $0 > last }.min()
+        if let next { split(at: next) }
+        parts.removeAll { $0.start > first && $0.start < (next ?? .max) }
+        // With no earlier writing there is nothing to cut off.
+        if page.strokes.contains(where: { $0.startMilliseconds < first }) { split(at: first) }
+        let index = part(at: first)
+        parts[index].name = ""
+        parts[index].included = true
+        parts[index].inPoint = nil
+        parts[index].outPoint = nil
+    }
+
+    /// Removes a segment; its writing joins the segment before it, or after it for the first.
+    public mutating func remove(part index: Int, of page: InkPage) {
+        let others = segments(of: page).map(\.part)
+        if let previous = others.last(where: { $0 < index }) {
+            merge(previous...index)
+        } else if let next = others.first(where: { $0 > index }) {
+            var joined = parts[next]
+            joined.start = 0
+            parts.replaceSubrange(0...next, with: [joined])
+        } else {
+            parts = [Part(start: 0)]
+        }
     }
 
     public mutating func set(part index: Int, name: String? = nil, included: Bool? = nil) {

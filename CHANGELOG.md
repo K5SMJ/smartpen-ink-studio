@@ -14,7 +14,7 @@
 - Shape, thickness and colour for the book, a page or selected ink, with 50-step undo and redo.
 - The right-hand panel's sections can be collapsed.
 - Delete and restore ink without altering the capture; lasso and writing-burst selection.
-- Sequencing timeline with segments, split, merge, trim and the same selection as the page.
+- Sequencing timeline with named segments made from a selection, trim and the same selection as the page.
 - Per-segment in/out brackets, keyboard zoom, ink colours and gaps for deleted ink on the timeline.
 - Twirl-down Playback and Sequencer sections; draggable In and Out numbers.
 - Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.

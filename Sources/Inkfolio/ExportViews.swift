@@ -274,11 +274,22 @@ struct ExportSheet: View {
                     .filter { $0.strokes.contains { request.selection.contains($0.contentKey) } }
                     .flatMap(\.strokes)
             }
-            guard splitsBySegment else { return [job(wanted, "")].compactMap { $0 } }
+            guard splitsBySegment else {
+                // A file made from chosen writing carries the names of the segments it came from.
+                var suffix = ""
+                if content != .page, content != .chosen {
+                    let keys = Set(wanted.map(\.contentKey))
+                    let names = sequence.segments(of: page)
+                        .filter { !$0.name.isEmpty && $0.strokes.contains { keys.contains($0.contentKey) } }
+                        .map(\.name)
+                    if !names.isEmpty, names.count <= 3 { suffix = " - " + names.joined(separator: " + ") }
+                }
+                return [job(wanted, suffix)].compactMap { $0 }
+            }
             let keys = Set(wanted.map(\.contentKey))
             return sequence.segments(of: page).compactMap { segment in
                 job(segment.strokes.filter { keys.contains($0.contentKey) },
-                    " - \(String(format: "%02d", segment.part + 1)) \(segment.title)")
+                    " - \(String(format: "%02d", segment.number)) \(segment.title)")
             }
         }
     }
