@@ -39,7 +39,7 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). Playback, page and zoom
   shortcuts work while the playback bar is shown.
 - **Mouse wheel** over the page zooms in small steps about the pointer. With **Show pages below** on,
-  the wheel scrolls and ⌘-wheel zooms. Trackpads scroll as usual.
+  the wheel scrolls and ⌘-wheel zooms. Trackpads scroll as usual; ⌘-scroll zooms with them too.
 - When zoomed past the window, hold **Space** and drag to move the page.
 - Choosing a notebook returns to the page you last had open in it.
 

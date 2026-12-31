@@ -71,29 +71,33 @@ struct CanvasNavigator: NSViewRepresentable {
             guard let window, event.window === window, window.attachedSheet == nil,
                   let scroll = enclosingScrollView else { return false }
             let clip = scroll.contentView
-            func over() -> Bool {
-                clip.bounds.contains(clip.convert(window.mouseLocationOutsideOfEventStream, from: nil))
+            func over(_ location: NSPoint) -> Bool {
+                clip.bounds.contains(clip.convert(location, from: nil))
             }
             switch event.type {
             case .scrollWheel:
-                // Trackpads report precise deltas and keep scrolling as usual.
-                let command = event.modifierFlags.contains(.command)
-                guard !event.hasPreciseScrollingDeltas, command || !wheelScrolls,
-                      event.scrollingDeltaY != 0, over() else { return false }
-                zoom(by: event.scrollingDeltaY > 0 ? 1.04 : 1 / 1.04, at: event.locationInWindow, in: clip)
+                // Trackpad gestures carry a phase; wheels do not, even those reporting precise deltas.
+                let wheel = event.phase.isEmpty && event.momentumPhase.isEmpty
+                guard event.modifierFlags.contains(.command) || (wheel && !wheelScrolls),
+                      event.scrollingDeltaY != 0, over(event.locationInWindow) else { return false }
+                // At most one 4% step an event; precise devices send many small ones.
+                let steps = event.hasPreciseScrollingDeltas
+                    ? max(-1, min(1, event.scrollingDeltaY / 10))
+                    : (event.scrollingDeltaY > 0 ? 1 : -1)
+                zoom(by: pow(1.04, Double(steps)), at: event.locationInWindow, in: clip)
                 return true
             case .keyDown:
                 guard event.keyCode == 49, !(window.firstResponder is NSText),
                       event.modifierFlags.isDisjoint(with: [.command, .option, .control]) else { return false }
                 if spaceHeld { return true }
-                guard over(), let content = scroll.documentView?.frame.size,
+                guard over(window.mouseLocationOutsideOfEventStream), let content = scroll.documentView?.frame.size,
                       content.width > clip.bounds.width + 1 || content.height > clip.bounds.height + 1
                 else { return false }
                 spaceHeld = true
                 NSCursor.openHand.push()
                 return true
             case .leftMouseDown:
-                guard spaceHeld, over() else { return false }
+                guard spaceHeld, over(event.locationInWindow) else { return false }
                 dragging = true
                 NSCursor.closedHand.set()
                 return true
