@@ -135,7 +135,7 @@ struct LibraryPanel: View {
             let outlined = model.chosenPages.contains { $0.notebook == notebook } ? chosen : selected
             Button { click(identity) } label: {
                 VStack(spacing: 2) {
-                    PageThumbnail(page: imported[number], geometry: definition?.geometry,
+                    PageThumbnail(page: imported[number].map(model.inked), geometry: definition?.geometry,
                                   background: showPaperBackground
                                     ? definition?.backgroundFileName.flatMap { model.paperBackgrounds[$0] } : nil,
                                   width: width)

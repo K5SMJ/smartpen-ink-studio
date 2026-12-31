@@ -232,6 +232,40 @@ enum HandwritingChecks {
         try require(click(4, [page(3)], extend: true) == [page(3)], "A blank page changed the selection")
     }
 
+    static func inkColorsAndSelection() throws {
+        func stroke(x: UInt16, at time: UInt64) -> InkStroke {
+            InkStroke(startMilliseconds: time, endMilliseconds: time + 1, color: 0xFF000000, points: [x, x + 1].map {
+                InkPoint(x: $0, y: 10, fractionX: 0, fractionY: 0, pressure: 128, deltaMilliseconds: 1,
+                         timestampMilliseconds: time, cumulativeTimestampMilliseconds: time)
+            })
+        }
+        // Two strokes of one word, then a separate stroke further along the line.
+        let strokes = [stroke(x: 10, at: 1), stroke(x: 11, at: 2), stroke(x: 30, at: 3)]
+        let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 601, page: 1), strokes: strokes)
+        try require(InkSelection.stroke(at: CGPoint(x: 30.5, y: 10.2), in: page, tolerance: 0.5) == strokes[2]
+                        && InkSelection.stroke(at: CGPoint(x: 20, y: 10), in: page, tolerance: 0.5) == nil,
+                    "Click picked the wrong stroke")
+        try require(InkSelection.group(around: strokes[0], in: page) == Array(strokes.prefix(2)),
+                    "Word grouping joined or split strokes")
+        let keys = strokes.map(\.contentKey)
+        try require(InkSelection.selecting([strokes[2]], in: page, selection: [keys[0]], anchor: keys[0],
+                                           extend: true, toggle: false) == Set(keys)
+                        && InkSelection.selecting([strokes[0]], in: page, selection: Set(keys), anchor: nil,
+                                                  extend: false, toggle: true) == [keys[1], keys[2]],
+                    "Shift or Command selection differs from the page list")
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let archive = try InkArchive(root: folder)
+        try archive.saveColors([keys[1]: 0xFFC62828], for: page.identity)
+        let drawn = page.colored(try archive.colors(for: page.identity))
+        try require(drawn.strokes.map(\.color) == [0xFF000000, 0xFFC62828, 0xFF000000]
+                        && drawn.strokes[1].points == strokes[1].points
+                        && drawn.strokes[1].contentKey == keys[1], "Colour changed more than the chosen stroke")
+        try require(try archive.palette(for: page.identity.notebook) == InkColors.defaultPalette,
+                    "Missing palette did not use the default")
+    }
+
     static func bookFrames() throws {
         let college = BookBinding(notebook: NotebookIdentity(section: 3, owner: 27, note: 617))
         let pocket = BookBinding(notebook: NotebookIdentity(section: 3, owner: 27, note: 601))

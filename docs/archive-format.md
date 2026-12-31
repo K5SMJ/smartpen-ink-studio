@@ -10,6 +10,8 @@ live/<sha256>.bin    original live packet streams (never rewritten)
 records/<sha256>.json  provenance of each import
 pages/<section>-<owner>-<note>-<page>.json   merged, decoded handwriting
 text/<section>-<owner>-<note>-<page>.json    recognized text and your corrections
+colors/<section>-<owner>-<note>-<page>.json  chosen stroke colors
+colors/palette-<section>-<owner>-<note>.json  a notebook's eight swatches
 ```
 
 A reader must refuse a `version` it does not know. Archives made before `format.json` existed are
@@ -66,6 +68,10 @@ Some `raw/` files are ZIP containers as sent by the pen; `records/` links them t
 `text/`: `strokeCount`, `pointCount`, `readStrokes` (optional; which strokes have been read, as
 "start end color pointCount") and `words[]` with `line`, `recognized`,
 `correction` (empty string hides a word) and a box `minX…maxY` in dot units.
+
+`colors/`: a page file maps `"start end pointCount firstX firstY"` of a stroke to an ARGB integer
+that replaces its recorded color when drawn; a palette file is an array of eight ARGB integers. Both
+are optional.
 
 Not in the archive: ink style, thickness and view preferences (macOS user defaults), and PINs (Keychain).
 

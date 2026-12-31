@@ -45,6 +45,14 @@ In the page list, **Shift-click** selects a range of written pages and **⌘-cli
 adds or removes one; a plain click opens a page and clears the selection. **Use for Text** reads the
 selected pages with the text tools.
 
+## Ink colours
+
+Under **Ink · this book**, turn on **Select ink**, then click a stroke, double-click a word or drag a
+box. Shift adds (a range in writing order after a single click) and ⌘-click adds or removes. Click a
+swatch to colour the selection; **Original** restores the recorded colour. Double-click a swatch (or
+right-click it) to change it with the macOS colour wheel. Each notebook has its own swatches.
+Changing a swatch does not recolour ink that is not selected. Recorded handwriting is never altered.
+
 ## Text recognition
 
 **Text** (⇧⌘T) shows recognized words. Nothing is read until you click **Read** (this page, a drawn

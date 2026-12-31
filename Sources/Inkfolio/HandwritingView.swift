@@ -18,6 +18,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @State private var textSelection: Set<Int> = []
     @State private var textArea: CGRect?
     @AppStorage(TextScope.key) private var textScope = TextScope.page
+    @State private var inkSelecting = false
+    @State private var inkSelection: Set<String> = []
+    @State private var inkAnchor: String?
     @FocusState private var correctionFocused: Bool
     @AppStorage("neoLegacyShowLibraryPanel") private var showLibrary = true
     @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
@@ -66,7 +69,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     }
     private var timeline: InkPlaybackTimeline? {
         guard let page else { return nil }
-        return InkPlaybackTimeline(page: page, maximumGapMilliseconds: limitPauses
+        return InkPlaybackTimeline(page: model.inked(page), maximumGapMilliseconds: limitPauses
                                    ? UInt64(min(5, max(0, maximumGap)) * 1000) : nil)
     }
     /// Notebook controls stay hidden until there is a page to use them on.
@@ -86,16 +89,29 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         }
     }
 
+    private var inkLayer: InkLayer? {
+        guard inkSelecting, elapsed >= duration, let page else { return nil }
+        let words = pageText?.words.map(\.box) ?? []
+        return InkLayer(page: page, words: words, selection: $inkSelection, anchor: $inkAnchor)
+    }
+
     var body: some View {
         panels
             .onChange(of: model.selectedPage) { _ in
                 playing = false; elapsed = duration; textSelection = []; textArea = nil
+                inkSelection = []; inkAnchor = nil
+            }
+            // Text and ink selection share the clicks on the page, so only one is on at a time.
+            .onChange(of: inkSelecting) { enabled in
+                inkSelection = []
+                inkAnchor = nil
+                if enabled { textMode = false; playing = false; elapsed = duration }
             }
             .onChange(of: textScope) { _ in textSelection = []; textArea = nil }
             .onChange(of: textMode) { enabled in
                 textSelection = []
                 textArea = nil
-                if enabled { playing = false; elapsed = duration; showInspector = true }
+                if enabled { inkSelecting = false; playing = false; elapsed = duration; showInspector = true }
             }
             .task(id: textTaskKey) {
                 // Shows text saved earlier; nothing is read until asked.
@@ -180,13 +196,13 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         if let page, let timeline {
             if let definition = model.paperDefinitions[page.identity], let lineStyle {
                 PaperViewport(page: page, definition: definition, definitions: model.paperDefinitions,
-                              importedPages: model.pages, backgrounds: model.paperBackgrounds,
+                              importedPages: model.pages.map(model.inked), backgrounds: model.paperBackgrounds,
                               timeline: timeline, elapsed: elapsed, thickness: thickness, lineStyle: lineStyle,
                               showBackground: showPaperBackground, backgroundOpacity: backgroundOpacity,
                               cleanPage: cleanPage,
                               displayStyle: displayStyle, showFollowingPages: showFollowingPages,
                               fitPage: fitPage, zoom: zoom, fittedZoom: $fittedZoom,
-                              selectPage: { model.selectedPage = $0 }, textLayer: textLayer)
+                              selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer)
             } else {
                 Text("Paper geometry or line style unavailable for \(page.identity.key). See diagnostics; the ink archive is unchanged.")
                     .padding()
@@ -323,6 +339,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             .disabled(lineStyle == nil)
             .accessibilityLabel("Ink thickness")
             .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
+        if let page {
+            InkColorControls(model: model, page: page, selecting: $inkSelecting, selection: $inkSelection)
+        }
     }
 
     @ViewBuilder

@@ -24,6 +24,7 @@ struct PaperViewport: View {
     @Binding var fittedZoom: Double
     let selectPage: (PageIdentity) -> Void
     let textLayer: TextLayer?
+    let inkLayer: InkLayer?
     @AppStorage(AppTheme.darknessKey) private var darkness = AppTheme.defaultDarkness
 
     private var bookDefinitions: [UInt32: PaperPageDefinition] {
@@ -56,7 +57,7 @@ struct PaperViewport: View {
                                 thickness: thickness, lineStyle: lineStyle,
                                 showBackground: showBackground && !cleanPage,
                                 backgroundOpacity: backgroundOpacity, cleanPage: cleanPage,
-                                selectPage: selectPage, textLayer: textLayer)
+                                selectPage: selectPage, textLayer: textLayer, inkLayer: inkLayer)
                     }
                 }
                 .padding(20)
@@ -106,6 +107,7 @@ private struct BookRow: View {
     let cleanPage: Bool
     let selectPage: (PageIdentity) -> Void
     let textLayer: TextLayer?
+    let inkLayer: InkLayer?
 
     var body: some View {
         VStack(spacing: 6) {
@@ -195,6 +197,7 @@ private struct BookRow: View {
             .contentShape(Rectangle())
             .onTapGesture { selectPage(identity) }
             .overlay { if active, let textLayer { TextOverlay(layer: textLayer, geometry: geometry, zoom: scale) } }
+            .overlay { if active, let inkLayer { InkSelectionOverlay(layer: inkLayer, geometry: geometry, zoom: scale) } }
             .accessibilityLabel("Page \(number), \(ink == nil ? "not imported" : "imported handwriting")")
             .accessibilityAddTraits(.isButton)
             .accessibilityAction { selectPage(identity) }

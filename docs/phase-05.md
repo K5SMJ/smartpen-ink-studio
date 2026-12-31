@@ -11,6 +11,8 @@ Not implemented. Constraints agreed in Phase 04:
   recognition's drawn area does.
 - Reuse the page list's multiple selection (Shift-click, ⌘-click, blue outline; `PageSelection` and
   `HandwritingModel.chosenPages`) to choose pages for video and other exports.
+- Spatial selection and chosen colors exist (`InkSelection`, `InkPage.colored`); exports should use
+  the colored page.
 - Render every format from the same geometry (`PaperGeometry`, `InkRendering`): SVG, PNG, PDF first,
   then MP4 and transparent ProRes 4444 with AVFoundation. Crop, ink appearance and background are
   export options.

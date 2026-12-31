@@ -25,6 +25,8 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var reading: (current: Int, total: Int)?
     /// Pages selected together in the thumbnail list for reading and exporting.
     @Published var chosenPages: Set<PageIdentity> = []
+    @Published private(set) var inkColors: [PageIdentity: [String: UInt32]] = [:]
+    @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
     private var readTask: Task<Void, Never>?
     private var lineStylePreferences: NotebookLineStylePreferences?
     var onLog: ((String) -> Void)?
@@ -362,12 +364,46 @@ final class HandwritingModel: ObservableObject {
                 let comparison = try archive.compareTransports()
                 DispatchQueue.main.async {
                     self.loadLineStyles(for: pages)
+                    self.loadColors(for: pages)
                     self.pages = pages
                     self.comparison = comparison
                     if self.selectedPage == nil { self.selectedPage = pages.first?.identity }
                 }
             } catch { DispatchQueue.main.async { self.report(error) } }
         }
+    }
+
+    /// Read on the main thread, like saved text, so a reload cannot undo a choice just made.
+    private func loadColors(for pages: [InkPage]) {
+        guard let archive else { return }
+        do {
+            for page in pages {
+                if inkColors[page.identity] == nil { inkColors[page.identity] = try archive.colors(for: page.identity) }
+                let notebook = page.identity.notebook
+                if palettes[notebook] == nil { palettes[notebook] = try archive.palette(for: notebook) }
+            }
+        } catch { report(error) }
+    }
+
+    /// The page as it should be drawn. The archive keeps the recorded colours.
+    func inked(_ page: InkPage) -> InkPage { page.colored(inkColors[page.identity] ?? [:]) }
+
+    /// `nil` returns the strokes to their recorded colour.
+    func setColor(_ color: UInt32?, for strokes: Set<String>, page: PageIdentity) {
+        // Without loaded colours, an unreadable file would be overwritten.
+        guard !strokes.isEmpty, var colors = inkColors[page] else { return }
+        for key in strokes { colors[key] = color }
+        inkColors[page] = colors
+        do { try archive?.saveColors(colors, for: page) }
+        catch { report(error) }
+    }
+
+    func setSwatch(_ color: UInt32, at index: Int, notebook: NotebookIdentity) {
+        guard var palette = palettes[notebook], palette.indices.contains(index) else { return }
+        palette[index] = color
+        palettes[notebook] = palette
+        do { try archive?.savePalette(palette, for: notebook) }
+        catch { report(error) }
     }
 
     private func report(_ error: Error) {

@@ -76,6 +76,10 @@ import Testing
     try HandwritingChecks.transferAndZIP()
 }
 
+@Test func inkSelectionAndColours() throws {
+    try HandwritingChecks.inkColorsAndSelection()
+}
+
 @Test func pageMultipleSelection() throws {
     try HandwritingChecks.pageSelection()
 }

@@ -23,6 +23,7 @@ let checks: [(String, () throws -> Void)] = [
     ("live stroke timing and pressure", HandwritingChecks.live),
     ("portable page fixture", HandwritingChecks.portableFixture),
     ("page multiple selection", HandwritingChecks.pageSelection),
+    ("ink selection and colours", HandwritingChecks.inkColorsAndSelection),
     ("extra pen backup copy", HandwritingChecks.penBackup),
     ("Keychain PIN storage and earlier-file import", HandwritingChecks.pinStorage),
     ("earlier data copied once, source unchanged", HandwritingChecks.folderMigration),
