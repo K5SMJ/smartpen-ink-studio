@@ -1,0 +1,64 @@
+{
+ "identity": {
+  "section": 3,
+  "owner": 27,
+  "note": 601,
+  "page": 1
+ },
+ "strokes": [
+  {
+   "startMilliseconds": 1700000000000,
+   "endMilliseconds": 1700000000030,
+   "color": 4278190080,
+   "points": [
+    {
+     "x": 12,
+     "y": 20,
+     "fractionX": 0,
+     "fractionY": 50,
+     "pressure": 40,
+     "deltaMilliseconds": 10,
+     "timestampMilliseconds": 1700000000010,
+     "cumulativeTimestampMilliseconds": 1700000000010
+    },
+    {
+     "x": 14,
+     "y": 22,
+     "fractionX": 25,
+     "fractionY": 0,
+     "pressure": 200,
+     "deltaMilliseconds": 10,
+     "timestampMilliseconds": 1700000000020,
+     "cumulativeTimestampMilliseconds": 1700000000020
+    },
+    {
+     "x": 18,
+     "y": 23,
+     "fractionX": 0,
+     "fractionY": 0,
+     "pressure": 90,
+     "deltaMilliseconds": 10,
+     "timestampMilliseconds": 1700000000030,
+     "cumulativeTimestampMilliseconds": 1700000000030
+    }
+   ]
+  },
+  {
+   "startMilliseconds": 1700000001000,
+   "endMilliseconds": 1700000001000,
+   "color": 4278190335,
+   "points": [
+    {
+     "x": 30,
+     "y": 40,
+     "fractionX": 99,
+     "fractionY": 1,
+     "pressure": 255,
+     "deltaMilliseconds": 0,
+     "timestampMilliseconds": 1700000001000,
+     "cumulativeTimestampMilliseconds": 1700000001000
+    }
+   ]
+  }
+ ]
+}

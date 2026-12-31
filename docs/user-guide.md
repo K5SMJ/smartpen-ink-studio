@@ -1,0 +1,86 @@
+# User guide
+
+Smartpen Inkfolio runs on macOS 13 or later and currently supports the Neo N2 (NWP-F110).
+
+## Connect
+
+1. Turn the pen on. The first time, pair **NWP-F110** in macOS Bluetooth settings.
+2. Click **Connect** (⌘K).
+
+If the pen is locked, the app sends the remembered PIN, or tries the factory PIN `0000` once on an
+unused try counter, and otherwise asks you. Wrong PINs can reset the pen. **Remember on this Mac**
+saves the PIN in your login Keychain after the pen accepts it; **Forget PIN** removes it.
+
+The dot beside the button is red (disconnected), orange (connecting or PIN needed) or green
+(connected, live). The battery icon shows the percentage the pen reports, or **Charging**, refreshed
+every 60 seconds. Warnings appear at 20% and 10% battery and at 80% pen memory use.
+
+## How the pen stores writing
+
+This is normal F110 behavior:
+
+- **Disconnected**, the pen stores what you write.
+- **Connecting and syncing clears the pen's stored writing**, so import it when asked.
+- **While connected**, writing goes straight to the Mac and is not kept on the pen.
+
+Import with the **Import** button on the prompt (⇧⌘I). Every page is committed to the archive before
+the transfer is acknowledged, with an extra copy in `~/Inkfolio Backups/<date>`. Importing again
+never duplicates strokes. If a transfer is interrupted, keep the pen near, reconnect and import
+again; do not assume the pen still holds everything.
+
+## Notebooks, pages and playback
+
+Notebooks and page thumbnails are on the left, the open book in the middle, display and ink controls
+on the right, and playback and zoom below. Panels can be hidden and resized settings are remembered.
+
+- **Single page** or **Two-page spread**, **Show pages below**, **Clean page** (ink on plain white).
+- **Ink · this book**: Round or Calligraphy, and thickness, saved per notebook.
+- **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
+- **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). Playback, page and zoom
+  shortcuts work while the playback bar is shown.
+
+None of these change the recorded handwriting.
+
+## Text recognition
+
+**Text** (⇧⌘T) shows recognized words. Nothing is read until you click **Read** (this page, a drawn
+area, chosen pages or the whole book). Select, copy or export text, double-click to correct a word,
+or hide a false detection. Recognition runs on the Mac and makes mistakes.
+
+## Paper artwork (optional)
+
+Pages are drawn as plain paper of the measured size. If you have your own copy of the Neo Notes
+Android package, you can import its ruled backgrounds for personal use:
+
+```sh
+python3 scripts/import-paper.py path/to/NeoNotes.xapk
+```
+
+## Pen & Settings
+
+Connection details, pen settings and the diagnostic log. Choosing a setting writes it to the pen and
+is shown only after the pen confirms it. Leave **Notebooks to report** on the default unless a
+notebook is missing. The log can contain handwriting packet data: treat copies as private. It is kept
+at `~/Library/Application Support/Smartpen Inkfolio/diagnostic.log`.
+
+## Your files
+
+| What | Where |
+| --- | --- |
+| Handwriting archive | `~/Library/Application Support/Smartpen Inkfolio/Handwriting` |
+| Extra pen copies | `~/Inkfolio Backups` (read back with **Import Backup Folder…**, ⇧⌘O) |
+
+Back up the archive folder, for example with Time Machine.
+
+## Coming from Neo Legacy Monitor
+
+On first launch Inkfolio copies its notebooks, backups, preferences and PIN. The originals are not
+changed or removed. Use only Inkfolio afterwards: later writing is not copied between the two. Once
+you are satisfied you may delete `~/Library/Application Support/NeoLegacyKit` (it includes the old
+unencrypted `pen-pins.json`) and `~/Neo Pen Backups`. macOS asks for Bluetooth permission again, and
+a locally built app may ask for Keychain access after each rebuild.
+
+## USB (optional)
+
+**Files > USB import** is off by default. The pen's storage can dismount unexpectedly; Bluetooth is
+the primary transport.

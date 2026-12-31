@@ -21,6 +21,7 @@ let checks: [(String, () throws -> Void)] = [
     ("durable incremental archival and deduplication", HandwritingChecks.archival),
     ("offline chunk ordering and ZIP decoding", HandwritingChecks.transferAndZIP),
     ("live stroke timing and pressure", HandwritingChecks.live),
+    ("portable page fixture", HandwritingChecks.portableFixture),
     ("extra pen backup copy", HandwritingChecks.penBackup),
     ("Keychain PIN storage and earlier-file import", HandwritingChecks.pinStorage),
     ("earlier data copied once, source unchanged", HandwritingChecks.folderMigration),

@@ -6,25 +6,35 @@ An open-source, local-first macOS application for capturing, organizing, replayi
 
 ## Status
 
-Developer preview in preparation. The working predecessor, Neo Legacy Monitor (Build 33), supports the Neo N2 (NWP-F110) via Bluetooth Classic. This repository is being prepared for migration of that implementation; it is not yet a buildable application or a downloadable release.
+Developer preview, version 0.1.0, for macOS 13+ and the Neo N2 (NWP-F110) over Bluetooth Classic.
+There is no downloadable release yet. See [status and release blockers](docs/status.md).
 
-## Features of the working predecessor
+## Features
 
 - Live handwriting capture and stored handwriting import.
 - Notebook and page identification, paper-aware rendering and per-notebook ink appearance.
-- Chronological stroke playback and OCR.
-- Local archival, backups and duplicate detection.
+- Chronological stroke playback and on-device text recognition.
+- Local archive, backups and duplicate detection.
 - Accessible device settings and diagnostic logs.
 
-USB import is optional; the device's storage dismount behavior remains unexplained. Other pen models, Windows, browser viewing and media export are future work.
+USB import is optional. Other pen models, Windows, browser viewing and media export are future work.
 
 ## Getting started
 
-Source migration and clean-clone build instructions are pending. See [roadmap](ROADMAP.md), [device compatibility](docs/devices/README.md) and [migration checklist](docs/migration.md).
+```sh
+scripts/build-app.sh
+open ".build/Smartpen Inkfolio.app"
+```
+
+Read the [user guide](docs/user-guide.md). Developers: [architecture](docs/architecture/README.md),
+[archive format](docs/archive-format.md), [building and releasing](docs/release.md),
+[device compatibility](docs/devices/README.md), [roadmap](ROADMAP.md).
 
 ## Privacy and data safety
 
-No cloud or mobile dependency is intended. The F110 appears to remove stored strokes after acknowledged offline transfer, even without explicit deletion. This is not yet documented by the manufacturer. Do not rely on retention on the pen as a backup.
+Handwriting and text recognition stay on your Mac; there is no cloud or mobile dependency. The F110
+clears its stored writing when it connects and syncs, which is normal for this pen, so the Mac's
+archive is the copy that counts. Back it up.
 
 ## License and provenance
 

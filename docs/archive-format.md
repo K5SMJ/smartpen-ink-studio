@@ -1,0 +1,74 @@
+# Handwriting archive format, version 1
+
+Location on macOS: `~/Library/Application Support/Smartpen Inkfolio/Handwriting`. The folder is
+self-contained: copy it to back up or move your handwriting.
+
+```
+format.json          {"format":"smartpen-inkfolio-archive","version":1}
+raw/<sha256>.bin     original bytes received from the pen, USB or a backup (never rewritten)
+live/<sha256>.bin    original live packet streams (never rewritten)
+records/<sha256>.json  provenance of each import
+pages/<section>-<owner>-<note>-<page>.json   merged, decoded handwriting
+text/<section>-<owner>-<note>-<page>.json    recognized text and your corrections
+```
+
+A reader must refuse a `version` it does not know. Archives made before `format.json` existed are
+version 1. The research app's archive has the same layout.
+
+## Page files
+
+```
+identity  { section, owner, note, page }
+strokes[] { startMilliseconds, endMilliseconds, color (ARGB), points[] }
+points[]  { x, y, fractionX, fractionY, pressure (0-255), deltaMilliseconds,
+            timestampMilliseconds, cumulativeTimestampMilliseconds }
+```
+
+- Coordinates are Ncode dot units: `x + fractionX / 100`, `y + fractionY / 100`.
+  Points on paper: `(dot - originDot) * 72 * 56 / 600`.
+- Times are Unix milliseconds from the pen's clock. `cumulativeTimestampMilliseconds` is the start
+  plus the point deltas. In stored pages the last point of a multi-point stroke takes the pen-up time.
+- Stroke boundaries are preserved. Strokes are ordered by start time.
+- Importing the same stroke again replaces it; identical strokes within one import are all kept.
+
+## Raw files
+
+A V1 `.pen` page is a sequence of strokes followed by a 64-byte trailer. All integers are little-endian.
+
+| Stroke header (28 bytes) | | Point (8 bytes) | |
+| --- | --- | --- | --- |
+| 0 | `LN` | 0 | delta, ms |
+| 2 | pen-down, u64 ms | 1 | x, u16 |
+| 10 | pen-up, u64 ms | 3 | y, u16 |
+| 18 | point count, u32 | 5 | fraction x |
+| 23 | color, u32 | 6 | fraction y |
+| 27 | sum of point bytes mod 256 | 7 | pressure |
+
+| Trailer offset | Field |
+| --- | --- |
+| 0 | `1.01` |
+| 6 | section (high byte) and owner, u32 |
+| 10 / 14 | note / page, u32 |
+| 22 | stroke count, u32 |
+| 26 | size of everything before the trailer, u32 |
+
+If pen-up is earlier than pen-down (the clock was set mid-stroke), the end is rebuilt from the deltas.
+Some `raw/` files are ZIP containers as sent by the pen; `records/` links them to the page inside.
+
+`live/` files are repeated `[command u8][length u16][payload]` records of V1 commands
+`13`/`16` (pen down/up), `15` (page) and `11` (point).
+
+## Records and text
+
+`records/`: `sha256`, `source`, `byteCount`, `importedAt` (seconds since 2001-01-01 UTC),
+`pages`, `containerSHA256`.
+
+`text/`: `strokeCount`, `pointCount` (to detect stale text), and `words[]` with `line`, `recognized`,
+`correction` (empty string hides a word) and a box `minX…maxY` in dot units.
+
+Not in the archive: ink style, thickness and view preferences (macOS user defaults), and PINs (Keychain).
+
+## Test fixture
+
+`Tests/Fixtures/synthetic-page.pen` and `.json` (made by `scripts/make-fixture.py`) let another
+implementation check its decoder.

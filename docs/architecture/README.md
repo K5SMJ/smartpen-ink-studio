@@ -1,12 +1,28 @@
 # Architecture
 
-Target boundaries, not a mandated immediate module rename:
+A Swift package with no external dependencies.
 
-- Core: notebook/page identity, raw and decoded strokes, geometry, timing, archival, deduplication and export selections.
-- Device adapters: Classic V1 (F110), USB import and future BLE/other backends.
-- macOS app: SwiftUI, OS-specific Bluetooth, Keychain, storage, OCR and media services.
-- Diagnostics: accessible in the existing device interface; separate technical logs from everyday status.
+| Path | Contents | Portability |
+| --- | --- | --- |
+| `Sources/InkfolioKit/Core` | page and notebook identity, `.pen` and live decoding, timeline, ink and paper geometry | Foundation and CoreGraphics types only |
+| `Sources/InkfolioKit/Devices` | Classic V1 (F110, used by the app), BLE (investigation only), USB | protocol parsing is portable; transports use IOBluetooth, CoreBluetooth, DiskArbitration |
+| `Sources/InkfolioKit/Services` | archive, backups, Keychain PINs, preferences, text recognition | CryptoKit, Security, Vision |
+| `Sources/Inkfolio` | SwiftUI app | macOS |
+| `Sources/InkfolioDiagnostic` | BLE command-line diagnostic | macOS |
 
-Document and version the archive format after inspecting the existing implementation. Preserve original files and full precision. Keep playback/export edits separate from original handwriting. Create synthetic portable decoder fixtures.
+These are folders in one module, not separate targets; a few Core and Devices types depend on each
+other (for example `LegacyError` and page identification). Split them when a second platform needs it.
 
-A future Windows implementation can replace OS-specific services; a web viewer can consume a portable archive. Neither is currently supported. Keep current package structure until migration tests establish a safe refactor.
+## Data flow
+
+Pen → `ClassicPenClient` → `InkArchive` (raw bytes committed first, then decoded and merged) → views.
+The last chunk of an offline page is acknowledged only after the archive commit succeeds.
+
+A device backend delivers original bytes plus page identity to the archive; the app does not let a
+backend write decoded pages directly. There is deliberately no backend protocol yet: add one with the
+second pen.
+
+A Windows port would replace the Devices transports and Services; a browser viewer would read the
+[archive format](../archive-format.md). Neither is supported today.
+
+Names beginning `neoLegacy` in preference keys are kept from the research app so settings carry over.

@@ -76,6 +76,10 @@ import Testing
     try HandwritingChecks.transferAndZIP()
 }
 
+@Test func portablePageFixture() throws {
+    try HandwritingChecks.portableFixture()
+}
+
 @Test func extraPenBackup() throws {
     try HandwritingChecks.penBackup()
 }

@@ -1,10 +1,14 @@
 # Changelog
 
-## Unreleased
-- Established Smartpen Inkfolio project identity and repository documentation.
-- Source migration from Neo Legacy Monitor pending.
+## 0.1.0 (unreleased)
+- Migrated Neo Legacy Monitor (Build 33) with its history; renamed to Smartpen Inkfolio (build 34).
+- First-launch copy of notebooks, backups, preferences and PIN from the research app.
+- Remembered PINs moved to the Keychain.
+- Builds without proprietary files: plain built-in paper, optional local artwork import.
+- Versioned, documented archive format with a portable test fixture.
+- Single window, menu commands and shortcuts, clearer messages about pen storage.
+- Signing and packaging scripts.
 
-## Historical baseline (pre-migration)
-Build 33: native macOS notebook interface, Classic F110 capture, offline import, paper-aware rendering, playback and OCR. This is a predecessor build, not a release of this repository.
-
-Initial public version planned: 0.1.0.
+## Before this repository
+Build 33: native macOS notebook interface, Classic F110 capture, offline import, paper-aware
+rendering, playback and text recognition.

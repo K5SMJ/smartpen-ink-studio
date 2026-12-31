@@ -1,5 +1,11 @@
 # Research archive
 
-Historical Phase 00–03 reports will be imported by the local development agent after a privacy and rights review. Do not publish raw personal handwriting, device-specific identifiers, credentials, proprietary binaries or sensitive diagnostic logs.
+Historical Phase 00–03 reports, copied unchanged after a privacy review. They describe the
+research workspace: relative links to `NeoSmartpenMac/`, `opensmartpen/`, `references/` and
+`Firmware-research/` do not resolve here, and their status and behavior statements may be out of date.
+Current status is in [../status.md](../status.md).
+
+Do not add raw personal handwriting, device-specific identifiers, credentials, proprietary binaries or
+sensitive diagnostic logs.
 
 Historical troubleshooting is not current device status. The F110 force-sensing hardware was repaired and the predecessor now captures handwriting.

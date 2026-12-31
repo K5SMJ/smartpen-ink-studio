@@ -391,6 +391,16 @@ enum HandwritingChecks {
         try require(early?.strokes.first?.endMilliseconds == 1007, "Live pen clock step rejected")
     }
 
+    /// The same files can test any other implementation of the format (docs/archive-format.md).
+    static func portableFixture() throws {
+        let folder = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
+            .appendingPathComponent("../Fixtures").standardized
+        let page = try PenFileDecoder.decode(Data(contentsOf: folder.appendingPathComponent("synthetic-page.pen")))
+        let expected = try JSONDecoder().decode(
+            InkPage.self, from: Data(contentsOf: folder.appendingPathComponent("synthetic-page.json")))
+        try require(page == expected, "Fixture decoded differently")
+    }
+
     static func penBackup() throws {
         let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: root) }

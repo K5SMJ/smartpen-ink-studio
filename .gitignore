@@ -23,6 +23,7 @@ Handwriting/
 Handwriting-backup*/
 Neo Pen Backups/
 *.pen
+!Tests/Fixtures/synthetic-page.pen
 *.log
 diagnostic.log
 remote.inf
@@ -32,6 +33,7 @@ system.ini
 *.apk
 *.xapk
 *.obb
+NotebookPaper/
 *._v_
 Firmware-research/
 references/
