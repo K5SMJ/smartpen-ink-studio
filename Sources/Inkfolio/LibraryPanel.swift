@@ -72,7 +72,7 @@ struct LibraryPanel: View {
     private func notebookRow(_ notebook: NotebookIdentity) -> some View {
         let selected = model.selectedPage?.notebook == notebook
         return Button {
-            if !selected { model.selectedPage = model.pages.first { $0.identity.notebook == notebook }?.identity }
+            model.open(notebook)
         } label: {
             HStack(spacing: 10) {
                 NotebookCover(image: model.notebookCovers[notebook.key])

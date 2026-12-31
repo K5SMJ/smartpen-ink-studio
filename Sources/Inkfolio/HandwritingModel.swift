@@ -13,7 +13,26 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var usbStatus = "Disabled (optional)"
     @Published private(set) var importStatus = "Ready"
     @Published private(set) var pages: [InkPage] = []
-    @Published var selectedPage: PageIdentity?
+    @Published var selectedPage: PageIdentity? {
+        didSet {
+            if let selectedPage {
+                UserDefaults.standard.set(Int(selectedPage.page), forKey: Self.lastPageKey(selectedPage.notebook))
+            }
+        }
+    }
+    private static func lastPageKey(_ notebook: NotebookIdentity) -> String { "inkfolioLastPage.\(notebook.key)" }
+
+    /// Returns to the page last shown in a notebook, or its first imported page.
+    func open(_ notebook: NotebookIdentity) {
+        guard selectedPage?.notebook != notebook,
+              let first = pages.first(where: { $0.identity.notebook == notebook })?.identity else { return }
+        let last = UInt32(exactly: UserDefaults.standard.integer(forKey: Self.lastPageKey(notebook))).map {
+            PageIdentity(section: first.section, owner: first.owner, note: first.note, page: $0)
+        }
+        selectedPage = last.flatMap { page in
+            paperDefinitions[page] != nil || pages.contains { $0.identity == page } ? page : nil
+        } ?? first
+    }
     @Published private(set) var importing = false
     @Published private(set) var comparison: [String] = []
     @Published private(set) var notebookCovers: [String: NSImage] = [:]

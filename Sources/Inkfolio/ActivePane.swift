@@ -1,15 +1,12 @@
 import AppKit
 import SwiftUI
 
-/// Outlines the panel that ⌘A and Esc act on; a click anywhere inside one activates it.
+/// A click anywhere inside a panel makes it the one ⌘A and Esc act on.
 struct ActivePane: ViewModifier {
-    let active: Bool
     let activate: () -> Void
 
     func body(content: Content) -> some View {
-        content
-            .background(ClickWatcher(clicked: activate))
-            .overlay(Rectangle().strokeBorder(Color.accentColor, lineWidth: active ? 2 : 0).allowsHitTesting(false))
+        content.background(ClickWatcher(clicked: activate))
     }
 }
 

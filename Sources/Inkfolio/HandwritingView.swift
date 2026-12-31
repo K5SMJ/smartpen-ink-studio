@@ -171,12 +171,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             HStack(spacing: 0) {
                 if showLibrary, hasContent {
                     LibraryPanel(model: model).frame(width: 232)
-                        .modifier(ActivePane(active: keysSelectPages) { model.pageListFocused = true })
+                        .modifier(ActivePane { model.pageListFocused = true })
                     Divider()
                 }
                 VStack(spacing: 0) {
                     canvas.frame(maxWidth: .infinity, maxHeight: .infinity)
-                        .modifier(ActivePane(active: hasContent && !keysSelectPages) { model.pageListFocused = false })
+                        .modifier(ActivePane { model.pageListFocused = false })
                     if hasContent {
                         Divider()
                         bottomBarHandle
@@ -239,6 +239,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                               cleanPage: cleanPage,
                               displayStyle: displayStyle, showFollowingPages: showFollowingPages,
                               fitPage: fitPage, zoom: zoom, fittedZoom: $fittedZoom,
+                              zoomTo: { fitPage = false; zoom = $0 },
                               selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer)
             } else {
                 Text("Paper geometry or line style unavailable for \(page.identity.key). See diagnostics; the ink archive is unchanged.")

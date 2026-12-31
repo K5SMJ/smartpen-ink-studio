@@ -23,6 +23,7 @@ struct PaperViewport: View {
     let fitPage: Bool
     let zoom: Double
     @Binding var fittedZoom: Double
+    let zoomTo: (Double) -> Void
     let selectPage: (PageIdentity) -> Void
     let textLayer: TextLayer?
     let inkLayer: InkLayer?
@@ -61,6 +62,7 @@ struct PaperViewport: View {
                                 selectPage: selectPage, textLayer: textLayer, inkLayer: inkLayer)
                     }
                 }
+                .background(CanvasNavigator(scale: scale, wheelScrolls: showFollowingPages, zoomTo: zoomTo))
                 .padding(20)
                 .frame(minWidth: proxy.size.width, minHeight: proxy.size.height,
                        alignment: showFollowingPages ? .top : .center)

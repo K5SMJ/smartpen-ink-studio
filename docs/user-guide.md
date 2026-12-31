@@ -38,6 +38,10 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). Playback, page and zoom
   shortcuts work while the playback bar is shown.
+- **Mouse wheel** over the page zooms in small steps about the pointer. With **Show pages below** on,
+  the wheel scrolls and ⌘-wheel zooms. Trackpads scroll as usual.
+- When zoomed past the window, hold **Space** and drag to move the page.
+- Choosing a notebook returns to the page you last had open in it.
 
 None of these change the recorded handwriting.
 
@@ -56,8 +60,7 @@ Pages, ink and recognised words are separate selections that use the usual Mac k
 | Add a range | ⌘-Shift-click |
 | Select all / none | ⌘A / Esc, or click blank space |
 
-⌘A and Esc act on the outlined panel: the page list or the page. Click anywhere in one to make it
-active. In the ink, a range follows
+⌘A and Esc act on whichever you clicked last: the page list or the page. In the ink, a range follows
 writing order; dragging a box selects, Shift-drag adds and ⌘-drag adds or removes.
 
 ## Ink shape, thickness and colour
