@@ -52,15 +52,17 @@ public enum InkSelection {
         return group
     }
 
-    /// The selection after a click or box. Shift adds (a range in writing order when a single stroke is
-    /// clicked after an anchor) and ⌘ toggles, as in the page list.
+    /// The selection after a click or box, with the same modifiers as the page list: Shift-click selects
+    /// the range in writing order from the anchor, ⌘ toggles and ⌘-Shift adds a range. A box has no
+    /// anchor, so Shift adds what it covers.
     public static func selecting(_ picked: [InkStroke], in page: InkPage, selection: Set<String>,
                                  anchor: String?, extend: Bool, toggle: Bool) -> Set<String> {
         let keys = Set(picked.map(\.contentKey))
         if extend, picked.count == 1, let anchor,
            let start = page.strokes.firstIndex(where: { $0.contentKey == anchor }),
            let end = page.strokes.firstIndex(where: { $0.contentKey == picked[0].contentKey }) {
-            return selection.union(page.strokes[min(start, end)...max(start, end)].map(\.contentKey))
+            let range = Set(page.strokes[min(start, end)...max(start, end)].map(\.contentKey))
+            return toggle ? selection.union(range) : range
         }
         if extend { return selection.union(keys) }
         if toggle { return selection.symmetricDifference(keys) }

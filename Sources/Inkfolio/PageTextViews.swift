@@ -10,6 +10,7 @@ struct TextLayer {
     /// Non-nil when reading a drawn area; the box is in Ncode dot units.
     let area: Binding<CGRect?>?
     let edit: () -> Void
+    let focus: () -> Void
 }
 
 enum TextScope: String, CaseIterable {
@@ -29,6 +30,8 @@ struct TextOverlay: View {
     @State private var anchor: Int?
     @State private var dragging = false
     @State private var drawing = false
+    /// The selection a ⌘-Shift range is added to.
+    @State private var base: Set<Int> = []
 
     private var visible: [Int] { layer.words.indices.filter { !layer.words[$0].text.isEmpty } }
 
@@ -69,15 +72,18 @@ struct TextOverlay: View {
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { value in
                 let flags = NSEvent.modifierFlags
+                let toggling = flags.contains(.command) && !flags.contains(.shift)
                 if !dragging {
                     dragging = true
+                    layer.focus()
+                    base = flags.contains(.command) ? layer.selection.wrappedValue : []
                     let start = word(at: value.startLocation)
                     // In area mode, a drag that starts on blank paper draws the box.
                     drawing = layer.area != nil && start == nil
                     if drawing {
                         layer.area?.wrappedValue = nil
                         layer.selection.wrappedValue = []
-                    } else if flags.contains(.command) {
+                    } else if toggling {
                         if let start { layer.selection.wrappedValue.formSymmetricDifference([start]) }
                         anchor = nil
                         return
@@ -97,10 +103,10 @@ struct TextOverlay: View {
                                                       width: abs(end.x - start.x), height: abs(end.y - start.y))
                     return
                 }
-                guard !flags.contains(.command), let end = word(at: value.location) else { return }
+                guard !toggling, let end = word(at: value.location) else { return }
                 let first = anchor ?? end
                 anchor = first
-                layer.selection.wrappedValue = Set(visible.filter { $0 >= min(first, end) && $0 <= max(first, end) })
+                layer.selection.wrappedValue = base.union(visible.filter { $0 >= min(first, end) && $0 <= max(first, end) })
             }
             .onEnded { value in
                 dragging = false
@@ -213,8 +219,7 @@ struct TextPanel: View {
         }
         HStack {
             Button("Select All") { selection = Set(visible) }
-                .keyboardShortcut("a", modifiers: .command)
-                .disabled(visible.isEmpty || correctionFocused.wrappedValue)
+                .disabled(visible.isEmpty)
             Button("Clear") { selection = [] }.disabled(selection.isEmpty)
         }
         HStack {

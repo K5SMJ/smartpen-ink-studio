@@ -253,6 +253,9 @@ enum HandwritingChecks {
                         && InkSelection.selecting([strokes[0]], in: page, selection: Set(keys), anchor: nil,
                                                   extend: false, toggle: true) == [keys[1], keys[2]],
                     "Shift or Command selection differs from the page list")
+        try require(InkSelection.selecting([strokes[1]], in: page, selection: Set(keys), anchor: keys[0],
+                                           extend: true, toggle: false) == Set(keys.prefix(2)),
+                    "Shift-click did not shrink the range to the clicked stroke")
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

@@ -8,6 +8,7 @@
 - Versioned, documented archive format with a portable test fixture.
 - **Read new writing**: on request, reads only the lines added since a page was last read.
 - Shift-click and ⌘-click select several pages in the page list.
+- Pages, ink and words share the Mac selection keys, including ⌘A and Esc.
 - Ink colours: per-notebook swatches applied to selected strokes, words or boxes.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.

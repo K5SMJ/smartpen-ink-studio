@@ -15,9 +15,11 @@ struct InkLayer {
     let words: [CGRect]
     let selection: Binding<Set<String>>
     let anchor: Binding<String?>
+    /// Directs ⌘A and Esc to the page rather than the page list.
+    let focus: () -> Void
 }
 
-/// Click a stroke, double-click a word or drag a box; Shift adds and ⌘ toggles.
+/// Click a stroke, double-click a word or drag a box; Shift and ⌘ work as in the page list.
 struct InkSelectionOverlay: View {
     let layer: InkLayer
     let geometry: PaperGeometry
@@ -50,6 +52,7 @@ struct InkSelectionOverlay: View {
                              width: abs(value.translation.width), height: abs(value.translation.height))
             }
             .onEnded { value in
+                layer.focus()
                 if let box { select(in: box) } else { click(value.startLocation) }
                 box = nil
             })
@@ -60,7 +63,7 @@ struct InkSelectionOverlay: View {
         let start = geometry.dot(at: box.origin, zoom: zoom)
         let end = geometry.dot(at: CGPoint(x: box.maxX, y: box.maxY), zoom: zoom)
         let area = CGRect(x: start.x, y: start.y, width: end.x - start.x, height: end.y - start.y)
-        apply(InkTextRecognizer.strokes(of: layer.page, in: area))
+        apply(InkTextRecognizer.strokes(of: layer.page, in: area), boxed: true)
     }
 
     private func click(_ location: CGPoint) {
@@ -82,13 +85,15 @@ struct InkSelectionOverlay: View {
         }
     }
 
-    private func apply(_ picked: [InkStroke]) {
+    private func apply(_ picked: [InkStroke], boxed: Bool = false) {
         let flags = NSEvent.modifierFlags
         let extend = flags.contains(.shift)
         layer.selection.wrappedValue = InkSelection.selecting(
-            picked, in: layer.page, selection: layer.selection.wrappedValue, anchor: layer.anchor.wrappedValue,
-            extend: extend, toggle: flags.contains(.command))
-        if !extend { layer.anchor.wrappedValue = picked.count == 1 ? picked[0].contentKey : nil }
+            picked, in: layer.page, selection: layer.selection.wrappedValue,
+            anchor: boxed ? nil : layer.anchor.wrappedValue, extend: extend, toggle: flags.contains(.command))
+        if !extend || layer.anchor.wrappedValue == nil {
+            layer.anchor.wrappedValue = picked.count == 1 ? picked[0].contentKey : nil
+        }
     }
 }
 
@@ -139,7 +144,7 @@ struct InkColorControls: View {
         HStack {
             Toggle("Select ink", isOn: $selecting)
                 .toggleStyle(.button)
-                .help("Click a stroke, double-click a word or drag a box. Shift adds, ⌘-click adds or removes.")
+                .help("Click a stroke, double-click a word or drag a box. Shift-click selects a range, ⌘-click adds or removes.")
             Button("Original") { model.setColor(nil, for: selection, page: page.identity) }
                 .disabled(selection.isEmpty)
                 .help("Return the selected ink to its recorded colour")
@@ -147,7 +152,6 @@ struct InkColorControls: View {
         if selecting {
             HStack {
                 Button("Select All") { selection = Set(page.strokes.map(\.contentKey)) }
-                    .keyboardShortcut("a", modifiers: .command)
                 Button("Clear") { selection = [] }.disabled(selection.isEmpty)
             }
             .controlSize(.small)

@@ -83,20 +83,59 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private var textLayer: TextLayer? {
         guard textMode, elapsed >= duration else { return nil }
         return TextLayer(words: pageText?.words ?? [], selection: $textSelection,
-                         area: textScope == .area ? $textArea : nil) {
-            showInspector = true
-            DispatchQueue.main.async { correctionFocused = true }
-        }
+                         area: textScope == .area ? $textArea : nil,
+                         edit: {
+                             showInspector = true
+                             DispatchQueue.main.async { correctionFocused = true }
+                         },
+                         focus: { model.pageListFocused = false })
     }
 
     private var inkLayer: InkLayer? {
         guard inkSelecting, elapsed >= duration, let page else { return nil }
         let words = pageText?.words.map(\.box) ?? []
-        return InkLayer(page: page, words: words, selection: $inkSelection, anchor: $inkAnchor)
+        return InkLayer(page: page, words: words, selection: $inkSelection, anchor: $inkAnchor,
+                        focus: { model.pageListFocused = false })
+    }
+
+    /// Selection keys go to the page list when it was clicked last or the page has nothing selectable.
+    private var keysSelectPages: Bool { model.pageListFocused || !(inkSelecting || textMode) }
+
+    private func selectAll() -> Bool {
+        guard let page else { return false }
+        if keysSelectPages {
+            model.chosenPages = Set(model.pages.filter {
+                $0.identity.notebook == page.identity.notebook && !$0.strokes.isEmpty
+            }.map(\.identity))
+            if textMode { textScope = .chosen }
+        } else if inkSelecting {
+            inkSelection = Set(page.strokes.map(\.contentKey))
+        } else {
+            let words = pageText?.words ?? []
+            textSelection = Set(words.indices.filter { !words[$0].text.isEmpty })
+        }
+        return true
+    }
+
+    private func deselect() -> Bool {
+        if keysSelectPages {
+            guard !model.chosenPages.isEmpty else { return false }
+            model.chosenPages = []
+        } else if inkSelecting {
+            guard !inkSelection.isEmpty else { return false }
+            inkSelection = []
+            inkAnchor = nil
+        } else {
+            guard !textSelection.isEmpty || textArea != nil else { return false }
+            textSelection = []
+            textArea = nil
+        }
+        return true
     }
 
     var body: some View {
         panels
+            .modifier(SelectionKeys(selectAll: selectAll, deselect: deselect))
             .onChange(of: model.selectedPage) { _ in
                 playing = false; elapsed = duration; textSelection = []; textArea = nil
                 inkSelection = []; inkAnchor = nil
@@ -105,12 +144,14 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             .onChange(of: inkSelecting) { enabled in
                 inkSelection = []
                 inkAnchor = nil
+                model.pageListFocused = false
                 if enabled { textMode = false; playing = false; elapsed = duration }
             }
             .onChange(of: textScope) { _ in textSelection = []; textArea = nil }
             .onChange(of: textMode) { enabled in
                 textSelection = []
                 textArea = nil
+                model.pageListFocused = false
                 if enabled { inkSelecting = false; playing = false; elapsed = duration; showInspector = true }
             }
             .task(id: textTaskKey) {
