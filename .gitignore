@@ -1,0 +1,37 @@
+# Swift / Xcode
+.build/
+.swiftpm/
+DerivedData/
+*.xcuserstate
+xcuserdata/
+*.xcarchive
+*.dmg
+*.pkg
+*.app/
+.DS_Store
+
+# Local credentials and machine configuration
+.env
+.env.*
+!.env.example
+pen-pins.json
+*.p12
+*.mobileprovision
+
+# Private handwriting and device data
+Handwriting/
+Handwriting-backup*/
+Neo Pen Backups/
+*.pen
+*.log
+diagnostic.log
+remote.inf
+system.ini
+
+# Research binaries / proprietary resources
+*.apk
+*.xapk
+*.obb
+*._v_
+Firmware-research/
+references/
