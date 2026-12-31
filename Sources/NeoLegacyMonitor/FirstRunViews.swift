@@ -1,0 +1,190 @@
+import AppKit
+import NeoLegacyKit
+import SwiftUI
+
+private func openBluetoothSettings() {
+    if let url = URL(string: "x-apple.systempreferences:com.apple.BluetoothSettings") {
+        NSWorkspace.shared.open(url)
+    }
+}
+
+private struct PairingSteps: View {
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label("Turn the pen on (take off the cap).", systemImage: "1.circle")
+            Label("First time only: pair “NWP-F110” in Bluetooth settings.", systemImage: "2.circle")
+            Label("Click Connect.", systemImage: "3.circle")
+            Button("Open Bluetooth Settings") { openBluetoothSettings() }
+                .buttonStyle(.link)
+        }
+    }
+}
+
+/// What to do next, shown only while there is something to do. With notebooks on screen
+/// it shrinks to a banner; before that it is the whole page area.
+struct PenGuide: View {
+    @ObservedObject var model: DiagnosticModel
+    let banner: Bool
+
+    private var inventoryFailed: Bool { model.penReady && model.inventoryStatus.hasPrefix("Incomplete") }
+    private var offerImport: Bool { model.penHasStoredWriting && !model.importPromptDismissed }
+    private var storedNotebooks: [NotebookIdentity] {
+        model.notebooks.map { NotebookIdentity(section: $0.section, owner: $0.owner, note: $0.noteID) }
+    }
+    private var storedSummary: String {
+        "Your pen has new writing in " + ListFormatter.localizedString(byJoining: storedNotebooks.map(\.title))
+    }
+
+    var body: some View {
+        if banner {
+            if offerImport || inventoryFailed {
+                HStack(spacing: 10) {
+                    if offerImport {
+                        ForEach(storedNotebooks, id: \.self) {
+                            NotebookCover(image: model.handwriting.notebookCovers[$0.key])
+                        }
+                        Text(storedSummary)
+                        Button("Import") { model.refreshAndImportOffline() }.buttonStyle(.borderedProminent)
+                        Button("Not now") { model.importPromptDismissed = true }
+                    } else {
+                        Label("Couldn't check the pen for stored writing", systemImage: "exclamationmark.triangle")
+                        Button("Try again") { model.refreshInventory() }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .padding(8)
+                .background(Color.accentColor.opacity(0.15))
+            }
+        } else {
+            VStack(spacing: 16) { card }
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: 440)
+                .padding(32)
+        }
+    }
+
+    @ViewBuilder
+    private var card: some View {
+        if !model.penReady {
+            heading("Connect your pen", icon: "pencil.and.scribble")
+            PairingSteps()
+            Button("Connect") { model.startConnecting() }
+                .buttonStyle(.borderedProminent).controlSize(.large)
+                .disabled(!model.canScan)
+            note("Anything you write while the pen is disconnected is stored on the pen. "
+                 + "You can import it after connecting.")
+        } else if model.offlineInProgress {
+            heading("Importing from your pen…", icon: "tray.and.arrow.down")
+            ProgressView()
+            note(model.offlineStatus)
+        } else if model.inventoryInProgress {
+            heading("Checking your pen for stored writing…", icon: "magnifyingglass")
+            ProgressView()
+        } else if offerImport {
+            HStack(spacing: 16) {
+                ForEach(storedNotebooks, id: \.self) {
+                    NotebookCover(image: model.handwriting.notebookCovers[$0.key])
+                }
+            }
+            Text(storedSummary).font(.title2.bold())
+            Text("Import it to add it to your notebooks on this Mac.")
+            HStack {
+                Button("Import") { model.refreshAndImportOffline() }.buttonStyle(.borderedProminent)
+                Button("Not now") { model.importPromptDismissed = true }
+            }.controlSize(.large)
+            if model.offlineStatus.hasPrefix("Incomplete") { note(model.offlineStatus) }
+            note("This Mac keeps the archive and a backup copy. The pen appears to clear strokes once imported.")
+        } else if inventoryFailed {
+            heading("Couldn't check the pen for stored writing", icon: "exclamationmark.triangle")
+            Button("Try again") { model.refreshInventory() }
+        } else {
+            heading("Start writing", icon: "pencil.line")
+            Text("Your writing appears here as you go.")
+            note("While connected, writing is saved only on this Mac, not on the pen. "
+                 + "To store it on the pen instead, disconnect first.")
+            if model.penHasStoredWriting { note("Stored writing stays on the pen until you import it.") }
+        }
+    }
+
+    @ViewBuilder
+    private func heading(_ title: String, icon: String) -> some View {
+        Image(systemName: icon).font(.system(size: 40)).foregroundColor(.accentColor)
+        Text(title).font(.title2.bold())
+    }
+
+    private func note(_ text: String) -> some View {
+        Text(text).font(.callout).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// Temporary window that follows one connection attempt and closes once the pen is ready.
+struct ConnectSheet: View {
+    @ObservedObject var model: DiagnosticModel
+
+    private var pinReady: Bool { model.pin.count == 4 && model.pin.allSatisfy { "0123456789".contains($0) } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            Text("Connect your pen").font(.title2.bold())
+            content
+            HStack {
+                Spacer()
+                Button("Cancel") { model.cancelConnecting() }.keyboardShortcut(.cancelAction)
+            }
+        }
+        .padding(20)
+        .frame(width: 420)
+    }
+
+    @ViewBuilder
+    private var content: some View {
+        if model.canSubmitPIN {
+            Text("This pen is locked with a 4-digit PIN.").font(.headline)
+            Text("Enter the PIN that was set for this pen, for example in the Neo Notes app."
+                 + (model.factoryPINRejected ? " It is not the factory PIN 0000." : ""))
+                .fixedSize(horizontal: false, vertical: true)
+            if model.authorization.hasPrefix("PIN rejected") {
+                Text("That PIN was not accepted.").foregroundColor(.red)
+            }
+            HStack {
+                SecureField("PIN", text: $model.pin)
+                    .textFieldStyle(.roundedBorder).frame(width: 110)
+                    .onSubmit { if pinReady { model.submitPIN() } }
+                Button("Unlock") { model.submitPIN() }.disabled(!pinReady)
+            }
+            Toggle("Remember on this Mac", isOn: $model.rememberPIN).toggleStyle(.checkbox)
+            Label("\(model.pinAttemptsLeft) wrong tries will reset the pen and may erase what is stored on it.",
+                  systemImage: "exclamationmark.triangle")
+                .font(.callout).foregroundColor(.orange)
+                .fixedSize(horizontal: false, vertical: true)
+        } else if model.authorization.contains("blocked") {
+            Label("The pen allows only one more PIN try before it resets, so this app will not send one.",
+                  systemImage: "exclamationmark.octagon")
+                .fixedSize(horizontal: false, vertical: true)
+        } else if model.isConnecting || model.isConnected {
+            HStack(spacing: 10) {
+                ProgressView().controlSize(.small)
+                Text("Connecting…")
+            }
+        } else if model.devices.isEmpty {
+            Text("No paired pen found.").font(.headline)
+            PairingSteps()
+            Button("Look again") { model.startConnecting() }.buttonStyle(.borderedProminent)
+        } else if model.selectedID == nil {
+            Text("Which pen?")
+            ForEach(model.devices) { device in
+                Button("\(device.name)  (\(device.id))") {
+                    model.selectedID = device.id
+                    model.selectedPenChanged()
+                    model.connect()
+                }
+            }
+        } else {
+            Text("Couldn't connect. Check that the pen is on and not connected to a phone or another app.")
+                .fixedSize(horizontal: false, vertical: true)
+            Button("Try again") { model.startConnecting() }
+                .buttonStyle(.borderedProminent)
+                .disabled(!model.canScan)
+        }
+    }
+}
