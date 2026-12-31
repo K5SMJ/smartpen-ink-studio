@@ -44,8 +44,8 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - Another page or notebook starts again at **Fit**.
 - Choosing a notebook returns to the page you last had open in it.
 
-None of these change the recorded handwriting. The bar under the page is **Hidden**, **Playback** or
-**Sequencing** (⌥⌘T), and the choice is remembered.
+None of these change the recorded handwriting. The **Playback** section under the page twirls down to
+show the controls (⌥⌘B); **Sequencer** twirls down below it (⌥⌘T). Both are remembered.
 
 In the page list, a plain click opens a page. **Use for Text** reads the selected pages with the text
 tools.
@@ -78,18 +78,22 @@ quitting. This is separate from Undo.
 
 ## Sequencing
 
-**Sequencing** adds a timeline with a time ruler, segments and one bar per stroke. Bars take the
+**Sequencer** is a timeline with a time ruler, segments and one bar per stroke. Bars take the
 ink's colour.
 
 - Move the marker by clicking or dragging on the **ruler** or on any **blank space**. Click a stroke, or
   drag starting on one, to select; Shift and ⌘ work as above. The selection is the same one as on the
   page, so it can be deleted, restyled or exported from either place.
-- **Zoom** the timeline with **+** and **−** (keys or the magnifier buttons) or a trackpad pinch.
+- **Zoom** the timeline with **+** and **−** (keys or the magnifiers beside **Sequencer**) or a trackpad pinch.
 - Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
 - A page starts as one segment. **Split** at the marker, **Merge**, or **Auto Segment** at pauses.
 - Each segment has its own in and out points, shown as orange **brackets**. Drag them in the segment
-  row, press **I** or **O** at the marker, use **Set In** and **Set Out**, or type the seconds. They
-  snap to whole strokes and cannot cross: moving one past the other takes the other with it.
+  row, press **I** or **O** at the marker, use **Set In** and **Set Out**, or drag the In and Out
+  numbers sideways (double-click one to type). With the marker at the end and nothing selected, **I**
+  and **O** use the last stroke. Brackets snap to whole strokes and cannot cross: moving one past the
+  other takes the other with it.
+- While you type in a field, keys go to the field. Press Return or Esc, or click elsewhere, to get the
+  shortcuts back.
 - The **Segment** section of the right-hand panel, below **Ink**, holds the name, **Include in export**,
   In and Out, Split, Merge and **Delete Segment Ink**. Collapse **Theme** or other sections to see more.
 - Excluding and trimming affect only this page's export sequence, never the notebook. Playing or

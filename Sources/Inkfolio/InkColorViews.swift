@@ -378,17 +378,27 @@ struct InspectorSection<Content: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Button { open.toggle() } label: {
-                HStack(spacing: 4) {
-                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption2).frame(width: 10)
-                    PanelHeader(title)
-                    Spacer(minLength: 0)
-                }
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityValue(open ? "expanded" : "collapsed")
+            DisclosureHeader(title: title, open: $open)
             if open { content }
         }
+    }
+}
+
+/// The twirl-down title of a collapsible section.
+struct DisclosureHeader: View {
+    let title: String
+    @Binding var open: Bool
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            HStack(spacing: 4) {
+                Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption2).frame(width: 10)
+                PanelHeader(title)
+                Spacer(minLength: 0)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityValue(open ? "expanded" : "collapsed")
     }
 }

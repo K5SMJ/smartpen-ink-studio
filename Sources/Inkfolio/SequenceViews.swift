@@ -404,19 +404,19 @@ struct SegmentPanel: View {
             .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
-    /// A typed in or out time, which moves the bracket to the nearest stroke.
+    /// An in or out time, dragged or typed, which moves the bracket to the nearest stroke.
     private func end(_ label: String, _ placed: PlacedSegment, inEnd: Bool) -> some View {
-        let shown = ((inEnd ? placed.inSeconds : placed.outSeconds) * 10).rounded() / 10
-        return HStack {
+        HStack {
             Text(label).foregroundColor(.secondary)
             Spacer()
-            TextField(label, value: Binding(get: { shown }, set: { value in
-                if abs(value - shown) > 0.001 { editing.trim(placed.segment, inEnd, value) }
-            }), format: .number.precision(.fractionLength(1)))
-                .labelsHidden()
-                .multilineTextAlignment(.trailing)
-                .frame(width: 80)
-                .id("\(label) \(placed.segment.start) \(shown)")
+            ScrubbableNumber(
+                value: inEnd ? placed.inSeconds : placed.outSeconds,
+                // About 300 points of dragging cross the whole segment.
+                perPoint: max(0.05, (placed.end - placed.start) / 300),
+                range: inEnd ? placed.start...max(placed.start, placed.outSeconds)
+                    : min(placed.inSeconds, placed.end)...placed.end,
+                set: { editing.trim(placed.segment, inEnd, $0, $1) })
+                .id("\(placed.segment.start) \(inEnd)")
                 .accessibilityLabel(inEnd ? "Segment in time" : "Segment out time")
         }
     }
@@ -430,6 +430,67 @@ struct SegmentPanel: View {
     }
 }
 
+/// A number changed by dragging it sideways, or typed after a double-click.
+struct ScrubbableNumber: View {
+    let value: Double
+    let perPoint: Double
+    let range: ClosedRange<Double>
+    /// The new value, and a name shared by every change of one drag.
+    let set: (Double, String?) -> Void
+    @State private var drag: (from: Double, group: String)?
+    @State private var typed: String?
+    @FocusState private var focused: Bool
+
+    var body: some View {
+        Group {
+            if typed != nil {
+                TextField("Seconds", text: Binding(get: { typed ?? "" }, set: { typed = $0 }))
+                    .labelsHidden()
+                    .multilineTextAlignment(.trailing)
+                    .focused($focused)
+                    .onSubmit(commit)
+                    .onExitCommand { typed = nil }
+                    .onChange(of: focused) { if !$0 { commit() } }
+                    .onAppear { DispatchQueue.main.async { focused = true } }
+            } else {
+                Text(String(format: "◂ %.1f ▸", value)).monospacedDigit()
+                    .foregroundColor(.accentColor)
+                    .frame(maxWidth: .infinity, alignment: .trailing)
+                    .padding(.vertical, 3)
+                    .padding(.horizontal, 6)
+                    .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.07)))
+                    .contentShape(Rectangle())
+                    .onTapGesture(count: 2) { typed = String(format: "%.1f", value) }
+                    .gesture(DragGesture(minimumDistance: 2)
+                        .onChanged { gesture in
+                            let held = drag ?? (value, "scrub \(UUID().uuidString)")
+                            drag = held
+                            let next = held.from + gesture.translation.width * perPoint
+                            set(min(range.upperBound, max(range.lowerBound, next)), held.group)
+                        }
+                        .onEnded { _ in drag = nil })
+                    .onHover { inside in
+                        if inside { NSCursor.resizeLeftRight.push() } else { NSCursor.pop() }
+                    }
+                    .help("Drag left or right to change; double-click to type")
+            }
+        }
+        .frame(width: 96)
+        .accessibilityValue(String(format: "%.1f seconds", value))
+        .accessibilityAdjustableAction { direction in
+            set(value + (direction == .increment ? 1 : -1) * max(1, perPoint), nil)
+        }
+    }
+
+    private func commit() {
+        guard let text = typed else { return }
+        typed = nil
+        if let entered = Double(text.replacingOccurrences(of: ",", with: ".")), abs(entered - value) > 0.05 {
+            set(entered, nil)
+        }
+    }
+}
+
 /// The edits shared by the Segment panel and the keyboard.
 struct SequenceEditing {
     let split: () -> Void
@@ -438,7 +499,8 @@ struct SequenceEditing {
     let setIn: () -> Void
     let setOut: () -> Void
     let clearTrim: () -> Void
-    /// Moves a segment's in (true) or out end near a time on the timeline.
-    let trim: (InkSequence.Segment, Bool, Double) -> Void
+    /// Moves a segment's in (true) or out end to the stroke nearest a time; changes sharing a group
+    /// undo together.
+    let trim: (InkSequence.Segment, Bool, Double, String?) -> Void
     let delete: () -> Void
 }

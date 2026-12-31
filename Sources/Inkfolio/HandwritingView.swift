@@ -173,9 +173,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         model.setSequence(page: identity, change)
     }
 
-    /// I and O: ends the segment under the playhead there, or at the selected ink.
+    /// I and O: ends the segment under the playhead there, or with the playhead at the end, at the
+    /// selected ink.
     private func setEnd(inEnd: Bool) {
-        guard let time = strokeStart(last: !inEnd), let timeline = liveTimeline,
+        // At the end of the timeline with nothing selected, the marker is on the last stroke.
+        guard let timeline = liveTimeline,
+              let time = strokeStart(last: !inEnd) ?? timeline.strokes.last?.stroke.startMilliseconds,
               let entry = timeline.strokes.first(where: { $0.stroke.startMilliseconds == time }),
               let at = segment(at: playhead < duration ? playhead : entry.startSeconds, in: placedSegments)
         else { return }
@@ -215,9 +218,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                     }
                 }
             },
-            trim: { segment, inEnd, seconds in
-                guard let timeline = liveTimeline else { return }
-                editSequence { $0.trim(segment, on: timeline, inEnd: inEnd, near: seconds) }
+            trim: { segment, inEnd, seconds, group in
+                guard let identity = model.selectedPage, let timeline = liveTimeline else { return }
+                playing = false
+                model.setSequence(page: identity, group: group) {
+                    $0.trim(segment, on: timeline, inEnd: inEnd, near: seconds)
+                }
             },
             delete: {
                 inkSelection = Set(currentSegments.flatMap { $0.segment.strokes.map(\.contentKey) })
@@ -259,14 +265,18 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             default: break
             }
         }
+        // These, like zoom, work whichever panel was clicked last.
+        switch (flags, key) {
+        case ([], "i"): sequenceEditing.setIn(); return true
+        case ([], "o"): sequenceEditing.setOut(); return true
+        case ([], "x"): sequenceEditing.clearTrim(); return true
+        default: break
+        }
         guard !textMode, !keysSelectPages else { return false }
         switch (flags, key) {
         case (.command, "b"): sequenceEditing.split()
         case ([.command, .shift], "b"): sequenceEditing.merge()
         case (.shift, "e"): sequenceEditing.include(!currentSegments.allSatisfy(\.segment.included))
-        case ([], "i"): sequenceEditing.setIn()
-        case ([], "o"): sequenceEditing.setOut()
-        case ([], "x"): sequenceEditing.clearTrim()
         case ([], "k"), ([], " "): togglePlay()
         default:
             guard flags.subtracting(.shift).isEmpty else { return false }
@@ -444,8 +454,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                         .modifier(ActivePane { model.pageListFocused = false })
                     if hasContent {
                         Divider()
-                        bottomBarHandle
-                        if showPlaybackBar { playbackBar }
+                        playbackBar
                         Divider()
                         navigation.padding(8)
                     }
@@ -538,55 +547,36 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         }
     }
 
-    private enum PlaybackState: Int { case hidden, simple, sequencing }
-
-    /// Hidden, simple playback or sequencing; remembered between launches.
-    private var bottomBarHandle: some View {
-        Picker("Timeline", selection: Binding<PlaybackState>(
-            get: { !showPlaybackBar ? .hidden : sequencing ? .sequencing : .simple },
-            set: { state in
-                showPlaybackBar = state != .hidden
-                if state != .hidden { sequencing = state == .sequencing }
-            })) {
-            Text("Hidden").tag(PlaybackState.hidden)
-            Text("Playback").tag(PlaybackState.simple)
-            Text("Sequencing").tag(PlaybackState.sequencing)
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .controlSize(.small)
-        .fixedSize()
-        .frame(maxWidth: .infinity)
-        .overlay(alignment: .trailing) {
-            if isSequencing {
+    /// Playback twirls down, and the sequencer twirls down beneath it; both are remembered.
+    private var playbackBar: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            DisclosureHeader(title: "Playback", open: $showPlaybackBar)
+            if showPlaybackBar {
+                transport
+                playbackControls
                 HStack(spacing: 4) {
-                    Button { zoomTimeline(1 / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
-                        .disabled(timelineZoom <= 1)
-                        .help("Zoom the timeline out (−)").accessibilityLabel("Zoom timeline out")
-                    Button { zoomTimeline(1.5) } label: { Image(systemName: "plus.magnifyingglass") }
-                        .disabled(timelineZoom >= 40)
-                        .help("Zoom the timeline in (+)").accessibilityLabel("Zoom timeline in")
+                    DisclosureHeader(title: "Sequencer", open: $sequencing)
+                    if sequencing {
+                        Button { zoomTimeline(1 / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
+                            .disabled(timelineZoom <= 1)
+                            .help("Zoom the timeline out (−)").accessibilityLabel("Zoom timeline out")
+                        Button { zoomTimeline(1.5) } label: { Image(systemName: "plus.magnifyingglass") }
+                            .disabled(timelineZoom >= 40)
+                            .help("Zoom the timeline in (+)").accessibilityLabel("Zoom timeline in")
+                    }
                 }
                 .controlSize(.small)
-                .padding(.trailing, 8)
+                if sequencing, let page, let timeline, let selectionLayer {
+                    SequenceTrack(timeline: timeline, sequence: sequence, segments: placedSegments,
+                                  current: Set(currentSegments.map(\.segment.part)),
+                                  hidden: showDeleted ? [] : deleted, playhead: playhead,
+                                  scrub: { move(to: $0) },
+                                  trim: { sequenceEditing.trim($0, $1, $2, nil) },
+                                  layer: selectionLayer, zoom: $timelineZoom)
+                        .id(page.identity)
+                        .modifier(ActivePane { model.pageListFocused = false })
+                }
             }
-        }
-        .padding(.vertical, 4)
-    }
-
-    private var playbackBar: some View {
-        VStack(spacing: 6) {
-            if sequencing, let page, let timeline, let selectionLayer {
-                SequenceTrack(timeline: timeline, sequence: sequence, segments: placedSegments,
-                              current: Set(currentSegments.map(\.segment.part)),
-                              hidden: showDeleted ? [] : deleted, playhead: playhead,
-                              scrub: { move(to: $0) }, trim: sequenceEditing.trim,
-                              layer: selectionLayer, zoom: $timelineZoom)
-                    .id(page.identity)
-                    .modifier(ActivePane { model.pageListFocused = false })
-            }
-            transport
-            playbackControls
         }
         .toggleStyle(.checkbox)
         .padding(8)
