@@ -1,0 +1,14 @@
+# Inkfolio development instructions
+
+Smartpen Inkfolio is a local-first smartpen notebook application. macOS is the current target. Keep the existing native interface and Classic F110 backend working.
+
+- KISS: avoid unnecessary abstractions, rewrites, permanent UI clutter and framework migrations.
+- Keep diagnostics directly accessible. Use contextual information and warnings, not hidden controls or false error messages.
+- Preserve raw handwriting, page IDs, coordinates, pressure, timing and stroke boundaries; edits and export selections are non-destructive.
+- Never send explicit pen deletion, firmware flashing, calibration or reset commands during development. Acknowledgments may themselves consume pen data: establish durable local archival and document uncertainty before changing transfer behavior.
+- Do not commit credentials, personal writing, raw user logs, proprietary APKs, firmware or unlicensed paper assets.
+- Preserve upstream notices and GPL obligations.
+- Verify changes with appropriate tests and report real-device verification separately from inferred behavior. Do not claim hardware testing that did not occur.
+- Keep portable data formats and core logic independent of OS APIs where practical; do not rewrite the working macOS app just to anticipate Windows.
+- Maintain a concise status, known limitations and release blockers. Historical investigations belong in docs/research after privacy review.
+- Phase 04 is migration, reliability and release preparation; Phase 05 is non-destructive editing and export.
