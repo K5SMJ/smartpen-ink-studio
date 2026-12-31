@@ -9,6 +9,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @ViewBuilder let guide: (Bool) -> Guide
     @State private var playing = false
     @State private var elapsed = 0.0
+    /// The marker left at a new gap while the page stays fully drawn; `pendingPark` is set by a delete.
+    @State private var parked: Double?
+    @State private var pendingPark: Double?
     @State private var speed = 1.0
     @State private var fitPage = true
     @State private var zoom = 1.0
@@ -70,10 +73,10 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         return BookPageLayout(catalogPages: catalog.isEmpty
                               ? model.pages.filter { $0.identity.notebook == notebook }.map(\.identity.page) : catalog)
     }
-    /// Includes deleted strokes while they are shown, so that the timeline can select them.
+    /// Includes deleted strokes while they are shown or sequencing, so that their time keeps its place.
     private var timeline: InkPlaybackTimeline? {
-        guard let shown else { return nil }
-        return InkPlaybackTimeline(page: model.coloured(shown), maximumGapMilliseconds: limitPauses
+        guard let page = isSequencing ? recorded : shown else { return nil }
+        return InkPlaybackTimeline(page: model.coloured(page), maximumGapMilliseconds: limitPauses
                                    ? UInt64(min(5, max(0, maximumGap)) * 1000) : nil)
     }
     /// The same timing without deleted ink: what is drawn, played and cut.
@@ -128,7 +131,16 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         let placed = placedSegments
         let chosen = placed.filter { $0.segment.strokes.contains { inkSelection.contains($0.contentKey) } }
         if !chosen.isEmpty { return chosen }
-        return (placed.last { $0.start <= elapsed + 0.001 && elapsed < duration } ?? placed.first).map { [$0] } ?? []
+        return segment(at: playhead < duration ? playhead : 0, in: placed).map { [$0] } ?? []
+    }
+    private func segment(at seconds: Double, in placed: [PlacedSegment]) -> PlacedSegment? {
+        placed.last { $0.start <= seconds + 0.001 } ?? placed.first
+    }
+    /// Where the marker is: parked at a new gap, or the playback position.
+    private var playhead: Double { min(duration, parked ?? elapsed) }
+    /// The playback slider and timeline move the marker.
+    private var playheadBinding: Binding<Double> {
+        Binding(get: { playhead }, set: { parked = nil; elapsed = $0 })
     }
     /// What playback and a part-way scrub leave out. Selected ink stays visible while paused.
     private var canvasTimeline: InkPlaybackTimeline? {
@@ -147,18 +159,30 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     /// The stroke an edit applies to: at the playhead, or with the playhead at the end, the selected ink.
     private func strokeStart(last: Bool) -> UInt64? {
         guard let timeline = liveTimeline else { return nil }
-        if elapsed >= duration {
+        if playhead >= duration {
             let chosen = timeline.strokes.filter { inkSelection.contains($0.stroke.contentKey) }
             return (last ? chosen.last : chosen.first)?.stroke.startMilliseconds
         }
-        return (last ? timeline.strokes.last { $0.startSeconds <= elapsed + 0.001 }
-                : timeline.strokes.first { $0.startSeconds >= elapsed - 0.001 })?.stroke.startMilliseconds
+        return (last ? timeline.strokes.last { $0.startSeconds <= playhead + 0.001 }
+                : timeline.strokes.first { $0.startSeconds >= playhead - 0.001 })?.stroke.startMilliseconds
     }
 
     private func editSequence(_ change: (inout InkSequence) -> Void) {
         guard let identity = model.selectedPage else { return }
         playing = false
         model.setSequence(page: identity, change)
+    }
+
+    /// I and O: ends the segment under the playhead there, or at the selected ink.
+    private func setEnd(inEnd: Bool) {
+        guard let time = strokeStart(last: !inEnd), let timeline = liveTimeline,
+              let entry = timeline.strokes.first(where: { $0.stroke.startMilliseconds == time }),
+              let at = segment(at: playhead < duration ? playhead : entry.startSeconds, in: placedSegments)
+        else { return }
+        editSequence {
+            if inEnd { $0.trim(part: at.segment.part, inPoint: time) }
+            else { $0.trim(part: at.segment.part, outPoint: time) }
+        }
     }
 
     private var sequenceEditing: SequenceEditing {
@@ -180,32 +204,62 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 let parts = currentSegments.map(\.segment.part)
                 editSequence { sequence in parts.forEach { sequence.set(part: $0, included: included) } }
             },
-            setIn: {
-                guard let time = strokeStart(last: false) else { return }
-                editSequence { $0.inPoint = time; if let out = $0.outPoint, out < time { $0.outPoint = nil } }
+            setIn: { setEnd(inEnd: true) },
+            setOut: { setEnd(inEnd: false) },
+            clearTrim: {
+                let parts = currentSegments.map(\.segment.part)
+                editSequence { sequence in
+                    for part in parts {
+                        sequence.trim(part: part, inPoint: nil)
+                        sequence.trim(part: part, outPoint: nil)
+                    }
+                }
             },
-            setOut: {
-                guard let time = strokeStart(last: true) else { return }
-                editSequence { $0.outPoint = time; if let start = $0.inPoint, start > time { $0.inPoint = nil } }
+            trim: { segment, inEnd, seconds in
+                guard let timeline = liveTimeline else { return }
+                editSequence { $0.trim(segment, on: timeline, inEnd: inEnd, near: seconds) }
             },
-            clearTrim: { editSequence { $0.inPoint = nil; $0.outPoint = nil } })
+            delete: {
+                inkSelection = Set(currentSegments.flatMap { $0.segment.strokes.map(\.contentKey) })
+                model.pageListFocused = false
+                deleteSelected()
+            })
     }
 
     private func togglePlay() {
-        if !playing, elapsed >= duration { elapsed = 0 }
+        if !playing {
+            if let parked { elapsed = parked }
+            if elapsed >= duration { elapsed = 0 }
+        }
+        parked = nil
         playing.toggle()
     }
 
     private func move(to seconds: Double) {
         playing = false
+        parked = nil
         elapsed = min(duration, max(0, seconds))
+    }
+
+    private func zoomTimeline(_ factor: Double) {
+        timelineZoom = min(40, max(1, timelineZoom * factor))
     }
 
     /// Timeline shortcuts, borrowed from video editors.
     private func sequencingKey(_ event: NSEvent) -> Bool {
-        guard isSequencing, !textMode, !keysSelectPages, page != nil else { return false }
+        guard isSequencing, page != nil else { return false }
         let flags = event.modifierFlags.intersection([.command, .shift, .option, .control])
         let key = event.charactersIgnoringModifiers?.lowercased() ?? ""
+        // Zoom works whichever panel was clicked last; + also arrives from the keypad or with Shift.
+        if flags.subtracting(.shift).isEmpty {
+            switch key {
+            case "=", "+": zoomTimeline(1.5); return true
+            case "-", "_": zoomTimeline(1 / 1.5); return true
+            case "\\": timelineZoom = 1; return true
+            default: break
+            }
+        }
+        guard !textMode, !keysSelectPages else { return false }
         switch (flags, key) {
         case (.command, "b"): sequenceEditing.split()
         case ([.command, .shift], "b"): sequenceEditing.merge()
@@ -214,17 +268,14 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         case ([], "o"): sequenceEditing.setOut()
         case ([], "x"): sequenceEditing.clearTrim()
         case ([], "k"), ([], " "): togglePlay()
-        case ([], "="), (.shift, "+"), (.shift, "="): timelineZoom = min(40, timelineZoom * 1.5)
-        case ([], "-"): timelineZoom = max(1, timelineZoom / 1.5)
-        case ([], "\\"): timelineZoom = 1
         default:
             guard flags.subtracting(.shift).isEmpty else { return false }
             let step = flags.contains(.shift) ? 5.0 / 30 : 1.0 / 30
             switch event.keyCode {
-            case 123: move(to: elapsed - step)
-            case 124: move(to: elapsed + step)
-            case 126: move(to: placedSegments.last { $0.start < elapsed - 0.001 }?.start ?? 0)
-            case 125: move(to: placedSegments.first { $0.start > elapsed + 0.001 }?.start ?? duration)
+            case 123: move(to: playhead - step)
+            case 124: move(to: playhead + step)
+            case 126: move(to: placedSegments.last { $0.start < playhead - 0.001 }?.start ?? 0)
+            case 125: move(to: placedSegments.first { $0.start > playhead + 0.001 }?.start ?? duration)
             case 115: move(to: 0)
             case 119: move(to: duration)
             default: return false
@@ -233,20 +284,23 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         return true
     }
 
-    /// Moves past excluded and trimmed writing while playing in the sequencing view.
+    /// Moves past deleted, excluded and trimmed writing while playing in the sequencing view.
     private func skipExcluded() {
-        guard isSequencing, let timeline = liveTimeline else { return }
-        let sequence = sequence
-        guard let next = timeline.strokes.first(where: { sequence.includes($0.stroke) && $0.endSeconds > elapsed })
+        guard isSequencing, let timeline else { return }
+        let sequence = sequence, deleted = deleted
+        func plays(_ stroke: InkStroke) -> Bool {
+            !deleted.contains(stroke.contentKey) && sequence.includes(stroke)
+        }
+        guard let next = timeline.strokes.first(where: { plays($0.stroke) && $0.endSeconds > elapsed })
         else {
-            if let last = timeline.strokes.last, !sequence.includes(last.stroke) {
-                elapsed = timeline.strokes.last { sequence.includes($0.stroke) }?.endSeconds ?? 0
+            if let last = timeline.strokes.last, !plays(last.stroke) {
+                elapsed = timeline.strokes.last { plays($0.stroke) }?.endSeconds ?? 0
                 playing = false
             }
             return
         }
         let skips = timeline.strokes.contains {
-            !sequence.includes($0.stroke) && $0.endSeconds > elapsed && $0.startSeconds < next.startSeconds
+            !plays($0.stroke) && $0.endSeconds > elapsed && $0.startSeconds < next.startSeconds
         }
         if skips { elapsed = max(elapsed, next.startSeconds - 0.5) }
     }
@@ -257,6 +311,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private func deleteSelected() -> Bool {
         guard !textMode, !keysSelectPages, let identity = model.selectedPage,
               !inkSelection.subtracting(deleted).isEmpty else { return false }
+        if isSequencing {
+            // The marker goes to where the ink was.
+            pendingPark = timeline?.strokes.first {
+                inkSelection.contains($0.stroke.contentKey) && !deleted.contains($0.stroke.contentKey)
+            }?.startSeconds
+        }
         model.delete(inkSelection, page: identity)
         return true
     }
@@ -310,20 +370,23 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             }
             .onChange(of: model.selectedPage) { _ in
                 playing = false; elapsed = duration; textSelection = []; textArea = nil
-                inkSelection = []; inkAnchor = nil; showDeleted = false
+                inkSelection = []; inkAnchor = nil; showDeleted = false; parked = nil
             }
             // Deleted ink leaves the selection unless it is being shown; also covers undo and redo.
             .onChange(of: model.deletions) { _ in
                 playing = false; elapsed = duration; textSelection = []
+                parked = pendingPark; pendingPark = nil
                 if deletedCount == 0 { showDeleted = false }
                 if !showDeleted { inkSelection.subtract(deleted) }
             }
+            .onChange(of: isSequencing) { _ in playing = false; elapsed = duration; parked = nil }
             .onChange(of: showDeleted) { revealed in
                 // Revealing or hiding changes the length of the timeline.
                 playing = false
                 if revealed { textMode = false }
                 else { inkSelection.subtract(deleted) }
                 elapsed = duration
+                parked = nil
             }
             // The inspector's Select All also makes the page the active panel.
             .onChange(of: inkSelection) { selection in
@@ -494,6 +557,20 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         .controlSize(.small)
         .fixedSize()
         .frame(maxWidth: .infinity)
+        .overlay(alignment: .trailing) {
+            if isSequencing {
+                HStack(spacing: 4) {
+                    Button { zoomTimeline(1 / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
+                        .disabled(timelineZoom <= 1)
+                        .help("Zoom the timeline out (−)").accessibilityLabel("Zoom timeline out")
+                    Button { zoomTimeline(1.5) } label: { Image(systemName: "plus.magnifyingglass") }
+                        .disabled(timelineZoom >= 40)
+                        .help("Zoom the timeline in (+)").accessibilityLabel("Zoom timeline in")
+                }
+                .controlSize(.small)
+                .padding(.trailing, 8)
+            }
+        }
         .padding(.vertical, 4)
     }
 
@@ -501,8 +578,10 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         VStack(spacing: 6) {
             if sequencing, let page, let timeline, let selectionLayer {
                 SequenceTrack(timeline: timeline, sequence: sequence, segments: placedSegments,
-                              elapsed: $elapsed, layer: selectionLayer, zoom: $timelineZoom,
-                              scrubbed: { playing = false })
+                              current: Set(currentSegments.map(\.segment.part)),
+                              hidden: showDeleted ? [] : deleted, playhead: playhead,
+                              scrub: { move(to: $0) }, trim: sequenceEditing.trim,
+                              layer: selectionLayer, zoom: $timelineZoom)
                     .id(page.identity)
                     .modifier(ActivePane { model.pageListFocused = false })
             }
@@ -519,12 +598,12 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 .disabled(page == nil || duration == 0).frame(minWidth: 56)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Play or pause the writing (⌘↩)")
-            Button("Restart") { elapsed = 0; playing = false }
+            Button("Restart") { move(to: 0) }
                 .help("Return to the first stroke")
-            Button("Show all") { elapsed = duration; playing = false }
+            Button("Show all") { move(to: duration) }
                 .help("Show the finished page")
-            Slider(value: $elapsed, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
-            Text("\(elapsed, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
+            Slider(value: playheadBinding, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
+            Text("\(playhead, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
         }
     }
 
@@ -564,20 +643,20 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                               correctionFocused: $correctionFocused) { playing = false; elapsed = duration }
                     Divider()
                 }
-                if isSequencing, let page {
-                    InspectorSection("Segment") {
-                        SegmentPanel(model: model, page: model.inked(page), sequence: sequence,
-                                     current: currentSegments, editing: sequenceEditing)
-                        Button("Export…") { openExport() }.controlSize(.small)
-                    }
-                    Divider()
-                }
                 InspectorSection("Theme") { themeControls }
                 Divider()
                 InspectorSection("Ink") {
                     if let page {
                         InkControls(model: model, page: page, scope: $inkScope, selection: $inkSelection,
                                     selectable: !textMode)
+                    }
+                }
+                if isSequencing, let page {
+                    Divider()
+                    InspectorSection("Segment") {
+                        SegmentPanel(model: model, page: model.inked(page),
+                                     current: currentSegments, editing: sequenceEditing)
+                        Button("Export…") { openExport() }.controlSize(.small)
                     }
                 }
                 if page != nil {

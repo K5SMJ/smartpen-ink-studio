@@ -78,16 +78,22 @@ quitting. This is separate from Undo.
 
 ## Sequencing
 
-**Sequencing** adds a timeline with a time ruler, segments and one bar per stroke.
+**Sequencing** adds a timeline with a time ruler, segments and one bar per stroke. Bars take the
+ink's colour.
 
-- Drag on the **ruler** to scrub. Click or drag on the **strokes** to select them; Shift and ⌘ work as
-  above. The selection is the same one as on the page, so it can be deleted, restyled or exported from
-  either place.
-- A page starts as one segment. **Split** at the playhead, **Merge**, or **Auto Segment** at pauses.
-- Name segments and choose **Include in export** in the **Segment** section of the right-hand panel.
-- **Set In** and **Set Out** trim the start and end of the export.
+- Move the marker by clicking or dragging on the **ruler** or on any **blank space**. Click a stroke, or
+  drag starting on one, to select; Shift and ⌘ work as above. The selection is the same one as on the
+  page, so it can be deleted, restyled or exported from either place.
+- **Zoom** the timeline with **+** and **−** (keys or the magnifier buttons) or a trackpad pinch.
+- Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
+- A page starts as one segment. **Split** at the marker, **Merge**, or **Auto Segment** at pauses.
+- Each segment has its own in and out points, shown as orange **brackets**. Drag them in the segment
+  row, press **I** or **O** at the marker, use **Set In** and **Set Out**, or type the seconds. They
+  snap to whole strokes and cannot cross: moving one past the other takes the other with it.
+- The **Segment** section of the right-hand panel, below **Ink**, holds the name, **Include in export**,
+  In and Out, Split, Merge and **Delete Segment Ink**. Collapse **Theme** or other sections to see more.
 - Excluding and trimming affect only this page's export sequence, never the notebook. Playing or
-  scrubbing here previews the result.
+  scrubbing here previews the result. **Delete Segment Ink** deletes from the notebook, like Delete.
 
 | Action | Keys |
 | --- | --- |
@@ -98,7 +104,7 @@ quitting. This is separate from Undo.
 | Split / merge | ⌘B / ⇧⌘B |
 | Include or exclude | ⇧E |
 | Set in, set out, clear | I, O, X |
-| Zoom timeline in, out, fit | = − \ |
+| Zoom timeline in, out, fit | + (or =) − \ |
 
 ## Exporting
 

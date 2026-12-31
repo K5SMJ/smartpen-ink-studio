@@ -304,8 +304,20 @@ enum HandwritingChecks {
         try require(sequence.segments(of: page).map(\.title) == ["Segment 1", "Segment 2", "Middle", "Segment 4"],
                     "Split moved a name")
         sequence.merge(0...1)
-        sequence.inPoint = 1200
+        sequence.trim(part: 0, inPoint: 1200)
         try require(sequence.apply(to: page).strokes == [strokes[1], strokes[3]], "Trim or exclusion ignored")
+
+        // A segment's ends snap to its strokes; the outermost stroke removes the trim.
+        var trimmed = InkSequence()
+        let all = InkPlaybackTimeline(page: page)
+        trimmed.trim(trimmed.segments(of: page)[0], on: all, inEnd: true, near: 7.5)
+        trimmed.trim(trimmed.segments(of: page)[0], on: all, inEnd: false, near: 8.3)
+        try require(trimmed.apply(to: page).strokes == [strokes[2]], "Segment ends did not snap to strokes")
+        trimmed.split(at: 1200)
+        try require(trimmed.apply(to: page).strokes == [strokes[2]], "Splitting changed what is trimmed")
+        trimmed.merge(0...1)
+        trimmed.trim(trimmed.segments(of: page)[0], on: all, inEnd: true, near: 0)
+        try require(trimmed.segments(of: page)[0].inPoint == nil, "First stroke did not clear the in point")
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

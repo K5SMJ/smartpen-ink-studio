@@ -82,8 +82,8 @@ were written by earlier builds and are read when no `styles/` file exists. All a
 strokes; `pages/` still contains them.
 
 `sequences/`: `parts[]` (`start` ms, `name`, `included`; in time order, the first starting at 0, each
-lasting until the next), optional `inPoint` and `outPoint` (ms) and `output` (export settings). It
-affects exports only.
+lasting until the next; each may have `inPoint` and `outPoint`, the start times in ms of the first and
+last strokes it keeps) and `output` (export settings). It affects exports only.
 
 Not in the archive: the book's shape, thickness and colour, view preferences (macOS user defaults),
 and PINs (Keychain).
