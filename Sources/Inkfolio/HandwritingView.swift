@@ -183,6 +183,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                         Divider()
                         bottomBarHandle
                         if showPlaybackBar { playbackBar }
+                        Divider()
+                        navigation.padding(8)
                     }
                 }
                 if showInspector, hasContent {
@@ -220,8 +222,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             }.fixedSize()
             if hasContent {
                 Button { showPlaybackBar.toggle() } label: { Image(systemName: "rectangle.bottomthird.inset.filled") }
-                    .help("Show or hide the playback, page and zoom bar")
-                    .accessibilityLabel("Toggle bottom bar")
+                    .help("Show or hide the playback bar")
+                    .accessibilityLabel("Toggle playback bar")
                 Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }
                     .help("Show or hide theme, display, paper and ink controls")
             }
@@ -267,8 +269,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         VStack(spacing: 6) {
             transport
             playbackControls
-            Divider()
-            navigation
         }
         .toggleStyle(.checkbox)
         .padding(8)

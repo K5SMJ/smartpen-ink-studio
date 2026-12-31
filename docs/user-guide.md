@@ -36,8 +36,8 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - **Single page** or **Two-page spread**, **Show pages below**, **Clean page** (ink on plain white).
 - **Ink**: shape, thickness and colour for the book, a page or selected strokes (see below).
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
-- **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). Playback, page and zoom
-  shortcuts work while the playback bar is shown.
+- **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). The page and zoom bar stays at
+  the bottom when the playback bar above it is hidden; **Play**'s shortcut needs the playback bar.
 - **Zoom** the page with the mouse wheel or a trackpad pinch; the spot under the pointer stays put.
   With **Show pages below** on, the wheel scrolls and ⌘-wheel zooms.
 - **Move** a zoomed page by scrolling on a trackpad, or hold **Space** and drag.
