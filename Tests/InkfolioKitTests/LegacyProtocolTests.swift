@@ -80,6 +80,10 @@ import Testing
     try HandwritingChecks.inkColorsAndSelection()
 }
 
+@Test func canvasZoomAndPan() throws {
+    try HandwritingChecks.canvasZoomAndPan()
+}
+
 @Test func pageMultipleSelection() throws {
     try HandwritingChecks.pageSelection()
 }

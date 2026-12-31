@@ -165,13 +165,15 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     private var panels: some View {
         VStack(spacing: 0) {
-            topBar
+            topBar.zIndex(1)
             Divider()
             if hasContent { guide(true) }
             HStack(spacing: 0) {
                 if showLibrary, hasContent {
                     LibraryPanel(model: model).frame(width: 232)
                         .modifier(ActivePane { model.pageListFocused = true })
+                        // Zoomed pages are clipped but would still take clicks beyond the canvas.
+                        .zIndex(1)
                     Divider()
                 }
                 VStack(spacing: 0) {
@@ -238,8 +240,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                               showBackground: showPaperBackground, backgroundOpacity: backgroundOpacity,
                               cleanPage: cleanPage,
                               displayStyle: displayStyle, showFollowingPages: showFollowingPages,
-                              fitPage: fitPage, zoom: zoom, fittedZoom: $fittedZoom,
-                              zoomTo: { fitPage = false; zoom = $0 },
+                              fitPage: $fitPage, zoom: $zoom, fittedZoom: $fittedZoom,
                               selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer)
             } else {
                 Text("Paper geometry or line style unavailable for \(page.identity.key). See diagnostics; the ink archive is unchanged.")

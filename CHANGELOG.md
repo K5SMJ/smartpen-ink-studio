@@ -9,7 +9,7 @@
 - **Read new writing**: on request, reads only the lines added since a page was last read.
 - Shift-click and ⌘-click select several pages in the page list.
 - Pages, ink and words share the Mac selection keys, including ⌘A and Esc.
-- Mouse-wheel zoom at the pointer, Space-drag to pan, and each notebook reopens at its last page.
+- Smooth wheel and pinch zoom at the pointer, Space-drag to pan, and each notebook reopens at its last page.
 - Ink colours: per-notebook swatches applied to selected strokes, words or boxes.
 - Shape, thickness and colour for the book, a page or selected ink, with 50-step undo and redo.
 - The right-hand panel's sections can be collapsed.

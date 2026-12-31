@@ -22,6 +22,7 @@ let checks: [(String, () throws -> Void)] = [
     ("offline chunk ordering and ZIP decoding", HandwritingChecks.transferAndZIP),
     ("live stroke timing and pressure", HandwritingChecks.live),
     ("portable page fixture", HandwritingChecks.portableFixture),
+    ("canvas zoom and pan", HandwritingChecks.canvasZoomAndPan),
     ("page multiple selection", HandwritingChecks.pageSelection),
     ("ink selection and colours", HandwritingChecks.inkColorsAndSelection),
     ("extra pen backup copy", HandwritingChecks.penBackup),

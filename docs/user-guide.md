@@ -38,9 +38,10 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). Playback, page and zoom
   shortcuts work while the playback bar is shown.
-- **Mouse wheel** over the page zooms in small steps about the pointer. With **Show pages below** on,
-  the wheel scrolls and ⌘-wheel zooms. Trackpads scroll as usual; ⌘-scroll zooms with them too.
-- When zoomed past the window, hold **Space** and drag to move the page.
+- **Zoom** the page with the mouse wheel or a trackpad pinch; the spot under the pointer stays put.
+  With **Show pages below** on, the wheel scrolls and ⌘-wheel zooms.
+- **Move** a zoomed page by scrolling on a trackpad, or hold **Space** and drag.
+- Another page or notebook starts again at **Fit**.
 - Choosing a notebook returns to the page you last had open in it.
 
 None of these change the recorded handwriting.

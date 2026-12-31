@@ -232,6 +232,28 @@ enum HandwritingChecks {
         try require(click(4, [page(3)], extend: true) == [page(3)], "A blank page changed the selection")
     }
 
+    static func canvasZoomAndPan() throws {
+        let viewport = CGSize(width: 400, height: 300)
+        let page = CGSize(width: 200, height: 100)
+        var view = ViewportTransform(scale: 1).clamped(content: page, viewport: viewport)
+        try require(view.offset == CGPoint(x: 100, y: 100), "Fitting content was not centred")
+
+        view = ViewportTransform(scale: 4, offset: CGPoint(x: -100, y: -40))
+        let pointer = CGPoint(x: 120, y: 90)
+        let under = CGPoint(x: (pointer.x - view.offset.x) / view.scale, y: (pointer.y - view.offset.y) / view.scale)
+        view.zoom(to: 5, at: pointer)
+        try require(abs(under.x * view.scale + view.offset.x - pointer.x) < 0.001
+                    && abs(under.y * view.scale + view.offset.y - pointer.y) < 0.001,
+                    "Zooming moved the content under the pointer")
+
+        view.offset = CGPoint(x: 500, y: -5000)
+        view = view.clamped(content: page, viewport: viewport)
+        try require(view.offset == CGPoint(x: 20, y: -220), "Panning left the content behind")
+
+        let column = ViewportTransform(scale: 1).clamped(content: page, viewport: viewport, topAligned: true)
+        try require(column.offset.y == 20, "A short column did not start at the top")
+    }
+
     static func inkColorsAndSelection() throws {
         func stroke(x: UInt16, at time: UInt64) -> InkStroke {
             InkStroke(startMilliseconds: time, endMilliseconds: time + 1, color: 0xFF000000, points: [x, x + 1].map {
