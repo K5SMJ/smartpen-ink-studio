@@ -1,6 +1,6 @@
 # Status
 
-Version 0.1.0 (build 41), developer preview.
+Version 0.1.0 (build 42), developer preview.
 
 ## Verified
 

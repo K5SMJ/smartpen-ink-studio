@@ -385,7 +385,7 @@ struct PresentationView: View {
         canvas
         .ignoresSafeArea()
         .overlay(status, alignment: .bottom)
-        .overlay(confirmation, alignment: .top)
+        .overlay(confirmation)
         .contentShape(Rectangle())
         .contextMenu { menu }
         .onReceive(model.live.$finished) { finished = $0 }
@@ -460,20 +460,19 @@ struct PresentationView: View {
     @ViewBuilder
     private var confirmation: some View {
         if let notice = session.notice {
-            HStack(spacing: 8) {
+            HStack(spacing: 20) {
                 if let argb = notice.color {
                     Circle()
                         .fill(Color(.sRGB, red: Double((argb >> 16) & 255) / 255,
                                     green: Double((argb >> 8) & 255) / 255, blue: Double(argb & 255) / 255))
-                        .overlay(Circle().stroke(Color.white, lineWidth: 1))
-                        .frame(width: 14, height: 14)
+                        .overlay(Circle().stroke(Color.white, lineWidth: 3))
+                        .frame(width: 56, height: 56)
                 }
                 Text(notice.text)
             }
-            .font(.callout).foregroundColor(.white)
-            .padding(.horizontal, 12).padding(.vertical, 6)
+            .font(.system(size: 48, weight: .semibold)).foregroundColor(.white)
+            .padding(.horizontal, 40).padding(.vertical, 24)
             .background(Capsule().fill(Color.black.opacity(0.7)))
-            .padding(12)
             .allowsHitTesting(false)
         }
     }

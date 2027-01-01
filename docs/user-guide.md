@@ -126,7 +126,7 @@ are chosen in Presentation Settings):
 - **Cycle Pen Color** or **Cycle Pen Thickness**: tick the colors or thicknesses to step through.
 - **Cycle Pen Shape**: switches between Round and Calligraphy.
 
-Tap the envelope briefly with the pen tip. A small label at the top confirms the new setting, which
+Tap the envelope briefly with the pen tip. A large label in the middle of the screen confirms the new setting, which
 applies to what you write next. A recognized tap does not appear as ink; longer or moving marks do.
 The pen must be connected: taps made while it is not are imported later as ordinary dots.
 
