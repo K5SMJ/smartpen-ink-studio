@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Colour plus words, so the state does not depend on telling red from green.
+/// Color plus words, so the state does not depend on telling red from green.
 struct ConnectionIndicator: View {
     @ObservedObject var model: DiagnosticModel
 

@@ -1,5 +1,5 @@
 import Foundation
-import InkfolioKit
+import InkStudioKit
 
 /// The level that ink controls change.
 enum InkTarget: Equatable {
@@ -36,11 +36,11 @@ extension HandwritingModel {
         page.excluding(deletions[page.identity] ?? [])
     }
 
-    /// The page as it should be drawn. The archive keeps the recorded colours.
-    func inked(_ page: InkPage) -> InkPage { coloured(visible(page)) }
+    /// The page as it should be drawn. The archive keeps the recorded colors.
+    func inked(_ page: InkPage) -> InkPage { colored(visible(page)) }
 
-    /// Chosen colours, without removing anything.
-    func coloured(_ page: InkPage) -> InkPage {
+    /// Chosen colors, without removing anything.
+    func colored(_ page: InkPage) -> InkPage {
         page.colored(inkStyles[page.identity] ?? PageInkStyle(), book: notebookColors[page.identity.notebook])
     }
 

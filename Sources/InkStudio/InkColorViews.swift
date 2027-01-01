@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 extension Color {
@@ -217,14 +217,14 @@ struct ContextClick: NSViewRepresentable {
     }
 }
 
-/// Drives the macOS colour panel for the swatch being edited.
+/// Drives the macOS color panel for the swatch being edited.
 private final class SwatchEditor: NSObject {
     static let shared = SwatchEditor()
     private var changed: ((UInt32) -> Void)?
 
     func edit(_ color: UInt32, changed: @escaping (UInt32) -> Void) {
         let panel = NSColorPanel.shared
-        // Detached first, so setting the starting colour does not count as a change.
+        // Detached first, so setting the starting color does not count as a change.
         self.changed = nil
         panel.setTarget(nil)
         panel.showsAlpha = false
@@ -252,7 +252,7 @@ enum InkScope: String, CaseIterable {
     case selection = "Selection"
 }
 
-/// Shape, thickness and colour for the book, the page or the selected strokes.
+/// Shape, thickness and color for the book, the page or the selected strokes.
 struct InkControls: View {
     @ObservedObject var model: HandwritingModel
     let page: InkPage
@@ -262,7 +262,7 @@ struct InkControls: View {
     let selectable: Bool
     /// Counts slider drags so that each one undoes as a single step.
     @State private var drag = 0
-    @AppStorage("inkfolioLasso") private var lasso = false
+    @AppStorage("inkStudioLasso") private var lasso = false
 
     private var target: InkTarget {
         switch scope {
@@ -296,7 +296,7 @@ struct InkControls: View {
             }), in: 0.2...8, step: 0.1, onEditingChanged: { if $0 { drag += 1 } })
                 .accessibilityLabel("Ink thickness")
                 .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
-            Text("Colour")
+            Text("Color")
             HStack(spacing: 6) {
                 ForEach(palette.indices, id: \.self) { swatch(palette[$0], index: $0) }
             }
@@ -336,7 +336,7 @@ struct InkControls: View {
 
     private var resetHelp: String {
         switch scope {
-        case .book: return "Return the book to recorded colour, round shape and 2.2 pt"
+        case .book: return "Return the book to recorded color, round shape and 2.2 pt"
         case .page: return "Return this page, including its selections, to the book style"
         case .selection: return "Return the selected ink to the page style"
         }
@@ -351,7 +351,7 @@ struct InkControls: View {
         }
         let apply = { model.setStyle(target, page: page.identity) { $0.color = color } }
         return Button {
-            // The first click of a double-click applies; the second opens the colour wheel.
+            // The first click of a double-click applies; the second opens the color wheel.
             if NSApp.currentEvent?.clickCount == 2 { edit() } else { apply() }
         } label: {
             RoundedRectangle(cornerRadius: 4).fill(Color(argb: color))
@@ -359,8 +359,8 @@ struct InkControls: View {
                 .frame(width: 24, height: 24)
         }
         .buttonStyle(.plain)
-        .contextMenu { Button("Change Colour…", action: edit) }
-        .accessibilityLabel("Colour swatch \(index + 1)")
+        .contextMenu { Button("Change Color…", action: edit) }
+        .accessibilityLabel("Color swatch \(index + 1)")
     }
 }
 
@@ -373,7 +373,7 @@ struct InspectorSection<Content: View>: View {
     init(_ title: String, @ViewBuilder content: () -> Content) {
         self.title = title
         self.content = content()
-        _open = AppStorage(wrappedValue: true, "inkfolioSectionOpen.\(title)")
+        _open = AppStorage(wrappedValue: true, "inkStudioSectionOpen.\(title)")
     }
 
     var body: some View {

@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 /// Where each segment of a page sits on the playback timeline.
@@ -144,7 +144,7 @@ struct SequenceTrack: View {
         stroke.color & 0xFFFFFF == 0 ? .primary : Color(argb: stroke.color)
     }
 
-    /// A segment written in one chosen colour takes it.
+    /// A segment written in one chosen color takes it.
     private static func tint(of segment: InkSequence.Segment) -> Color {
         let colors = Set(segment.strokes.map { $0.color & 0xFFFFFF })
         guard colors.count == 1, let only = colors.first, only != 0 else { return .accentColor }
@@ -196,7 +196,7 @@ struct SequenceTrack: View {
                 let height = 8 + pressure / 255 * (Self.activity - 12)
                 let rect = CGRect(x: x, y: bottom - height, width: length, height: height)
                 let chosen = selection.contains(key), ghost = layer.ghosts.contains(key)
-                // Selection is a solid band and an outline; the bar keeps the ink's own colour.
+                // Selection is a solid band and an outline; the bar keeps the ink's own color.
                 if chosen {
                     context.fill(Path(CGRect(x: x - 1.5, y: middle, width: length + 3, height: Self.activity)),
                                  with: .color(.accentColor.opacity(0.85)))

@@ -5,24 +5,24 @@ import PackageDescription
 let packageDirectory = URL(fileURLWithPath: #filePath).deletingLastPathComponent().path
 
 let package = Package(
-    name: "SmartpenInkfolio",
+    name: "SmartPenInkStudio",
     platforms: [.macOS(.v13)],
     products: [
-        .library(name: "InkfolioKit", targets: ["InkfolioKit"]),
-        .executable(name: "inkfolio-diagnostic", targets: ["InkfolioDiagnostic"]),
-        .executable(name: "smartpen-inkfolio", targets: ["Inkfolio"]),
+        .library(name: "InkStudioKit", targets: ["InkStudioKit"]),
+        .executable(name: "ink-studio-diagnostic", targets: ["InkStudioDiagnostic"]),
+        .executable(name: "smartpen-ink-studio", targets: ["InkStudio"]),
     ],
     targets: [
-        .target(name: "InkfolioKit"),
+        .target(name: "InkStudioKit"),
         .executableTarget(
-            name: "InkfolioDiagnostic",
-            dependencies: ["InkfolioKit"],
+            name: "InkStudioDiagnostic",
+            dependencies: ["InkStudioKit"],
             linkerSettings: [.unsafeFlags([
                 "-Xlinker", "-sectcreate", "-Xlinker", "__TEXT", "-Xlinker", "__info_plist",
                 "-Xlinker", "\(packageDirectory)/DiagnosticInfo.plist",
             ])]
         ),
-        .executableTarget(name: "Inkfolio", dependencies: ["InkfolioKit"]),
-        .testTarget(name: "InkfolioKitTests", dependencies: ["InkfolioKit"]),
+        .executableTarget(name: "InkStudio", dependencies: ["InkStudioKit"]),
+        .testTarget(name: "InkStudioKitTests", dependencies: ["InkStudioKit"]),
     ]
 )

@@ -1,4 +1,4 @@
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 struct HandwritingView<Connection: View, Guide: View>: View {
@@ -27,10 +27,10 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     /// The level to return to once the selection that switched to Selection is cleared.
     @State private var priorInkScope = InkScope.book
     @State private var showDeleted = false
-    @AppStorage("inkfolioSequencing") private var sequencing = false
-    @AppStorage("inkfolioTimelineZoom") private var timelineZoom = 1.0
+    @AppStorage("inkStudioSequencing") private var sequencing = false
+    @AppStorage("inkStudioTimelineZoom") private var timelineZoom = 1.0
     @State private var export: ExportRequest?
-    @AppStorage("inkfolioLasso") private var lasso = false
+    @AppStorage("inkStudioLasso") private var lasso = false
     @FocusState private var correctionFocused: Bool
     @AppStorage("neoLegacyShowLibraryPanel") private var showLibrary = true
     @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
@@ -76,7 +76,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     /// Includes deleted strokes while they are shown or sequencing, so that their time keeps its place.
     private var timeline: InkPlaybackTimeline? {
         guard let page = isSequencing ? recorded : shown else { return nil }
-        return InkPlaybackTimeline(page: model.coloured(page), maximumGapMilliseconds: limitPauses
+        return InkPlaybackTimeline(page: model.colored(page), maximumGapMilliseconds: limitPauses
                                    ? UInt64(min(5, max(0, maximumGap)) * 1000) : nil)
     }
     /// The same timing without deleted ink: what is drawn, played and cut.

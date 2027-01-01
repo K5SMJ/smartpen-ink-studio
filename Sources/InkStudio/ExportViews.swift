@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 import UniformTypeIdentifiers
 
@@ -139,7 +139,7 @@ struct ExportSheet: View {
             ForEach(InkExportSettings.Background.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
         if settings.background == .color {
-            ColorPicker("Background colour", selection: Binding(
+            ColorPicker("Background color", selection: Binding(
                 get: { CGColor(srgbRed: Double((settings.color >> 16) & 255) / 255,
                                green: Double((settings.color >> 8) & 255) / 255,
                                blue: Double(settings.color & 255) / 255, alpha: 1) },

@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 /// The centre canvas: the open book, as large as the window allows.

@@ -1,6 +1,6 @@
 import Foundation
 
-/// Colour swatches offered for a notebook's ink.
+/// Color swatches offered for a notebook's ink.
 public enum InkColors {
     /// ARGB: black, blue, red, green, orange, purple, brown, grey.
     public static let defaultPalette: [UInt32] = [
@@ -57,7 +57,7 @@ extension InkStroke {
 }
 
 extension InkPage {
-    /// The page with chosen colours in place of recorded ones.
+    /// The page with chosen colors in place of recorded ones.
     public func colored(_ styles: PageInkStyle, book: UInt32? = nil) -> InkPage {
         guard book != nil || styles.page.color != nil || !styles.strokes.isEmpty else { return self }
         return InkPage(identity: identity, strokes: strokes.map { stroke in
@@ -73,7 +73,7 @@ extension InkArchive {
         root.appendingPathComponent("styles/\(identity.key).json")
     }
 
-    /// Colour-only files written before page styles existed.
+    /// Color-only files written before page styles existed.
     private func colorsURL(_ identity: PageIdentity) -> URL {
         root.appendingPathComponent("colors/\(identity.key).json")
     }

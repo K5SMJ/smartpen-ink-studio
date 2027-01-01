@@ -19,7 +19,7 @@ public enum AutoPIN: Equatable {
 public struct PenPINStore {
     private let service: String
 
-    public init(service: String = "com.k5smj.smartpen-inkfolio.pen-pin") {
+    public init(service: String = "com.k5smj.smartpen-ink-studio.pen-pin") {
         self.service = service
     }
 
@@ -44,7 +44,7 @@ public struct PenPINStore {
         if try found(SecItemUpdate(item(pen) as CFDictionary, value)) { return }
         var new = item(pen)
         new[kSecValueData] = Data(pin.utf8)
-        new[kSecAttrLabel] = "Smartpen Inkfolio pen PIN"
+        new[kSecAttrLabel] = "SmartPen Ink Studio pen PIN"
         _ = try found(SecItemAdd(new as CFDictionary, nil))
     }
 

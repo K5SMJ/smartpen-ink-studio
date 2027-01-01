@@ -7,8 +7,8 @@ no proprietary files.
 
 ```sh
 scripts/check.sh      # regression checks (also: swift test, with full Xcode)
-scripts/build-app.sh  # .build/Smartpen Inkfolio.app, signed ad hoc
-open ".build/Smartpen Inkfolio.app"
+scripts/build-app.sh  # .build/SmartPen Ink Studio.app, signed ad hoc
+open ".build/SmartPen Ink Studio.app"
 ```
 
 ## Package
@@ -21,7 +21,7 @@ For distribution you need an Apple Developer Program membership, a **Developer I
 certificate and a stored notary profile (`xcrun notarytool store-credentials`, part of Xcode):
 
 ```sh
-SIGN_IDENTITY="Developer ID Application: NAME (TEAMID)" NOTARY_PROFILE=inkfolio scripts/package.sh
+SIGN_IDENTITY="Developer ID Application: NAME (TEAMID)" NOTARY_PROFILE=ink-studio scripts/package.sh
 ```
 
 The signed path has not been run: this project has no signing identity yet. A universal

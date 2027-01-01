@@ -1,11 +1,13 @@
 import Foundation
 
-/// Where the app keeps its files, and where its research predecessor kept them.
+/// Where the app keeps its files, and where it kept them under earlier names.
 public enum AppFolders {
     private static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
 
-    public static var support: URL { home.appendingPathComponent("Library/Application Support/Smartpen Inkfolio") }
-    public static var backups: URL { home.appendingPathComponent("Inkfolio Backups") }
+    public static var support: URL { home.appendingPathComponent("Library/Application Support/SmartPen Ink Studio") }
+    public static var backups: URL { home.appendingPathComponent("SmartPen Ink Studio Backups") }
+    public static var inkfolioSupport: URL { home.appendingPathComponent("Library/Application Support/Smartpen Inkfolio") }
+    public static var inkfolioBackups: URL { home.appendingPathComponent("Inkfolio Backups") }
     public static var legacySupport: URL { home.appendingPathComponent("Library/Application Support/NeoLegacyKit") }
     public static var legacyBackups: URL { home.appendingPathComponent("Neo Pen Backups") }
 

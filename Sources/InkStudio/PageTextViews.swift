@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 import UniformTypeIdentifiers
 

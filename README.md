@@ -1,4 +1,4 @@
-# Smartpen Inkfolio
+# SmartPen Ink Studio
 
 **Capture. Organize. Replay.**
 
@@ -24,7 +24,7 @@ USB import is optional. Other pen models, Windows and browser viewing are future
 
 ```sh
 scripts/build-app.sh
-open ".build/Smartpen Inkfolio.app"
+open ".build/SmartPen Ink Studio.app"
 ```
 
 Read the [user guide](docs/user-guide.md). Developers: [architecture](docs/architecture/README.md),
@@ -41,4 +41,4 @@ archive is the copy that counts. Back it up.
 
 GPL-3.0; see [LICENSE](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md). The application grew out of the [NeoSmartpenMac fork](https://github.com/K5SMJ/NeoSmartpenMac). Proprietary notebook artwork and paper definitions must not be redistributed without appropriate rights.
 
-Smartpen Inkfolio is an independent project, not affiliated with NeoLAB.
+SmartPen Ink Studio is an independent project, not affiliated with NeoLAB.

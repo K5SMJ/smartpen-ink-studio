@@ -9,7 +9,7 @@ folder.mkdir(parents=True, exist_ok=True)
 start = 1_700_000_000_000
 identity = {"section": 3, "owner": 27, "note": 601, "page": 1}
 strokes = [
-    # start, end, ARGB colour, points of (delta, x, y, fractionX, fractionY, pressure)
+    # start, end, ARGB color, points of (delta, x, y, fractionX, fractionY, pressure)
     (start, start + 30, 0xFF000000, [(10, 12, 20, 0, 50, 40), (10, 14, 22, 25, 0, 200), (10, 18, 23, 0, 0, 90)]),
     (start + 1000, start + 1000, 0xFF0000FF, [(0, 30, 40, 99, 1, 255)]),
 ]

@@ -24,7 +24,7 @@ let checks: [(String, () throws -> Void)] = [
     ("portable page fixture", HandwritingChecks.portableFixture),
     ("canvas zoom and pan", HandwritingChecks.canvasZoomAndPan),
     ("page multiple selection", HandwritingChecks.pageSelection),
-    ("ink selection and colours", HandwritingChecks.inkColorsAndSelection),
+    ("ink selection and colors", HandwritingChecks.inkColorsAndSelection),
     ("non-destructive deletion, lasso and bursts", HandwritingChecks.inkDeletion),
     ("segments, trimming and sequence timing", HandwritingChecks.inkSequence),
     ("SVG, PNG, PDF, MP4 and ProRes export", HandwritingChecks.export),

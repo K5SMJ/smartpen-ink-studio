@@ -1,6 +1,6 @@
-# Inkfolio development instructions
+# SmartPen Ink Studio development instructions
 
-Smartpen Inkfolio is a local-first smartpen notebook application. macOS is the current target. Keep the existing native interface and Classic F110 backend working.
+SmartPen Ink Studio is a local-first smartpen notebook application. Use American spelling ("color"). macOS is the current target. Keep the existing native interface and Classic F110 backend working.
 
 - KISS: avoid unnecessary abstractions, rewrites, permanent UI clutter and framework migrations.
 - Keep diagnostics directly accessible. Use contextual information and warnings, not hidden controls or false error messages.

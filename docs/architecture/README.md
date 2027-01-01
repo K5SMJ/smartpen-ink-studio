@@ -4,11 +4,11 @@ A Swift package with no external dependencies.
 
 | Path | Contents | Portability |
 | --- | --- | --- |
-| `Sources/InkfolioKit/Core` | page and notebook identity, `.pen` and live decoding, timeline, ink and paper geometry | Foundation and CoreGraphics types only |
-| `Sources/InkfolioKit/Devices` | Classic V1 (F110, used by the app), BLE (investigation only), USB | protocol parsing is portable; transports use IOBluetooth, CoreBluetooth, DiskArbitration |
-| `Sources/InkfolioKit/Services` | archive, backups, Keychain PINs, preferences, text recognition | CryptoKit, Security, Vision |
-| `Sources/Inkfolio` | SwiftUI app | macOS |
-| `Sources/InkfolioDiagnostic` | BLE command-line diagnostic | macOS |
+| `Sources/InkStudioKit/Core` | page and notebook identity, `.pen` and live decoding, timeline, ink and paper geometry | Foundation and CoreGraphics types only |
+| `Sources/InkStudioKit/Devices` | Classic V1 (F110, used by the app), BLE (investigation only), USB | protocol parsing is portable; transports use IOBluetooth, CoreBluetooth, DiskArbitration |
+| `Sources/InkStudioKit/Services` | archive, backups, Keychain PINs, preferences, text recognition | CryptoKit, Security, Vision |
+| `Sources/InkStudio` | SwiftUI app | macOS |
+| `Sources/InkStudioDiagnostic` | BLE command-line diagnostic | macOS |
 
 These are folders in one module, not separate targets; a few Core and Devices types depend on each
 other (for example `LegacyError` and page identification). Split them when a second platform needs it.

@@ -1,6 +1,6 @@
 # User guide
 
-Smartpen Inkfolio runs on macOS 13 or later and currently supports the Neo N2 (NWP-F110).
+SmartPen Ink Studio runs on macOS 13 or later and currently supports the Neo N2 (NWP-F110).
 
 ## Connect
 
@@ -24,7 +24,7 @@ This is normal F110 behavior:
 - **While connected**, writing goes straight to the Mac and is not kept on the pen.
 
 Import with the **Import** button on the prompt (⇧⌘I). Every page is committed to the archive before
-the transfer is acknowledged, with an extra copy in `~/Inkfolio Backups/<date>`. Importing again
+the transfer is acknowledged, with an extra copy in `~/SmartPen Ink Studio Backups/<date>`. Importing again
 never duplicates strokes. If a transfer is interrupted, keep the pen near, reconnect and import
 again; do not assume the pen still holds everything.
 
@@ -34,7 +34,7 @@ Notebooks and page thumbnails are on the left, the open book in the middle, disp
 on the right, and playback and zoom below. Panels can be hidden and resized settings are remembered.
 
 - **Single page** or **Two-page spread**, **Show pages below**, **Clean page** (ink on plain white).
-- **Ink**: shape, thickness and colour for the book, a page or selected strokes (see below).
+- **Ink**: shape, thickness and color for the book, a page or selected strokes (see below).
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). The page and zoom bar stays at
   the bottom when the playback bar above it is hidden; **Play**'s shortcut needs the playback bar.
@@ -79,7 +79,7 @@ quitting. This is separate from Undo.
 ## Sequencing
 
 **Sequencer** is a timeline with a time ruler, segments and one bar per stroke. Bars take the
-ink's colour.
+ink's color.
 
 - Move the marker by clicking or dragging on the **ruler**, or click any **blank space**. Click a stroke,
   or drag across the timeline, to select; Shift and ⌘ work as above. The selection is the same one as
@@ -121,22 +121,22 @@ ink's colour.
   list; optionally one file per segment. Segment names become part of the file names.
 - Formats: SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
 - Bounds: the page, cropped to the ink or custom; aspect ratio and, for PNG and video, size.
-- Background: paper, clean, a colour or transparent (MP4 uses white instead).
+- Background: paper, clean, a color or transparent (MP4 uses white instead).
 - Video: frame rate, writing speed, longest pause and holds at the start and end.
 
 Several files go into a folder without replacing anything already there.
 
-## Ink shape, thickness and colour
+## Ink shape, thickness and color
 
 In **Ink**, choose **Apply to: Book, Page or Selection**, then pick Round or Calligraphy, a thickness
-or a colour swatch. Selection overrides Page, which overrides Book, so changing the book leaves custom
+or a color swatch. Selection overrides Page, which overrides Book, so changing the book leaves custom
 pages and strokes as they are.
 
 - To select, leave **Text** off and click a stroke, double-click a word or drag a box on the finished
   page. The controls switch to **Selection**, and back again when the selection is cleared.
 - **Reset** returns the chosen level to the one above: a selection to the page style, a page (and its
-  selections) to the book style, and the book to recorded colour, round shape and 2.2 pt.
-- Double-click a swatch (or right-click it) to change it with the macOS colour wheel. Each notebook has
+  selections) to the book style, and the book to recorded color, round shape and 2.2 pt.
+- Double-click a swatch (or right-click it) to change it with the macOS color wheel. Each notebook has
   its own swatches.
 - **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, deletion, segment, swatch and text correction
   changes, until you quit.
@@ -168,24 +168,27 @@ python3 scripts/import-paper.py path/to/NeoNotes.xapk
 Connection details, pen settings and the diagnostic log. Choosing a setting writes it to the pen and
 is shown only after the pen confirms it. Leave **Notebooks to report** on the default unless a
 notebook is missing. The log can contain handwriting packet data: treat copies as private. It is kept
-at `~/Library/Application Support/Smartpen Inkfolio/diagnostic.log`.
+at `~/Library/Application Support/SmartPen Ink Studio/diagnostic.log`.
 
 ## Your files
 
 | What | Where |
 | --- | --- |
-| Handwriting archive | `~/Library/Application Support/Smartpen Inkfolio/Handwriting` |
-| Extra pen copies | `~/Inkfolio Backups` (read back with **Import Backup Folder…**, ⇧⌘O) |
+| Handwriting archive | `~/Library/Application Support/SmartPen Ink Studio/Handwriting` |
+| Extra pen copies | `~/SmartPen Ink Studio Backups` (read back with **Import Backup Folder…**, ⇧⌘O) |
 
 Back up the archive folder, for example with Time Machine.
 
-## Coming from Neo Legacy Monitor
+## Coming from an earlier version
 
-On first launch Inkfolio copies its notebooks, backups, preferences and PIN. The originals are not
-changed or removed. Use only Inkfolio afterwards: later writing is not copied between the two. Once
-you are satisfied you may delete `~/Library/Application Support/NeoLegacyKit` (it includes the old
-unencrypted `pen-pins.json`) and `~/Neo Pen Backups`. macOS asks for Bluetooth permission again, and
-a locally built app may ask for Keychain access after each rebuild.
+The app was previously called Smartpen Inkfolio, and before that Neo Legacy Monitor. On first launch
+SmartPen Ink Studio copies their notebooks, backups and preferences. The originals are not
+changed or removed. Use only the new app afterwards: later writing is not copied between them. Once
+you are satisfied you may delete `~/Library/Application Support/Smartpen Inkfolio` and
+`~/Inkfolio Backups`, and `~/Library/Application Support/NeoLegacyKit` (it includes the old
+unencrypted `pen-pins.json`) and `~/Neo Pen Backups`. macOS asks for Bluetooth permission again. A
+PIN saved by Inkfolio is not copied: the factory PIN is tried as before, and any other is asked for.
+A locally built app may ask for Keychain access after each rebuild.
 
 ## USB (optional)
 

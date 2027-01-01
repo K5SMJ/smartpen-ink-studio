@@ -28,7 +28,7 @@ public final class NotebookLineStylePreferences {
         defaults.set(thickness, forKey: thicknessKey(notebook))
     }
 
-    /// `nil` draws each stroke in its recorded colour.
+    /// `nil` draws each stroke in its recorded color.
     public func color(for notebook: NotebookIdentity) -> UInt32? {
         (defaults.object(forKey: colorKey(notebook)) as? Int).map { UInt32(truncatingIfNeeded: $0) }
     }
@@ -39,7 +39,7 @@ public final class NotebookLineStylePreferences {
     }
 
     private func colorKey(_ notebook: NotebookIdentity) -> String {
-        "inkfolioNotebookInkColor.\(notebook.key)"
+        "inkStudioNotebookInkColor.\(notebook.key)"
     }
 
     private func thicknessKey(_ notebook: NotebookIdentity) -> String {

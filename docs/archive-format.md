@@ -1,10 +1,10 @@
 # Handwriting archive format, version 1
 
-Location on macOS: `~/Library/Application Support/Smartpen Inkfolio/Handwriting`. The folder is
+Location on macOS: `~/Library/Application Support/SmartPen Ink Studio/Handwriting`. The folder is
 self-contained: copy it to back up or move your handwriting.
 
 ```
-format.json          {"format":"smartpen-inkfolio-archive","version":1}
+format.json          {"format":"smartpen-ink-studio-archive","version":1}
 raw/<sha256>.bin     original bytes received from the pen, USB or a backup (never rewritten)
 live/<sha256>.bin    original live packet streams (never rewritten)
 records/<sha256>.json  provenance of each import
@@ -85,7 +85,7 @@ strokes; `pages/` still contains them.
 lasting until the next; each may have `inPoint` and `outPoint`, the start times in ms of the first and
 last strokes it keeps) and `output` (export settings). It affects exports only.
 
-Not in the archive: the book's shape, thickness and colour, view preferences (macOS user defaults),
+Not in the archive: the book's shape, thickness and color, view preferences (macOS user defaults),
 and PINs (Keychain).
 
 ## Test fixture

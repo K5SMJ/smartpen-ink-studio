@@ -1,4 +1,4 @@
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 /// Filled to the reported percentage; SF battery symbols only step in quarters.

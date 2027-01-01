@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import Foundation
-import InkfolioKit
+import InkStudioKit
 
 struct DiscoveredPen: Identifiable {
     let id: String
@@ -360,7 +360,7 @@ final class DiagnosticModel: ObservableObject {
 
     func saveLog() {
         let panel = NSSavePanel()
-        panel.nameFieldStringValue = "inkfolio-diagnostic.log"
+        panel.nameFieldStringValue = "ink-studio-diagnostic.log"
         guard panel.runModal() == .OK, let url = panel.url else { return }
         do {
             try log.write(to: url, atomically: true, encoding: .utf8)

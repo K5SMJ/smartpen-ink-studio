@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import Foundation
-import InkfolioKit
+import InkStudioKit
 
 final class HandwritingModel: ObservableObject {
     @Published var usbEnabled = UserDefaults.standard.bool(forKey: "neoLegacyUSBEnabled") {
@@ -20,7 +20,7 @@ final class HandwritingModel: ObservableObject {
             }
         }
     }
-    private static func lastPageKey(_ notebook: NotebookIdentity) -> String { "inkfolioLastPage.\(notebook.key)" }
+    private static func lastPageKey(_ notebook: NotebookIdentity) -> String { "inkStudioLastPage.\(notebook.key)" }
 
     /// Returns to the page last shown in a notebook, or its first imported page.
     func open(_ notebook: NotebookIdentity) {
@@ -59,7 +59,7 @@ final class HandwritingModel: ObservableObject {
     private var readTask: Task<Void, Never>?
     private var lineStylePreferences: NotebookLineStylePreferences?
     var onLog: ((String) -> Void)?
-    private let queue = DispatchQueue(label: "com.k5smj.smartpen-inkfolio.archive", qos: .userInitiated)
+    private let queue = DispatchQueue(label: "com.k5smj.smartpen-ink-studio.archive", qos: .userInitiated)
     private var archive: InkArchive?
     /// Only touched on `queue`.
     private var newestImport: (page: PageIdentity, written: UInt64)?

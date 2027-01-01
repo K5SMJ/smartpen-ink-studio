@@ -16,7 +16,7 @@ if len(sys.argv) not in [2, 3] or not Path(sys.argv[1]).is_file():
     sys.exit(__doc__)
 notes_archive = Path(sys.argv[1])
 paper_destination = (Path(sys.argv[2]) if len(sys.argv) == 3
-                     else Path.home() / "Library/Application Support/Smartpen Inkfolio/NotebookPaper")
+                     else Path.home() / "Library/Application Support/SmartPen Ink Studio/NotebookPaper")
 paper_destination.mkdir(parents=True, exist_ok=True)
 
 with ZipFile(notes_archive) as archive:
@@ -70,4 +70,4 @@ with ZipFile(io.BytesIO(expansion)) as archive:
         definitions[key] = pages
     (paper_destination / "catalog.json").write_text(json.dumps(definitions, sort_keys=True), encoding="utf-8")
 
-print(f"Imported paper into {paper_destination}. Restart Smartpen Inkfolio to use it.")
+print(f"Imported paper into {paper_destination}. Restart SmartPen Ink Studio to use it.")

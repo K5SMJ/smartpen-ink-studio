@@ -7,7 +7,7 @@
 | Other smartpens | Various | Not supported yet |
 
 Verified on the F110 with the research app: live capture, page recognition, stored-writing import and
-automatic power-on. Hardware checks for Inkfolio are listed in [status](../status.md).
+automatic power-on. Hardware checks for SmartPen Ink Studio are listed in [status](../status.md).
 
 ## F110 storage behavior
 

@@ -2,8 +2,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 mkdir -p .build
-swiftc Sources/InkfolioKit/*/*.swift \
-  Tests/InkfolioKitTests/ProtocolChecks.swift \
-  Tests/InkfolioKitTests/HandwritingChecks.swift Checks/main.swift \
-  -o .build/inkfolio-checks
-.build/inkfolio-checks "$@"
+swiftc Sources/InkStudioKit/*/*.swift \
+  Tests/InkStudioKitTests/ProtocolChecks.swift \
+  Tests/InkStudioKitTests/HandwritingChecks.swift Checks/main.swift \
+  -o .build/ink-studio-checks
+.build/ink-studio-checks "$@"

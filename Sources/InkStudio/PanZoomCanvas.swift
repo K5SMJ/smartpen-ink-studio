@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 /// A canvas that pans and zooms its content. Gestures only transform what is already drawn;

@@ -3,19 +3,19 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleDisplayName</key>
-	<string>Smartpen Inkfolio</string>
+	<string>SmartPen Ink Studio</string>
 	<key>CFBundleExecutable</key>
-	<string>smartpen-inkfolio</string>
+	<string>smartpen-ink-studio</string>
 	<key>CFBundleIdentifier</key>
-	<string>com.k5smj.smartpen-inkfolio</string>
+	<string>com.k5smj.smartpen-ink-studio</string>
 	<key>CFBundleName</key>
-	<string>Inkfolio</string>
+	<string>SmartPen Ink Studio</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
 	<string>0.1.0</string>
 	<key>CFBundleVersion</key>
-	<string>34</string>
+	<string>35</string>
 	<key>LSMinimumSystemVersion</key>
 	<string>13.0</string>
 	<key>LSApplicationCategoryType</key>
@@ -23,6 +23,6 @@
 	<key>NSHumanReadableCopyright</key>
 	<string>Copyright © 2026 K5SMJ and contributors. GPL-3.0.</string>
 	<key>NSBluetoothAlwaysUsageDescription</key>
-	<string>Smartpen Inkfolio connects to your paired smartpen to capture your handwriting.</string>
+	<string>SmartPen Ink Studio connects to your paired smartpen to capture your handwriting.</string>
 </dict>
 </plist>

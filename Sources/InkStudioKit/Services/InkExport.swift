@@ -24,7 +24,7 @@ public struct InkExportSettings: Codable, Equatable, Sendable {
         case page = "Page", content = "Crop to ink", custom = "Custom"
     }
     public enum Background: String, Codable, CaseIterable, Sendable {
-        case paper = "Paper", clean = "White", color = "Colour", clear = "Transparent"
+        case paper = "Paper", clean = "White", color = "Color", clear = "Transparent"
     }
 
     public var format = Format.png

@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
     <key>CFBundleIdentifier</key>
-    <string>com.k5smj.smartpen-inkfolio.diagnostic</string>
+    <string>com.k5smj.smartpen-ink-studio.diagnostic</string>
     <key>CFBundleName</key>
-    <string>Inkfolio Diagnostic</string>
+    <string>Ink Studio Diagnostic</string>
     <key>NSBluetoothAlwaysUsageDescription</key>
     <string>Discover and inspect a Neo smartpen with your permission.</string>
 </dict>

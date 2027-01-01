@@ -10,16 +10,18 @@
 - Shift-click and ⌘-click select several pages in the page list.
 - Pages, ink and words share the Mac selection keys, including ⌘A and Esc.
 - Smooth wheel and pinch zoom at the pointer, Space-drag to pan, and each notebook reopens at its last page.
-- Ink colours: per-notebook swatches applied to selected strokes, words or boxes.
-- Shape, thickness and colour for the book, a page or selected ink, with 50-step undo and redo.
+- Ink colors: per-notebook swatches applied to selected strokes, words or boxes.
+- Shape, thickness and color for the book, a page or selected ink, with 50-step undo and redo.
 - The right-hand panel's sections can be collapsed.
 - Delete and restore ink without altering the capture; lasso and writing-burst selection.
 - Sequencing timeline with named segments made from a selection, trim and the same selection as the page.
-- Per-segment in/out brackets, keyboard zoom, ink colours and gaps for deleted ink on the timeline.
+- Per-segment in/out brackets, keyboard zoom, ink colors and gaps for deleted ink on the timeline.
 - Twirl-down Playback and Sequencer sections; draggable In and Out numbers.
 - Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.
+- Renamed to SmartPen Ink Studio (build 35); notebooks, backups and preferences are copied on first
+  launch.
 
 ## Before this repository
 Build 33: native macOS notebook interface, Classic F110 capture, offline import, paper-aware

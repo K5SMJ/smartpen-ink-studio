@@ -1,4 +1,4 @@
-# Phase 04 report: Smartpen Inkfolio
+# Phase 04 report: SmartPen Ink Studio
 
 Date: 2026-12-31. Version 0.1.0 (build 34), developer preview. Repository private.
 
@@ -13,7 +13,8 @@ rights review and signing remain.
 
 **Identity and migration**
 
-- Renamed to Smartpen Inkfolio (`com.k5smj.smartpen-inkfolio`), GPL-3.0, history and attribution kept.
+- Renamed to Smartpen Inkfolio (`com.k5smj.smartpen-inkfolio`; since renamed SmartPen Ink Studio,
+  `com.k5smj.smartpen-ink-studio`), GPL-3.0, history and attribution kept.
 - No dependency on the research workspace, external packages or proprietary files.
 - First-launch copy of notebooks, backups, preferences and PIN (Keychain); originals left in place.
 - Archive format documented and versioned (version 1), with a portable test fixture.
@@ -25,7 +26,7 @@ rights review and signing remain.
 | Area | Change |
 | --- | --- |
 | Selection | Pages, ink and words use the same Mac keys, including ⌘A and Esc |
-| Ink | Shape, thickness and colour for book, page or selection; per-notebook swatches |
+| Ink | Shape, thickness and color for book, page or selection; per-notebook swatches |
 | Editing | 50-step undo and redo for ink styles, swatches and text corrections (until quit) |
 | Text | Optional reading of new writing only |
 | Canvas | Wheel and pinch zoom, trackpad and Space-drag panning, Fit on page change |
@@ -58,7 +59,7 @@ on firmware 1.05) come from the research app, not this renamed build.
 | Identity, repository, migration | Done |
 | Interface refinement | Done for requests to date; no VoiceOver or accessibility audit |
 | Device behaviour and archival messaging | Done |
-| Cross-platform readiness | Portable logic in `InkfolioKit`, documented format; no other platform work |
+| Cross-platform readiness | Portable logic in `InkStudioKit`, documented format; no other platform work |
 | Resources and release preparation | Partial: see blockers |
 | Documentation | Done |
 | Phase 05 preparation | Constraints recorded in [phase-05.md](../phase-05.md) |
@@ -78,7 +79,7 @@ on firmware 1.05) come from the research app, not this renamed build.
 - USB storage can dismount unexpectedly (cause unknown).
 - Settings writes other than the 10-minute shutdown are unverified on hardware.
 - Much of the interface has no automated tests; only its underlying logic does.
-- Page thumbnails show custom ink colour, not shape or thickness.
+- Page thumbnails show custom ink color, not shape or thickness.
 
 ## Next
 

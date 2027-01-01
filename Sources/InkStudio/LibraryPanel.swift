@@ -1,5 +1,5 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 /// Left panel: notebooks above, page thumbnails laid out as spreads below.

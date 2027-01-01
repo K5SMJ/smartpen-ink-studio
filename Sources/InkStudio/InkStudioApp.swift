@@ -1,15 +1,15 @@
 import AppKit
-import InkfolioKit
+import InkStudioKit
 import SwiftUI
 
 @main
-struct InkfolioApp: App {
+struct InkStudioApp: App {
     @StateObject private var model: DiagnosticModel
     @AppStorage("neoLegacyShowLibraryPanel") private var showLibrary = true
     @AppStorage("neoLegacyShowInspectorPanel") private var showInspector = true
     @AppStorage("neoLegacyShowPlaybackBar") private var showPlaybackBar = true
     @AppStorage("neoLegacyTextMode") private var textMode = false
-    @AppStorage("inkfolioSequencing") private var sequencing = false
+    @AppStorage("inkStudioSequencing") private var sequencing = false
 
     init() {
         // Before anything reads preferences or opens the archive.
@@ -19,7 +19,7 @@ struct InkfolioApp: App {
 
     var body: some Scene {
         // One window: a second one would compete for the same pen.
-        Window("Smartpen Inkfolio", id: "main") {
+        Window("SmartPen Ink Studio", id: "main") {
             MainView(model: model)
                 .frame(minWidth: 900, minHeight: 560)
                 .onAppear { NSApp.activate(ignoringOtherApps: true) }

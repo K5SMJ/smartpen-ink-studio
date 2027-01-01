@@ -5,9 +5,9 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 
 CONFIGURATION=release scripts/build-app.sh
-app=".build/Smartpen Inkfolio.app"
+app=".build/SmartPen Ink Studio.app"
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' AppInfo.plist)"
-zip=".build/Smartpen-Inkfolio-$version-$(uname -m).zip"
+zip=".build/SmartPen-Ink-Studio-$version-$(uname -m).zip"
 rm -f "$zip"
 ditto -c -k --keepParent "$app" "$zip"
 

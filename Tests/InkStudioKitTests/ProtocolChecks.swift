@@ -1,6 +1,6 @@
 import Foundation
 #if SWIFT_PACKAGE
-@testable import InkfolioKit
+@testable import InkStudioKit
 #endif
 
 private enum CheckFailure: Error {

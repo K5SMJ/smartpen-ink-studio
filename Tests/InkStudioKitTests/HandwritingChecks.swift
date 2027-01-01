@@ -1,7 +1,7 @@
 import AVFoundation
 import Foundation
 #if SWIFT_PACKAGE
-@testable import InkfolioKit
+@testable import InkStudioKit
 #endif
 
 enum HandwritingChecks {
@@ -444,7 +444,7 @@ enum HandwritingChecks {
         let drawn = page.colored(styles, book: 0xFF1565C0)
         try require(drawn.strokes.map(\.color) == [0xFF1565C0, 0xFFC62828, 0xFF1565C0]
                         && drawn.strokes[1].points == strokes[1].points
-                        && drawn.strokes[1].contentKey == keys[1], "Stroke colour did not override the book colour")
+                        && drawn.strokes[1].contentKey == keys[1], "Stroke color did not override the book color")
 
         var layered = styles
         layered.modify(strokes: [keys[1]]) { $0.shape = .calligraphy }
@@ -456,14 +456,14 @@ enum HandwritingChecks {
         layered.modify(strokes: [keys[1]]) { $0 = InkStyle() }
         try require(layered.strokes.isEmpty, "A reset stroke kept an entry")
 
-        // Colours saved before page styles existed still apply.
+        // Colors saved before page styles existed still apply.
         let old = PageIdentity(section: 3, owner: 27, note: 601, page: 2)
         try FileManager.default.createDirectory(at: folder.appendingPathComponent("colors"),
                                                 withIntermediateDirectories: true)
         try JSONEncoder().encode([keys[0]: UInt32(7)])
             .write(to: folder.appendingPathComponent("colors/\(old.key).json"))
         try require(try archive.styles(for: old).strokes == [keys[0]: InkStyle(color: 7)],
-                    "Earlier colour file was not read")
+                    "Earlier color file was not read")
 
         var history = EditHistory<Int>()
         history.record(before: [0], after: [1], group: "drag")
@@ -724,7 +724,7 @@ enum HandwritingChecks {
     static func pinStorage() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let service = "com.k5smj.smartpen-inkfolio.check.\(UUID().uuidString)"
+        let service = "com.k5smj.smartpen-ink-studio.check.\(UUID().uuidString)"
         let store = PenPINStore(service: service)
         defer {
             try? store.remove(for: "aa-bb")
@@ -784,7 +784,7 @@ enum HandwritingChecks {
         try require(String(decoding: try Data(contentsOf: file), as: UTF8.self)
                         .contains("\"version\":1"), "Archive version not recorded")
         _ = try InkArchive(root: root)
-        try Data(#"{"format":"smartpen-inkfolio-archive","version":2}"#.utf8).write(to: file)
+        try Data(#"{"format":"smartpen-ink-studio-archive","version":2}"#.utf8).write(to: file)
         do {
             _ = try InkArchive(root: root)
             try require(false, "Newer archive opened")
