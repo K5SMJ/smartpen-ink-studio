@@ -9,8 +9,11 @@ Target: v0.1.0 developer preview, macOS first.
 ## Phase 05 — Ink editing, sequencing and export (development complete)
 Done: deletion and restore, shared page and timeline selection, segments and trimming, linked color swatches, SVG, PNG, PDF, MP4 and ProRes 4444 export. Remaining: export and hardware verification. See [report](docs/research/PHASE-05-REPORT.md).
 
-## Phase 06 — Device compatibility
-Evaluate additional smartpen protocols with hardware validation and clear compatibility labels.
+## Phase 06 — Live presentation and paper library (development complete)
+Done: presentation mode, binding-aware orientation, per-notebook paper, PIN storage without Keychain prompts. Remaining: pen and paper verification. See [report](docs/research/PHASE-06-REPORT.md).
 
-## Phase 07 — Platform evaluation
+## Phase 07 — Universal build and device compatibility
+Ship one app for Intel and Apple Silicon. Evaluate additional smartpen protocols with hardware validation and clear compatibility labels.
+
+## Phase 08 — Platform evaluation
 Evaluate a native Windows port and browser-based notebook viewer. Browser-only live F110 connectivity is not assumed. No parallel UI rewrite is planned now.
