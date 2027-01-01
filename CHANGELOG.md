@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Layout and orientation choices are pictures instead of words, and Open Flat is no longer listed.
 - In Present mode, a plain click opens the options menu.
 - In full-screen playback, a click offers Layout, Orientation and Background, and ↑ ↓ jump to the
   end or start, or twice quickly to the next or previous page.

@@ -25,7 +25,7 @@ if [[ "$configuration" == release ]]; then
   toolchain="$(otool -l "$executable" | awk '$1 == "path" && /\/Library\/Developer\/|Xcode/ { print $2 }' | sort -u)"
   for path in $toolchain; do install_name_tool -delete_rpath "$path" "$executable"; done
 fi
-cp Resources/AppIcon.icns LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
+cp -R Resources/AppIcon.icns Resources/Icons LICENSE THIRD_PARTY_NOTICES.md "$app/Contents/Resources/"
 xattr -cr "$app"
 if [[ "$identity" == "-" ]]; then
   codesign --force --sign - "$app"

@@ -129,18 +129,13 @@ private struct PresentPickers: View {
 
     var body: some View {
         Picker("Layout", selection: $options.layout) {
-            ForEach(BookDisplayStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
+            ForEach(BookDisplayStyle.allCases, id: \.self) { $0.icon.tag($0) }
         }
         // An option not yet chosen follows the notebook; its menu ticks what that currently gives.
         let notebook = model.selectedPage?.notebook
         let paper = notebook.map(model.paper(for:)) ?? PaperSettings()
-        Picker("Orientation", selection: shown(\.hold, or: options.layout == .spread ? paper.turn.hold : nil)) {
-            // A single page of a notebook lying open flat, which none of the folded-back holds describes.
-            if options.layout == .single {
-                Text(paper.turn == .portrait ? "Portrait — Open Flat" : "Landscape — Open Flat")
-                    .tag(PresentationHold?.none)
-            }
-            ForEach(PresentationHold.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+        Picker("Orientation", selection: shown(\.hold, or: paper.turn.hold)) {
+            ForEach(PresentationHold.allCases, id: \.self) { $0.icon.tag(Optional($0)) }
         }
         Picker("Background", selection: shown(\.background, or: paper.background)) {
             ForEach(PaperBackground.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }

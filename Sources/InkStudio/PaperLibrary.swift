@@ -137,16 +137,6 @@ extension PaperBinding {
     var title: String { rawValue.capitalized }
 }
 
-extension PageTurn {
-    var title: String {
-        switch self {
-        case .portrait: return "Portrait"
-        case .topLeft: return "Landscape, top left"
-        case .topRight: return "Landscape, top right"
-        }
-    }
-}
-
 /// The inspector's paper choices for one notebook.
 struct PaperControls: View {
     @ObservedObject var model: HandwritingModel
@@ -198,8 +188,10 @@ struct PaperControls: View {
             ForEach(PaperBinding.allCases.filter { $0 != .automatic }, id: \.self) { Text($0.title).tag($0) }
         }
         Picker("Orientation", selection: setting(\.turn)) {
-            ForEach(PageTurn.allCases, id: \.self) { Text($0.title).tag($0) }
+            ForEach(PageTurn.allCases, id: \.self) { $0.hold.icon.tag($0) }
         }
+        .pickerStyle(.segmented).fixedSize()
+        .help("Where the binding is: left, bottom or top")
         HStack {
             Link("Get Printable Paper", destination: Self.printables)
             InfoButton("Neo's free Ncode PDFs. Print at Actual Size (100%), not Fit to Page; "

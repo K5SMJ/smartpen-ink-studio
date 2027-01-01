@@ -118,7 +118,8 @@ presentation and export. It never changes the recorded handwriting.
   notebooks start at 8.5 × 11 in, so choose yours.
 - **Background**: printed layout, plain, lined, grid or dotted.
 - **Binding**: spiral, sewn or none.
-- **Orientation**: portrait, or landscape with the page top to the left or right.
+- **Orientation**: choose the picture that shows where the binding is: left (portrait), or bottom
+  or top (landscape).
 
 Ink placement is verified only for the Pocket Note and College Note 1 notebooks. On other paper it
 can be slightly offset.
@@ -134,15 +135,15 @@ straight away with them. Until you choose otherwise, each menu shows and follows
 setting. The page fills
 the screen at its true proportions with no visible border.
 
-**Orientation** says how you are holding the notebook: **Portrait — Binding Left** or **Right**,
-**Landscape — Binding Top** or **Bottom**. It affects only the presentation.
+**Orientation** says how you are holding the notebook. Each picture is a page with a line on its
+binding side: left or right (portrait), top or bottom (landscape). It affects only the presentation.
+Until you choose one, every page is shown upright, as in the main window.
 
-- **Single page** assumes the notebook is folded back, with the binding staying on that side. When you
-  turn the leaf and write on the back, the view turns half a circle so the writing stays upright.
+- **Single page**, once you have chosen, assumes the notebook is folded back, with the binding
+  staying on that side. When you turn the leaf and write on the back, the view turns half a circle so
+  the writing stays upright.
 - **Two-page spread** assumes the notebook is open flat; both pages turn together. The binding side
   is where a right-hand (odd) page has it.
-- If you keep the notebook open flat but want one page at a time, choose **Portrait — Open Flat** (or
-  **Landscape — Open Flat**).
 
 - Writing appears as you draw, and the view follows the pen to another page.
 - Click to change the settings for this session only (pen color, shape and thickness apply to new

@@ -765,8 +765,10 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
     @ViewBuilder
     private var displayControls: some View {
         Picker("Display", selection: $displayStyle) {
-            ForEach(BookDisplayStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
-        }.pickerStyle(.radioGroup).labelsHidden()
+            ForEach(BookDisplayStyle.allCases, id: \.self) { $0.icon.tag($0) }
+        }
+        .pickerStyle(.segmented).labelsHidden().fixedSize()
+        .help("Single page or two-page spread")
         Toggle("Show pages below", isOn: $showFollowingPages)
     }
 
