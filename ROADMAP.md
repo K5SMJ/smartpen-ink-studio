@@ -10,7 +10,7 @@ Target: v0.1.0 developer preview, macOS first.
 Done: deletion and restore, shared page and timeline selection, segments and trimming, linked color swatches, SVG, PNG, PDF, MP4 and ProRes 4444 export. Remaining: export and hardware verification. See [report](docs/research/PHASE-05-REPORT.md).
 
 ## Phase 06 — Live presentation and paper library (development complete)
-Done: presentation mode, binding-aware orientation, per-notebook paper, PIN storage without Keychain prompts. Remaining: pen and paper verification. See [report](docs/research/PHASE-06-REPORT.md).
+Done: presentation mode, binding-aware orientation, per-notebook paper, PIN storage without Keychain prompts. Remaining: pen and paper verification. See [report](docs/research/PHASE-06-REPORT.md) and the [final report](docs/research/PHASE-06-FINAL-REPORT.md).
 
 ## Phase 07 — Icon, universal build and distribution (development complete)
 Done: app icon, universal disk image, installation notes. Remaining: a second Mac and real Intel hardware.

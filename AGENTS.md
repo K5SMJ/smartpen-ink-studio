@@ -2,6 +2,7 @@
 
 SmartPen Ink Studio is a local-first smartpen notebook application. Use American spelling ("color"). macOS is the current target. Keep the existing native interface and Classic F110 backend working.
 
+- Start with the [Phase 06 final report](docs/research/PHASE-06-FINAL-REPORT.md): code map, invariants and pitfalls.
 - KISS: avoid unnecessary abstractions, rewrites, permanent UI clutter and framework migrations.
 - Keep diagnostics directly accessible. Use contextual information and warnings, not hidden controls or false error messages.
 - Preserve raw handwriting, page IDs, coordinates, pressure, timing and stroke boundaries; edits and export selections are non-destructive.

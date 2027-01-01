@@ -4,7 +4,8 @@ Historical Phase 00–03 reports, copied unchanged after a privacy review. They 
 research workspace: relative links to `NeoSmartpenMac/`, `opensmartpen/`, `references/` and
 `Firmware-research/` do not resolve here, and their status and behavior statements may be out of date.
 Current status is in [../status.md](../status.md). [Phase 04](PHASE-04-REPORT.md),
-[Phase 05](PHASE-05-REPORT.md) and [Phase 06](PHASE-06-REPORT.md) were written in this repository.
+[Phase 05](PHASE-05-REPORT.md) and [Phase 06](PHASE-06-REPORT.md) were written in this repository, as was the
+[Phase 06 final report](PHASE-06-FINAL-REPORT.md), the handoff for agents.
 
 Do not add raw personal handwriting, device-specific identifiers, credentials, proprietary binaries or
 sensitive diagnostic logs.
