@@ -158,6 +158,7 @@ are chosen in Presentation Settings):
 
 Tap the envelope briefly with the pen tip. A large label in the middle of the screen confirms the new setting, which
 applies to what you write next. A recognized tap does not appear as ink; longer or moving marks do.
+While the icon has a job, taps saved earlier are also hidden from the presentation (not deleted).
 The pen must be connected: taps made while it is not are imported later as ordinary dots.
 
 ## Selecting

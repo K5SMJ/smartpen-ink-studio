@@ -5,6 +5,7 @@
 - Notebooks can be renamed: double-click the name.
 - Paper sizes are listed by their dimensions.
 - Undo and Redo buttons in the toolbar.
+- Envelope taps saved as ink are hidden while presenting with the Envelope Icon on.
 - Menus list only real choices and tick the one in use: removed As Notebook, Pen's Own Color,
   Notebook Thickness, Automatic size and binding, and the Unknown and Other pen settings.
 - Removed duplicated power details and internal wording from Pen Settings.

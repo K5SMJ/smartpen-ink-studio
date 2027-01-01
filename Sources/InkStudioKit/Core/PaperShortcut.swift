@@ -40,6 +40,13 @@ public enum EnvelopeTap {
         return points.applying(CGAffineTransform(scaleX: dots, y: dots))
     }
 
+    /// The page without its envelope taps, including ones already saved as ink.
+    public static func removing(from page: InkPage) -> InkPage {
+        InkPage(identity: page.identity, strokes: page.strokes.filter {
+            !matches(InkPage(identity: page.identity, strokes: [$0]))
+        })
+    }
+
     /// Whether a stroke is a tap on the envelope, or may still turn out to be one while being written.
     public static func matches(_ page: InkPage) -> Bool {
         guard let box = box(page.identity)?.insetBy(dx: -margin, dy: -margin), page.strokes.count == 1,

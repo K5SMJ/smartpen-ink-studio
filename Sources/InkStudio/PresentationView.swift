@@ -610,8 +610,9 @@ struct PresentationCanvas: View {
             let saved = Set(strokes.map(\.contentKey))
             strokes += arriving.filter { !saved.contains($0.contentKey) }
         }
-        let page = model.inked(InkPage(identity: identity, strokes: strokes))
-        return page.excluding(hidden)
+        let page = model.inked(InkPage(identity: identity, strokes: strokes)).excluding(hidden)
+        // While the icon has a job its taps are controls, not writing, however they arrived.
+        return options.shortcut == .off ? page : EnvelopeTap.removing(from: page)
     }
 }
 

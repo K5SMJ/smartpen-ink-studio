@@ -618,6 +618,10 @@ enum HandwritingChecks {
         try require(!EnvelopeTap.matches(stroke(note: 601, at: [(35.5, 9.5), (37.5, 9.5)])) &&
                     !EnvelopeTap.matches(stroke(note: 601, at: [(36.5, 9.5)], lasting: 700)),
                     "Writing over the envelope taken for a tap")
+        var saved = stroke(note: 601, at: [(36.5, 9.5)])
+        saved.strokes += stroke(note: 601, at: [(20, 30), (25, 30)]).strokes
+        try require(EnvelopeTap.removing(from: saved).strokes == [saved.strokes[1]],
+                    "Saved taps not hidden from writing")
         try require(PaperShortcut.next([1, 2, 3], after: 3) == 1 && PaperShortcut.next([1, 2], after: 9) == 1 &&
                     PaperShortcut.next([Int](), after: 1) == nil, "Shortcut cycle does not wrap")
     }
