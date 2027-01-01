@@ -16,8 +16,12 @@ Version 0.1.0 (build 36), developer preview.
 
 ## Not yet verified
 
-A second Mac, real Intel hardware, macOS 13 itself, the Gatekeeper approval steps, and the icon in
-the Dock and About window.
+The `.pkg` installer on a second Mac, macOS 13 itself, and the icon in the Dock and About window.
+
+## Known problem
+
+On an Intel Mac (macOS 26.7.5) the app copied from the disk image hung before launching, even after
+**Open Anyway**. It worked after the download flag was removed. The installer is meant to avoid this.
 
 Phase 05 (deletion, sequencing, export) is covered by regression checks, including reading back
 exported video, and by scripted in-app tests. The timeline has been used by hand and reported faults

@@ -22,7 +22,18 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
   xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait
   xcrun stapler staple "$dmg"
 else
-  echo "Not notarized: macOS asks the user to approve the first launch."
+  # Without notarization a dragged app keeps its download flag and can hang at launch;
+  # one placed by the Installer does not, so also build a package.
+  pkg="${dmg%.dmg}.pkg"
+  mkdir "$stage/root"
+  ditto --noextattr "$app" "$stage/root/SmartPen Ink Studio.app"
+  pkgbuild --quiet --analyze --root "$stage/root" "$stage/components.plist"
+  # Otherwise the Installer may update a stray copy elsewhere instead of the one in Applications.
+  plutil -replace 0.BundleIsRelocatable -bool NO "$stage/components.plist"
+  pkgbuild --quiet --root "$stage/root" --component-plist "$stage/components.plist" \
+    --identifier com.k5smj.smartpen-ink-studio --version "$version" --install-location /Applications "$pkg"
+  shasum -a 256 "$pkg"
+  echo "Not notarized: macOS asks the user to approve the installer."
 fi
 hdiutil verify -quiet "$dmg"
 shasum -a 256 "$dmg"

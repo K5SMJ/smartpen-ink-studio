@@ -30,7 +30,7 @@ scripts/build-app.sh
 open ".build/SmartPen Ink Studio.app"
 ```
 
-`scripts/package.sh` builds the universal disk image in `dist/`.
+`scripts/package.sh` builds the universal installer and disk image in `dist/`.
 
 Read the [user guide](docs/user-guide.md). Developers: [architecture](docs/architecture/README.md),
 [archive format](docs/archive-format.md), [building and releasing](docs/release.md),

@@ -4,25 +4,25 @@ SmartPen Ink Studio runs on macOS 13 or later and currently supports the Neo N2 
 
 ## Install
 
-1. Open `SmartPen-Ink-Studio-0.1.0-universal.dmg` and drag the app onto **Applications**. It runs on
-   Intel and Apple Silicon Macs with macOS 13 or later; no developer tools are needed.
-2. Open the app. It is not notarized by Apple, so macOS blocks the first launch. Only continue if you
-   got the file from a source you trust.
+The app runs on Intel and Apple Silicon Macs with macOS 13 or later; no developer tools are needed.
+It is not notarized by Apple, so only continue if you got the file from a source you trust.
+
+1. Double-click `SmartPen-Ink-Studio-0.1.0-universal.pkg`. macOS blocks it the first time.
    - macOS 15 or later: click **Done**, open **System Settings → Privacy & Security**, and click
      **Open Anyway** near the bottom.
-   - macOS 13 or 14: Control-click the app in Applications, choose **Open**, then **Open** again.
-3. Allow Bluetooth access when asked.
+   - macOS 13 or 14: Control-click the file, choose **Open**, then **Open** again.
+2. Follow the installer. It asks for an administrator password and puts the app in **Applications**.
+3. Open the app and allow Bluetooth access when asked.
 
-If the icon only bounces in the Dock and no window appears, macOS is holding the launch. Force Quit
-the app, restart the Mac and check that the app is in **Applications**. If you trust where the file
-came from, you can also remove its download flag in Terminal, then open it again:
+A disk image (`.dmg`) is also built, for dragging the app to Applications yourself. An app installed
+that way needs its own approval, and on an Intel Mac it then only bounced in the Dock. Use the
+installer instead, or if you already have that copy, remove its download flag in Terminal:
 
 ```sh
 xattr -dr com.apple.quarantine "/Applications/SmartPen Ink Studio.app"
 ```
 
-To update, quit the app and replace it in Applications; notebooks and settings are kept. The approval
-may be asked for again.
+To update, quit the app and run the newer installer; notebooks and settings are kept.
 
 ## Connect
 

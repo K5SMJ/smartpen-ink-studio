@@ -20,7 +20,11 @@ scripts/package.sh
 
 This writes `dist/SmartPen-Ink-Studio-<version>-universal.dmg` with the app and an Applications
 shortcut: a release build for arm64 and x86_64, minimum macOS 13, signed ad hoc. The same sources and
-toolchain give the same contents, though not a byte-identical image. To inspect the result:
+toolchain give the same contents, though not a byte-identical image.
+
+When not notarizing it also writes `dist/SmartPen-Ink-Studio-<version>-universal.pkg`, an unsigned
+installer for `/Applications`. Give users this one: the installed app should carry no download flag,
+so only the installer needs approval. To inspect the result:
 
 ```sh
 app=".build/SmartPen Ink Studio.app"
@@ -33,7 +37,7 @@ Installation and the Gatekeeper approval are described in the [user guide](user-
 The icon is `Resources/AppIcon.icns` (master: `Resources/AppIcon-1024.png`). It is drawn on a rounded
 tile because recent macOS versions put free-form icons on a tile of their own.
 
-The app is GPL-3.0: whoever receives the image must also be offered the matching source. While this
+The app is GPL-3.0: whoever receives the installer or image must also be offered the matching source. While this
 repository is private, send the source with it or grant access.
 
 ## Developer ID and notarization (optional)
