@@ -42,6 +42,7 @@ let checks: [(String, () throws -> Void)] = [
     ("per-notebook paper size and settings", HandwritingChecks.paperSettings),
     ("notebook-scoped line styles and persistence", HandwritingChecks.notebookLineStyles),
     ("catalog spread pairing and book position", HandwritingChecks.bookSpreads),
+    ("presentation orientation across page faces", HandwritingChecks.presentationHold),
     ("notebook framing geometry and spiral rings", HandwritingChecks.bookFrames),
     ("recognised text corrections, selection and storage", HandwritingChecks.recognizedText),
 ]

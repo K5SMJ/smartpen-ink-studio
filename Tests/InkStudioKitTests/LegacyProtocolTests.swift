@@ -164,6 +164,10 @@ import Testing
     try HandwritingChecks.bookSpreads()
 }
 
+@Test func presentationTurnsWithPageFaces() throws {
+    try HandwritingChecks.presentationHold()
+}
+
 @Test func notebookFramingMatchesBinding() throws {
     try HandwritingChecks.bookFrames()
 }

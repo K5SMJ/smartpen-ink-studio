@@ -8,7 +8,7 @@ private let screenKey = "inkStudioPresentScreen"
 struct PresentOptions: Equatable {
     private enum Key {
         static let layout = "inkStudioPresentLayout"
-        static let turn = "inkStudioPresentTurn"
+        static let hold = "inkStudioPresentHold"
         static let background = "inkStudioPresentBackground"
         static let color = "inkStudioPresentColor"
         static let shape = "inkStudioPresentShape"
@@ -17,7 +17,7 @@ struct PresentOptions: Equatable {
 
     var layout: BookDisplayStyle
     /// Nil follows the notebook, as does a nil background.
-    var turn: PageTurn?
+    var hold: PresentationHold?
     var background: PaperBackground?
     /// ARGB, or zero for the pen's own color.
     var color: Int
@@ -28,7 +28,7 @@ struct PresentOptions: Equatable {
 
     init(defaults: UserDefaults = .standard) {
         layout = defaults.string(forKey: Key.layout).flatMap(BookDisplayStyle.init) ?? .single
-        turn = defaults.string(forKey: Key.turn).flatMap(PageTurn.init)
+        hold = defaults.string(forKey: Key.hold).flatMap(PresentationHold.init)
         background = defaults.string(forKey: Key.background).flatMap(PaperBackground.init)
         color = defaults.integer(forKey: Key.color)
         shape = defaults.string(forKey: Key.shape).flatMap(InkLineStyle.init)
@@ -37,7 +37,7 @@ struct PresentOptions: Equatable {
 
     func save(to defaults: UserDefaults = .standard) {
         defaults.set(layout.rawValue, forKey: Key.layout)
-        defaults.set(turn?.rawValue, forKey: Key.turn)
+        defaults.set(hold?.rawValue, forKey: Key.hold)
         defaults.set(background?.rawValue, forKey: Key.background)
         defaults.set(color, forKey: Key.color)
         defaults.set(shape?.rawValue, forKey: Key.shape)
@@ -77,9 +77,9 @@ private struct PresentPickers: View {
         Picker("Pages", selection: $options.layout) {
             ForEach(BookDisplayStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        Picker("Orientation", selection: $options.turn) {
-            Text("As Notebook").tag(PageTurn?.none)
-            ForEach(PageTurn.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
+        Picker("Orientation", selection: $options.hold) {
+            Text("As Notebook").tag(PresentationHold?.none)
+            ForEach(PresentationHold.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
         }
         Picker("Background", selection: $options.background) {
             Text("As Notebook").tag(PaperBackground?.none)
@@ -265,33 +265,13 @@ struct PresentationView: View {
                         shape: options.shape, thickness: options.thickness > 0 ? options.thickness : nil)
     }
 
-    /// The pages on screen, left to right; nil holds the empty side of a spread.
-    private var sheets: [PageIdentity?] {
-        guard let selected = model.selectedPage else { return [] }
-        guard session.options.layout == .spread else { return [selected] }
-        let numbers = Array(model.definitions(in: selected.notebook).keys)
-        guard let spread = BookPageLayout(catalogPages: numbers).spread(containing: selected.page) else {
-            return [selected]
-        }
-        return [spread.left, spread.right].map { number in
-            number.map { PageIdentity(section: selected.section, owner: selected.owner, note: selected.note, page: $0) }
-        }
+    private var canvas: PresentationCanvas {
+        PresentationCanvas(model: model, options: session.options, finished: finished, hidden: hidden,
+                           opacity: opacity)
     }
 
     var body: some View {
-        GeometryReader { proxy in
-            ZStack {
-                // Same white as the paper, so the page has no visible edge.
-                Color.white
-                if let selected = model.selectedPage {
-                    book(model.definition(for: selected).geometry,
-                         turn: session.options.turn ?? model.paper(for: selected.notebook).turn, in: proxy.size)
-                } else {
-                    Text("Start writing in your notebook").font(.title).foregroundColor(.gray)
-                }
-            }
-            .frame(width: proxy.size.width, height: proxy.size.height)
-        }
+        canvas
         .ignoresSafeArea()
         .overlay(status, alignment: .bottom)
         .contentShape(Rectangle())
@@ -312,55 +292,6 @@ struct PresentationView: View {
         }
     }
 
-    private func book(_ geometry: PaperGeometry, turn: PageTurn, in viewport: CGSize) -> some View {
-        let shown = sheets
-        let width = geometry.widthPoints * Double(shown.count)
-        let height = geometry.heightPoints
-        let turned = turn.size(CGSize(width: width, height: height))
-        let scale = max(0.01, min(viewport.width / turned.width, viewport.height / turned.height))
-        return HStack(spacing: 0) {
-            ForEach(Array(shown.enumerated()), id: \.offset) { _, identity in
-                if let identity {
-                    sheet(identity, scale: scale)
-                } else {
-                    Color.clear.frame(width: geometry.widthPoints * scale, height: height * scale)
-                }
-            }
-        }
-        .rotationEffect(.degrees(turn.degrees))
-        .frame(width: turned.width * scale, height: turned.height * scale)
-    }
-
-    private func sheet(_ identity: PageIdentity, scale: Double) -> some View {
-        let geometry = model.definition(for: identity).geometry
-        return ZStack {
-            Color.white
-            if let background = model.background(for: identity, as: session.options.background) {
-                Image(nsImage: background).resizable().opacity(opacity)
-            }
-            WrittenInk(page: written(identity), styles: model.inkStyles[identity] ?? PageInkStyle(),
-                       thickness: model.notebookThickness[identity.notebook] ?? 2.2,
-                       lineStyle: model.notebookLineStyles[identity.notebook] ?? .round,
-                       geometry: geometry, zoom: scale)
-                .equatable()
-            DrawingInk(live: model.live, model: model, identity: identity, geometry: geometry, zoom: scale)
-        }
-        .frame(width: geometry.widthPoints * scale, height: geometry.heightPoints * scale)
-        .clipped()
-    }
-
-    /// Saved strokes and those still being saved, without deleted or cleared ones.
-    private func written(_ identity: PageIdentity) -> InkPage {
-        var strokes = model.pages.first { $0.identity == identity }?.strokes ?? []
-        let arriving = finished.filter { $0.identity == identity }.flatMap(\.strokes)
-        if !arriving.isEmpty {
-            let saved = Set(strokes.map(\.contentKey))
-            strokes += arriving.filter { !saved.contains($0.contentKey) }
-        }
-        let page = model.inked(InkPage(identity: identity, strokes: strokes))
-        return page.excluding(hidden)
-    }
-
     // MARK: Controls
 
     @ViewBuilder
@@ -368,7 +299,8 @@ struct PresentationView: View {
         PresentPickers(model: model, options: $session.options)
         Divider()
         Button("Clear Display") {
-            hidden.formUnion(sheets.compactMap { $0 }.flatMap { written($0).strokes.map(\.contentKey) })
+            let canvas = self.canvas
+            hidden.formUnion(canvas.sheets.compactMap { $0 }.flatMap { canvas.written($0).strokes.map(\.contentKey) })
         }
         if !hidden.isEmpty {
             Button("Show Cleared Writing") { hidden = [] }
@@ -415,6 +347,98 @@ struct PresentationView: View {
     /// The pen does not keep stored writing reliably across a connection, so it is saved at once.
     private func importMissed() {
         if pen.penHasStoredWriting, !pen.offlineInProgress { pen.refreshAndImportOffline() }
+    }
+}
+
+/// The page or spread being presented, turned to match how the notebook is held.
+struct PresentationCanvas: View {
+    @ObservedObject var model: HandwritingModel
+    let options: PresentOptions
+    let finished: [InkPage]
+    /// Strokes cleared from the display.
+    let hidden: Set<String>
+    let opacity: Double
+
+    /// The pages on screen, left to right; nil holds the empty side of a spread.
+    var sheets: [PageIdentity?] {
+        guard let selected = model.selectedPage else { return [] }
+        guard options.layout == .spread else { return [selected] }
+        let numbers = Array(model.definitions(in: selected.notebook).keys)
+        guard let spread = BookPageLayout(catalogPages: numbers).spread(containing: selected.page) else {
+            return [selected]
+        }
+        return [spread.left, spread.right].map { number in
+            number.map { PageIdentity(section: selected.section, owner: selected.owner, note: selected.note, page: $0) }
+        }
+    }
+
+    var body: some View {
+        GeometryReader { proxy in
+            ZStack {
+                // Same white as the paper, so the page has no visible edge.
+                Color.white
+                if let selected = model.selectedPage {
+                    book(model.definition(for: selected).geometry, degrees: degrees(for: selected), in: proxy.size)
+                } else {
+                    Text("Start writing in your notebook").font(.title).foregroundColor(.gray)
+                }
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private func degrees(for page: PageIdentity) -> Double {
+        options.hold?.degrees(page: page.page, spread: options.layout == .spread)
+            ?? model.paper(for: page.notebook).turn.degrees
+    }
+
+    private func book(_ geometry: PaperGeometry, degrees: Double, in viewport: CGSize) -> some View {
+        let shown = sheets
+        let width = geometry.widthPoints * Double(shown.count)
+        let height = geometry.heightPoints
+        let turned = abs(degrees) == 90 ? CGSize(width: height, height: width) : CGSize(width: width, height: height)
+        let scale = max(0.01, min(viewport.width / turned.width, viewport.height / turned.height))
+        return HStack(spacing: 0) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { _, identity in
+                if let identity {
+                    sheet(identity, scale: scale)
+                } else {
+                    Color.clear.frame(width: geometry.widthPoints * scale, height: height * scale)
+                }
+            }
+        }
+        .rotationEffect(.degrees(degrees))
+        .frame(width: turned.width * scale, height: turned.height * scale)
+    }
+
+    private func sheet(_ identity: PageIdentity, scale: Double) -> some View {
+        let geometry = model.definition(for: identity).geometry
+        return ZStack {
+            Color.white
+            if let background = model.background(for: identity, as: options.background) {
+                Image(nsImage: background).resizable().opacity(opacity)
+            }
+            WrittenInk(page: written(identity), styles: model.inkStyles[identity] ?? PageInkStyle(),
+                       thickness: model.notebookThickness[identity.notebook] ?? 2.2,
+                       lineStyle: model.notebookLineStyles[identity.notebook] ?? .round,
+                       geometry: geometry, zoom: scale)
+                .equatable()
+            DrawingInk(live: model.live, model: model, identity: identity, geometry: geometry, zoom: scale)
+        }
+        .frame(width: geometry.widthPoints * scale, height: geometry.heightPoints * scale)
+        .clipped()
+    }
+
+    /// Saved strokes and those still being saved, without deleted or cleared ones.
+    func written(_ identity: PageIdentity) -> InkPage {
+        var strokes = model.pages.first { $0.identity == identity }?.strokes ?? []
+        let arriving = finished.filter { $0.identity == identity }.flatMap(\.strokes)
+        if !arriving.isEmpty {
+            let saved = Set(strokes.map(\.contentKey))
+            strokes += arriving.filter { !saved.contains($0.contentKey) }
+        }
+        let page = model.inked(InkPage(identity: identity, strokes: strokes))
+        return page.excluding(hidden)
     }
 }
 

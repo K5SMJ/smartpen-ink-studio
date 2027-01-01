@@ -75,6 +75,15 @@ Connect the pen, click **Present**, set up the pages, orientation, background, p
 straight away with them. **As Notebook** follows that notebook's **Paper** settings. The page fills
 the screen at its true proportions with no visible border.
 
+**Orientation** says how you are holding the notebook: **Portrait — Binding Left** or **Right**,
+**Landscape — Binding Top** or **Bottom**. It affects only the presentation.
+
+- **Single page** assumes the notebook is folded back, with the binding staying on that side. When you
+  turn the leaf and write on the back, the view turns half a circle so the writing stays upright.
+- **Two-page spread** assumes the notebook is open flat; both pages turn together. The binding side
+  is where a right-hand (odd) page has it.
+- If you keep the notebook open flat but want one page at a time, use **As Notebook**.
+
 - Writing appears as you draw, and the view follows the pen to another page.
 - Right-click to change the settings for this session only (pen color, shape and thickness apply to new
   strokes), **Clear Display** (nothing is deleted), turn pages or **Exit Presentation**. ← and →

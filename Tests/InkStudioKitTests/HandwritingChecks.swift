@@ -532,6 +532,21 @@ enum HandwritingChecks {
                     rings(right) == 30 && rings(left) == 30, "Single page rings are on the wrong edge")
     }
 
+    static func presentationHold() throws {
+        // Consecutive physical pages 10 (back face) and 11 (front face).
+        let expected: [PresentationHold: (back: Double, front: Double)] = [
+            .bindingLeft: (180, 0), .bindingRight: (0, 180), .bindingTop: (-90, 90), .bindingBottom: (90, -90)]
+        for (hold, turns) in expected {
+            try require(hold.degrees(page: 10, spread: false) == turns.back
+                            && hold.degrees(page: 11, spread: false) == turns.front
+                            && hold.degrees(page: 12, spread: false) == turns.back,
+                        "\(hold.title) did not alternate between page faces")
+            try require(hold.degrees(page: 10, spread: true) == turns.front
+                            && hold.degrees(page: 11, spread: true) == turns.front,
+                        "\(hold.title) turned the two pages of an open book differently")
+        }
+    }
+
     static func bookSpreads() throws {
         let layout = BookPageLayout(catalogPages: Array(1...64))
         try require(layout.spread(containing: 1) == BookSpread(left: nil, right: 1),
