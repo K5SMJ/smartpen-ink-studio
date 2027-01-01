@@ -51,7 +51,7 @@ struct PresentOptions: Equatable {
 
     func save(to defaults: UserDefaults = .standard) {
         defaults.set(layout.rawValue, forKey: Key.layout)
-        defaults.set(hold?.rawValue, forKey: Key.hold)
+        saveHold(to: defaults)
         defaults.set(background?.rawValue, forKey: Key.background)
         defaults.set(color, forKey: Key.color)
         defaults.set(shape?.rawValue, forKey: Key.shape)
@@ -60,11 +60,18 @@ struct PresentOptions: Equatable {
         defaults.set(shortcutColors, forKey: Key.shortcutColors)
         defaults.set(shortcutThicknesses, forKey: Key.shortcutThicknesses)
     }
+
+    func saveHold(to defaults: UserDefaults = .standard) {
+        defaults.set(hold?.rawValue, forKey: Key.hold)
+    }
 }
 
-/// The running presentation's choices. Changing them leaves the saved starting settings alone.
+/// The running presentation's choices. Only the orientation is remembered for the next one;
+/// the other saved starting settings are left alone.
 final class PresentSession: ObservableObject {
-    @Published var options = PresentOptions()
+    @Published var options = PresentOptions() {
+        didSet { if options.hold != oldValue.hold { options.saveHold() } }
+    }
     /// Confirms what a shortcut tap just chose.
     @Published private(set) var notice: (text: String, color: UInt32?)?
     private var dismissal: DispatchWorkItem?
@@ -227,8 +234,8 @@ struct PresentSetup: View {
                     ForEach(NSScreen.screens.map(\.localizedName), id: \.self) { Text($0).tag($0) }
                 }
             }
-            Text("Saved as your starting settings. Click while presenting to change them for "
-                 + "that session only. Press Esc to finish.")
+            Text("Saved as your starting settings. Click while presenting to change them; only the "
+                 + "orientation is remembered afterward. Press Esc to finish.")
                 .font(.caption).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             HStack {

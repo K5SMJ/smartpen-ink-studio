@@ -89,7 +89,8 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
   they step frames instead.
 - **Play Full Screen** replays the page from the start on the presentation screen, with the
   presentation's layout, turn and background, at the playback speed. Space pauses, Esc finishes.
-  Click for **Layout**, **Orientation** and **Background**, for that playback only. ↓ goes back to
+  Click for **Layout**, **Orientation** and **Background**; only the orientation is remembered
+  afterward. ↓ goes back to
   the start and twice quickly to the previous page; ↑ goes to the end and twice to the next page.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). The page and zoom bar stays at
   the bottom when the playback bar above it is hidden; **Play**'s shortcut needs the playback bar.
@@ -137,7 +138,9 @@ the screen at its true proportions with no visible border.
 
 **Orientation** says how you are holding the notebook. Each picture is a page with a line on its
 binding side: left or right (portrait), top or bottom (landscape). It affects only the presentation.
-Until you choose one, every page is shown upright, as in the main window.
+Until you choose one, every page is shown upright, as in the main window. Your choice is
+remembered for later presentations and full-screen playback, in every notebook, and applies to
+whichever page you turn to.
 
 - **Single page**, once you have chosen, assumes the notebook is folded back, with the binding
   staying on that side. When you turn the leaf and write on the back, the view turns half a circle so
@@ -146,7 +149,7 @@ Until you choose one, every page is shown upright, as in the main window.
   is where a right-hand (odd) page has it.
 
 - Writing appears as you draw, and the view follows the pen to another page.
-- Click to change the settings for this session only (pen color, shape and thickness apply to new
+- Click to change the settings for this session (only the orientation is remembered; pen color, shape and thickness apply to new
   strokes), **Clear Display** (nothing is deleted), turn pages or **Exit Presentation**. ← and →
   turn pages; Esc exits.
 - If the pen disconnects, the app reconnects automatically. Writing the pen stored meanwhile is

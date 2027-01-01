@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- The orientation chosen while presenting or playing full screen is remembered, and still turns
+  back pages upright.
+
 ## 1.0.0
 
 - An **Ink | Text** switch in the toolbar; the right-hand panel shows the controls for that mode.
