@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Play Full Screen** replays a page's writing filling the screen, laid out like a presentation.
 - Notebooks can be renamed: double-click the name.
 - Paper sizes are listed by their dimensions.
 - Removed the toolbar's Files button; backups are in the File menu.

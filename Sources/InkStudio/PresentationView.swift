@@ -305,6 +305,8 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
     private static var current: PresentationWindow?
     private var model: HandwritingModel?
     private let session = PresentSession()
+    /// Set when the window is replaying rather than presenting.
+    private var clock: ReplayClock?
     private var awake: NSObjectProtocol?
 
     /// The remembered screen, or else an external display when there is one.
@@ -314,22 +316,45 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
     }
 
     static func show(pen: DiagnosticModel) {
+        open(model: pen.handwriting, title: "Presentation") { window in
+            AnyView(PresentationView(pen: pen, model: pen.handwriting, session: window.session,
+                                     exit: { [weak window] in window?.leave() }))
+        }
+    }
+
+    /// Plays a page's writing full screen, laid out as a presentation would show it.
+    static func replay(model: HandwritingModel, page: PageIdentity, timeline: InkPlaybackTimeline, speed: Double) {
+        open(model: model, title: "Playback") { window in
+            let options = window.session.options
+            var timeline = timeline
+            // As when presenting, the envelope icon's taps are not writing.
+            if options.shortcut != .off {
+                let written = EnvelopeTap.removing(from: InkPage(identity: page, strokes: timeline.strokes.map(\.stroke)))
+                let kept = Set(written.strokes.map(\.contentKey))
+                timeline = timeline.keeping { kept.contains($0.contentKey) }
+            }
+            let clock = ReplayClock(duration: timeline.durationSeconds, speed: speed)
+            window.clock = clock
+            return AnyView(ReplayView(model: model, clock: clock, page: page, timeline: timeline, options: options,
+                                      exit: { [weak window] in window?.leave() }))
+        }
+    }
+
+    private static func open(model: HandwritingModel, title: String, content: (PresentationWindow) -> AnyView) {
         if let current { current.makeKeyAndOrderFront(nil); return }
         guard let screen = screen(named: UserDefaults.standard.string(forKey: screenKey) ?? "") else { return }
         let window = PresentationWindow(
             contentRect: screen.visibleFrame, styleMask: [.titled, .closable, .resizable, .fullSizeContentView],
             backing: .buffered, defer: false)
-        window.title = "Presentation"
-        window.model = pen.handwriting
+        window.title = title
+        window.model = model
         window.isReleasedWhenClosed = false
         window.delegate = window
         window.titleVisibility = .hidden
         window.titlebarAppearsTransparent = true
         window.backgroundColor = .white
         window.collectionBehavior = [.fullScreenPrimary]
-        window.contentView = NSHostingView(rootView: PresentationView(
-            pen: pen, model: pen.handwriting, session: window.session, exit: { [weak window] in window?.leave() })
-            .preferredColorScheme(.dark))
+        window.contentView = NSHostingView(rootView: content(window).preferredColorScheme(.dark))
         window.setFrame(screen.visibleFrame, display: false)
         window.awake = ProcessInfo.processInfo.beginActivity(
             options: [.userInitiated, .idleDisplaySleepDisabled], reason: "Presenting handwriting")
@@ -345,6 +370,10 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
     override func cancelOperation(_ sender: Any?) { leave() }
 
     override func keyDown(with event: NSEvent) {
+        if let clock, event.keyCode != 53 {
+            if event.keyCode == 49 { clock.toggle() } else { super.keyDown(with: event) }
+            return
+        }
         switch event.keyCode {
         case 53: leave()
         case 123: model?.turnPage(-1, spread: session.options.layout == .spread)
@@ -523,6 +552,73 @@ struct PresentationView: View {
     }
 }
 
+// MARK: - Full-screen playback
+
+/// The time reached in a full-screen replay; the window's keys and the view share it.
+final class ReplayClock: ObservableObject {
+    @Published private(set) var elapsed = 0.0
+    private(set) var playing = true
+    private let duration: Double
+    private let speed: Double
+
+    init(duration: Double, speed: Double) {
+        self.duration = duration
+        self.speed = speed
+    }
+
+    /// Pauses or resumes; a finished replay starts again.
+    func toggle() {
+        if elapsed >= duration { (elapsed, playing) = (0, true) } else { playing.toggle() }
+    }
+
+    func tick() {
+        guard playing, elapsed < duration else { return }
+        elapsed = min(duration, elapsed + speed / 30)
+    }
+}
+
+private struct ReplayView: View {
+    let model: HandwritingModel
+    @ObservedObject var clock: ReplayClock
+    let page: PageIdentity
+    let timeline: InkPlaybackTimeline
+    let options: PresentOptions
+    let exit: () -> Void
+    @AppStorage("neoLegacyPaperBackgroundOpacity") private var opacity = 1.0
+    @State private var showHint = true
+    private let timer = Timer.publish(every: 1 / 30, on: .main, in: .common).autoconnect()
+
+    var body: some View {
+        PresentationCanvas(model: model, options: options, finished: [], hidden: [], opacity: opacity,
+                           replay: (page, timeline, clock.elapsed))
+            .ignoresSafeArea()
+            .overlay(hint, alignment: .bottom)
+            .contentShape(Rectangle())
+            .onTapGesture { clock.toggle() }
+            .contextMenu {
+                Button("Play or Pause") { clock.toggle() }
+                Button("Exit Playback", action: exit)
+            }
+            .onReceive(timer) { _ in clock.tick() }
+            .onAppear {
+                NSCursor.setHiddenUntilMouseMoves(true)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { showHint = false }
+            }
+    }
+
+    @ViewBuilder
+    private var hint: some View {
+        if showHint {
+            Text("Space to pause · Esc to finish")
+                .font(.callout).foregroundColor(.white)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(Capsule().fill(Color.black.opacity(0.7)))
+                .padding(12)
+                .allowsHitTesting(false)
+        }
+    }
+}
+
 /// The page or spread being presented, turned to match how the notebook is held.
 struct PresentationCanvas: View {
     @ObservedObject var model: HandwritingModel
@@ -531,10 +627,14 @@ struct PresentationCanvas: View {
     /// Strokes cleared from the display.
     let hidden: Set<String>
     let opacity: Double
+    /// A page being replayed, with the time reached.
+    var replay: (page: PageIdentity, timeline: InkPlaybackTimeline, elapsed: Double)?
+
+    private var focus: PageIdentity? { replay?.page ?? model.selectedPage }
 
     /// The pages on screen, left to right; nil holds the empty side of a spread.
     var sheets: [PageIdentity?] {
-        guard let selected = model.selectedPage else { return [] }
+        guard let selected = focus else { return [] }
         guard options.layout == .spread else { return [selected] }
         let numbers = Array(model.definitions(in: selected.notebook).keys)
         guard let spread = BookPageLayout(catalogPages: numbers).spread(containing: selected.page) else {
@@ -550,7 +650,7 @@ struct PresentationCanvas: View {
             ZStack {
                 // Same white as the paper, so the page has no visible edge.
                 Color.white
-                if let selected = model.selectedPage {
+                if let selected = focus {
                     book(model.definition(for: selected).geometry, degrees: degrees(for: selected), in: proxy.size)
                 } else {
                     Text("Start writing in your notebook").font(.title).foregroundColor(.gray)
@@ -591,12 +691,19 @@ struct PresentationCanvas: View {
             if let background = model.background(for: identity, as: options.background) {
                 Image(nsImage: background).resizable().opacity(opacity)
             }
-            WrittenInk(page: written(identity), styles: model.inkStyles[identity] ?? PageInkStyle(),
-                       thickness: model.notebookThickness[identity.notebook] ?? 2.2,
-                       lineStyle: model.notebookLineStyles[identity.notebook] ?? .round,
-                       geometry: geometry, zoom: scale)
-                .equatable()
-            DrawingInk(live: model.live, model: model, identity: identity, geometry: geometry, zoom: scale)
+            if let replay, replay.page == identity {
+                InkPreview(page: written(identity), timeline: replay.timeline, elapsed: replay.elapsed,
+                           thickness: model.notebookThickness[identity.notebook] ?? 2.2,
+                           lineStyle: model.notebookLineStyles[identity.notebook] ?? .round,
+                           geometry: geometry, zoom: scale, overrides: model.inkStyles[identity] ?? PageInkStyle())
+            } else {
+                WrittenInk(page: written(identity), styles: model.inkStyles[identity] ?? PageInkStyle(),
+                           thickness: model.notebookThickness[identity.notebook] ?? 2.2,
+                           lineStyle: model.notebookLineStyles[identity.notebook] ?? .round,
+                           geometry: geometry, zoom: scale)
+                    .equatable()
+                DrawingInk(live: model.live, model: model, identity: identity, geometry: geometry, zoom: scale)
+            }
         }
         .frame(width: geometry.widthPoints * scale, height: geometry.heightPoints * scale)
         .clipped()

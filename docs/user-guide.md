@@ -85,6 +85,9 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - **Single page** or **Two-page spread**, **Show pages below**.
 - **Ink**: shape, thickness and color for the book, a page or selected strokes (see below).
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
+- **Play Full Screen** replays the page from the start on the presentation screen, with the
+  presentation's layout, turn and background, at the playback speed. Space or a click pauses,
+  Esc finishes.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). The page and zoom bar stays at
   the bottom when the playback bar above it is hidden; **Play**'s shortcut needs the playback bar.
 - **Zoom** the page with the mouse wheel or a trackpad pinch; the spot under the pointer stays put.

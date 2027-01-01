@@ -276,6 +276,12 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
         playing.toggle()
     }
 
+    private func playFullScreen() {
+        guard let identity = model.selectedPage, let liveTimeline else { return }
+        playing = false
+        PresentationWindow.replay(model: model, page: identity, timeline: liveTimeline, speed: speed)
+    }
+
     private func move(to seconds: Double) {
         playing = false
         parked = nil
@@ -649,6 +655,9 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 .disabled(page == nil || duration == 0).frame(minWidth: 56)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Play or pause the writing (⌘↩)")
+            Button("Play Full Screen") { playFullScreen() }
+                .disabled(page == nil || duration == 0)
+                .help("Replay this page from the start, filling the screen (Space pauses, Esc finishes)")
             Slider(value: playheadBinding, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
             Text("\(playhead, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
         }
