@@ -323,7 +323,7 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
     }
 
     /// Plays a page's writing full screen, laid out as a presentation would show it.
-    static func replay(model: HandwritingModel, page: PageIdentity, timeline: InkPlaybackTimeline, speed: Double) {
+    static func replay(model: HandwritingModel, page: PageIdentity, timeline: InkPlaybackTimeline, speed: Binding<Double>) {
         open(model: model, title: "Playback") { window in
             let options = window.session.options
             var timeline = timeline
@@ -334,6 +334,7 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
                 timeline = timeline.keeping { kept.contains($0.contentKey) }
             }
             let clock = ReplayClock(duration: timeline.durationSeconds, speed: speed)
+
             window.clock = clock
             return AnyView(ReplayView(model: model, clock: clock, page: page, timeline: timeline, options: options,
                                       exit: { [weak window] in window?.leave() }))
@@ -371,7 +372,12 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
 
     override func keyDown(with event: NSEvent) {
         if let clock, event.keyCode != 53 {
-            if event.keyCode == 49 { clock.toggle() } else { super.keyDown(with: event) }
+            switch event.keyCode {
+            case 49: clock.toggle()
+            case 123: clock.changeSpeed(by: -1)
+            case 124: clock.changeSpeed(by: 1)
+            default: super.keyDown(with: event)
+            }
             return
         }
         switch event.keyCode {
@@ -554,16 +560,34 @@ struct PresentationView: View {
 
 // MARK: - Full-screen playback
 
+enum PlaybackSpeed {
+    static let choices = [0.5, 1, 2, 4, 10]
+
+    /// The neighboring choice, stopping at the slowest and fastest.
+    static func next(after speed: Double, by step: Int) -> Double {
+        let index = choices.firstIndex(of: speed) ?? 1
+        return choices[min(choices.count - 1, max(0, index + step))]
+    }
+}
+
 /// The time reached in a full-screen replay; the window's keys and the view share it.
 final class ReplayClock: ObservableObject {
     @Published private(set) var elapsed = 0.0
     private(set) var playing = true
     private let duration: Double
-    private let speed: Double
+    @Published private(set) var current: Double
+    /// The playback bar's speed, so a change here is kept there.
+    private let store: Binding<Double>
 
-    init(duration: Double, speed: Double) {
+    init(duration: Double, speed: Binding<Double>) {
         self.duration = duration
-        self.speed = speed
+        current = speed.wrappedValue
+        store = speed
+    }
+
+    func changeSpeed(by step: Int) {
+        current = PlaybackSpeed.next(after: current, by: step)
+        store.wrappedValue = current
     }
 
     /// Pauses or resumes; a finished replay starts again.
@@ -573,7 +597,7 @@ final class ReplayClock: ObservableObject {
 
     func tick() {
         guard playing, elapsed < duration else { return }
-        elapsed = min(duration, elapsed + speed / 30)
+        elapsed = min(duration, elapsed + current / 30)
     }
 }
 
@@ -586,6 +610,9 @@ private struct ReplayView: View {
     let exit: () -> Void
     @AppStorage("neoLegacyPaperBackgroundOpacity") private var opacity = 1.0
     @State private var showHint = true
+    /// The new speed, shown briefly after a change.
+    @State private var speedNotice: String?
+    @State private var speedChanges = 0
     private let timer = Timer.publish(every: 1 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
@@ -600,6 +627,14 @@ private struct ReplayView: View {
                 Button("Exit Playback", action: exit)
             }
             .onReceive(timer) { _ in clock.tick() }
+            .onChange(of: clock.current) { speed in
+                speedNotice = String(format: "Speed %g×", speed)
+                speedChanges += 1
+                let change = speedChanges
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    if change == speedChanges { speedNotice = nil }
+                }
+            }
             .onAppear {
                 NSCursor.setHiddenUntilMouseMoves(true)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { showHint = false }
@@ -608,8 +643,8 @@ private struct ReplayView: View {
 
     @ViewBuilder
     private var hint: some View {
-        if showHint {
-            Text("Space to pause · Esc to finish")
+        if let message = speedNotice ?? (showHint ? "Space to pause · ← → speed · Esc to finish" : nil) {
+            Text(message)
                 .font(.callout).foregroundColor(.white)
                 .padding(.horizontal, 12).padding(.vertical, 6)
                 .background(Capsule().fill(Color.black.opacity(0.7)))

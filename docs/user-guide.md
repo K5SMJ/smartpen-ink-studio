@@ -84,7 +84,9 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 
 - **Single page** or **Two-page spread**, **Show pages below**.
 - **Ink**: shape, thickness and color for the book, a page or selected strokes (see below).
-- **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
+- **Play** (⌘↩ or Space) replays in the original timing. **Shorten long pauses** caps pen-up gaps
+  only. ← and → slow down or speed up playback, also in full screen. While the Sequencer is paused
+  they step frames instead.
 - **Play Full Screen** replays the page from the start on the presentation screen, with the
   presentation's layout, turn and background, at the playback speed. Space or a click pauses,
   Esc finishes.
@@ -225,7 +227,8 @@ ink's color.
 | Action | Keys |
 | --- | --- |
 | Play / pause | K, or Space (over a zoomed page, Space pans) |
-| Step one frame / five | ← → / Shift-← → |
+| Step one frame / five, while paused | ← → / Shift-← → |
+| Slower / faster, while playing | ← → |
 | Previous / next sequence | ↑ ↓ |
 | Start / end | Home / End |
 | New sequence from selection | ⌘B |

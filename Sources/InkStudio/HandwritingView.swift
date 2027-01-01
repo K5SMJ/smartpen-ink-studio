@@ -279,7 +279,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
     private func playFullScreen() {
         guard let identity = model.selectedPage, let liveTimeline else { return }
         playing = false
-        PresentationWindow.replay(model: model, page: identity, timeline: liveTimeline, speed: speed)
+        PresentationWindow.replay(model: model, page: identity, timeline: liveTimeline, speed: $speed)
     }
 
     private func move(to seconds: Double) {
@@ -297,6 +297,23 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
 
     private func zoomTimeline(_ factor: Double) {
         timelineZoom = min(40, max(1, timelineZoom * factor))
+    }
+
+    /// ← and → set the speed, except where a paused Sequencer steps frames with them.
+    /// Space also plays and pauses with the Sequencer closed.
+    private func playbackKey(_ event: NSEvent) -> Bool {
+        guard page != nil, !textMode,
+              event.modifierFlags.isDisjoint(with: [.command, .shift, .option, .control]) else { return false }
+        switch event.keyCode {
+        case 123, 124:
+            guard !isSequencing || playing else { return false }
+            speed = PlaybackSpeed.next(after: speed, by: event.keyCode == 123 ? -1 : 1)
+        case 49:
+            guard !isSequencing, duration > 0 else { return false }
+            if !event.isARepeat { togglePlay() }
+        default: return false
+        }
+        return true
     }
 
     /// Timeline shortcuts, borrowed from video editors.
@@ -397,7 +414,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
         panels
             .toolbar { windowToolbar }
             .modifier(SelectionKeys(selectAll: selectAll, deselect: deselect, delete: { deleteSelected() },
-                                    other: sequencingKey))
+                                    other: { playbackKey($0) || sequencingKey($0) }))
             .sheet(item: $export) { ExportSheet(model: model, request: $0) }
             .onChange(of: model.exportRequested) { requested in
                 guard requested else { return }
@@ -765,9 +782,11 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
         HStack {
             Text("Speed (×)")
             Picker("Playback speed", selection: $speed) {
-                ForEach([0.5, 1, 2, 4, 10], id: \.self) { Text("\($0, specifier: "%g")").tag($0) }
+                ForEach(PlaybackSpeed.choices, id: \.self) { Text("\($0, specifier: "%g")").tag($0) }
             }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
-        }.fixedSize()
+        }
+        .fixedSize()
+        .help("Playback speed (← slower, → faster)")
     }
 
     private var pauseControl: some View {
