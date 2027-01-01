@@ -6,8 +6,9 @@ An open-source, local-first macOS application for capturing, organizing, replayi
 
 ## Status
 
-Developer preview, version 0.1.0, for macOS 13+ and the Neo N2 (NWP-F110) over Bluetooth Classic.
-There is no downloadable release yet. See [status and release blockers](docs/status.md).
+Developer preview, version 0.1.0, for macOS 13+ on Intel and Apple Silicon, with the Neo N2
+(NWP-F110) over Bluetooth Classic. There is no public download yet. See
+[status and release blockers](docs/status.md).
 
 ## Features
 
@@ -22,10 +23,14 @@ USB import is optional. Other pen models, Windows and browser viewing are future
 
 ## Getting started
 
+To install the packaged app, see [Install](docs/user-guide.md#install). To build from source:
+
 ```sh
 scripts/build-app.sh
 open ".build/SmartPen Ink Studio.app"
 ```
+
+`scripts/package.sh` builds the universal disk image in `dist/`.
 
 Read the [user guide](docs/user-guide.md). Developers: [architecture](docs/architecture/README.md),
 [archive format](docs/archive-format.md), [building and releasing](docs/release.md),

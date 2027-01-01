@@ -1,9 +1,12 @@
 # Status
 
-Version 0.1.0 (build 35), developer preview.
+Version 0.1.0 (build 36), developer preview.
 
 ## Verified
 
+- Universal disk image: arm64 and x86_64, minimum macOS 13, strict signature check. Installed from
+  the image, both architectures launch (x86_64 under Rosetta) with an empty home folder and load
+  nothing from the development folders. Regression checks pass as both architectures.
 - Regression checks and a fresh-clone build.
 - Migration from the research app on the author's Mac: pages identical, backups copied, PIN moved
   to the Keychain (since replaced by a private file).
@@ -12,6 +15,9 @@ Version 0.1.0 (build 35), developer preview.
   import, automatic power-on.
 
 ## Not yet verified
+
+A second Mac, real Intel hardware, macOS 13 itself, the Gatekeeper approval steps, and the icon in
+the Dock and About window.
 
 Phase 05 (deletion, sequencing, export) is covered by regression checks, including reading back
 exported video, and by scripted in-app tests. The timeline has been used by hand and reported faults
@@ -34,8 +40,7 @@ The hardware checklist below, with this renamed build:
 - Hardware checklist.
 - Rights review of the cover art: original drawings that imitate NeoLAB's cover patterns.
 - Rights review of the product names and measured paper sizes used for the two notebooks.
-- Developer ID signing and notarization.
-- No app icon.
+- Developer ID signing and notarization for a public download without warnings (optional).
 
 ## Known limitations
 

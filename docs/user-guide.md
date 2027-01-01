@@ -2,6 +2,20 @@
 
 SmartPen Ink Studio runs on macOS 13 or later and currently supports the Neo N2 (NWP-F110).
 
+## Install
+
+1. Open `SmartPen-Ink-Studio-0.1.0-universal.dmg` and drag the app onto **Applications**. It runs on
+   Intel and Apple Silicon Macs with macOS 13 or later; no developer tools are needed.
+2. Open the app. It is not notarized by Apple, so macOS blocks the first launch. Only continue if you
+   got the file from a source you trust.
+   - macOS 15 or later: click **Done**, open **System Settings → Privacy & Security**, and click
+     **Open Anyway** near the bottom.
+   - macOS 13 or 14: Control-click the app in Applications, choose **Open**, then **Open** again.
+3. Allow Bluetooth access when asked.
+
+To update, quit the app and replace it in Applications; notebooks and settings are kept. The approval
+may be asked for again.
+
 ## Connect
 
 1. Turn the pen on. The first time, pair **NWP-F110** in macOS Bluetooth settings.

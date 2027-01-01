@@ -3,29 +3,50 @@
 ## Build from a fresh clone
 
 Requires macOS 13+ and Swift 5.9+ (Xcode or Command Line Tools). There are no external packages and
-no proprietary files.
+no proprietary files. Users of the packaged app need none of these.
 
 ```sh
 scripts/check.sh      # regression checks (also: swift test, with full Xcode)
-scripts/build-app.sh  # .build/SmartPen Ink Studio.app, signed ad hoc
+scripts/build-app.sh  # .build/SmartPen Ink Studio.app for this Mac, debug, signed ad hoc
 open ".build/SmartPen Ink Studio.app"
 ```
 
 ## Package
 
 ```sh
-scripts/package.sh    # release zip for this Mac's architecture; not notarized
+scripts/check.sh && ARCH=x86_64 scripts/check.sh   # the second needs Rosetta on Apple Silicon
+scripts/package.sh
 ```
 
-For distribution you need an Apple Developer Program membership, a **Developer ID Application**
-certificate and a stored notary profile (`xcrun notarytool store-credentials`, part of Xcode):
+This writes `dist/SmartPen-Ink-Studio-<version>-universal.dmg` with the app and an Applications
+shortcut: a release build for arm64 and x86_64, minimum macOS 13, signed ad hoc. The same sources and
+toolchain give the same contents, though not a byte-identical image. To inspect the result:
+
+```sh
+app=".build/SmartPen Ink Studio.app"
+lipo -info "$app/Contents/MacOS/smartpen-ink-studio"
+codesign --verify --deep --strict "$app"
+```
+
+Installation and the Gatekeeper approval are described in the [user guide](user-guide.md#install).
+
+The icon is `Resources/AppIcon.icns` (master: `Resources/AppIcon-1024.png`). It is drawn on a rounded
+tile because recent macOS versions put free-form icons on a tile of their own.
+
+The app is GPL-3.0: whoever receives the image must also be offered the matching source. While this
+repository is private, send the source with it or grant access.
+
+## Developer ID and notarization (optional)
+
+Not required. It removes the first-launch approval and needs an Apple Developer Program membership, a
+**Developer ID Application** certificate, Xcode and a stored notary profile
+(`xcrun notarytool store-credentials`):
 
 ```sh
 SIGN_IDENTITY="Developer ID Application: NAME (TEAMID)" NOTARY_PROFILE=ink-studio scripts/package.sh
 ```
 
-The signed path has not been run: this project has no signing identity yet. A universal
-(arm64 + x86_64) build is not set up.
+This path has not been run: the project has no signing identity.
 
 ## Before a release
 

@@ -12,8 +12,11 @@ Done: deletion and restore, shared page and timeline selection, segments and tri
 ## Phase 06 — Live presentation and paper library (development complete)
 Done: presentation mode, binding-aware orientation, per-notebook paper, PIN storage without Keychain prompts. Remaining: pen and paper verification. See [report](docs/research/PHASE-06-REPORT.md).
 
-## Phase 07 — Universal build and device compatibility
-Ship one app for Intel and Apple Silicon. Evaluate additional smartpen protocols with hardware validation and clear compatibility labels.
+## Phase 07 — Icon, universal build and distribution (development complete)
+Done: app icon, universal disk image, installation notes. Remaining: a second Mac and real Intel hardware.
 
-## Phase 08 — Platform evaluation
+## Phase 08 — Device compatibility
+Evaluate additional smartpen protocols with hardware validation and clear compatibility labels.
+
+## Phase 09 — Platform evaluation
 Evaluate a native Windows port and browser-based notebook viewer. Browser-only live F110 connectivity is not assumed. No parallel UI rewrite is planned now.

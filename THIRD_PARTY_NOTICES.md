@@ -17,6 +17,7 @@ No third-party packages or binaries are included.
   (Apache-2.0): the starting point of this project's research; studied only, no code is included.
 - Cover thumbnails and book framing are drawn by this project. The cover patterns imitate NeoLAB's
   designs and need a rights review before public release.
+- The app icon in `Resources/` was supplied by the author.
 - Notebook names and page dimensions for two NeoLAB products are factual references. NeoLAB page
   backgrounds, definition files, apps and firmware are not included and must not be added.
 

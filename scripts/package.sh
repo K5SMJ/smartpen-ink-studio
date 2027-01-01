@@ -1,23 +1,28 @@
 #!/bin/bash
-# Builds a release zip. With SIGN_IDENTITY and NOTARY_PROFILE (see docs/release.md)
-# the app is also notarized and stapled.
+# Builds the universal release disk image in dist/. With SIGN_IDENTITY and NOTARY_PROFILE
+# (see docs/release.md) the image is also signed, notarized and stapled.
 set -euo pipefail
 cd "$(dirname "$0")/.."
+[[ -z "${NOTARY_PROFILE:-}" || -n "${SIGN_IDENTITY:-}" ]] || { echo "Notarization needs SIGN_IDENTITY" >&2; exit 1; }
 
-CONFIGURATION=release scripts/build-app.sh
+CONFIGURATION=release ARCHS="arm64 x86_64" scripts/build-app.sh
 app=".build/SmartPen Ink Studio.app"
+lipo "$app/Contents/MacOS/smartpen-ink-studio" -verify_arch arm64 x86_64
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' AppInfo.plist)"
-zip=".build/SmartPen-Ink-Studio-$version-$(uname -m).zip"
-rm -f "$zip"
-ditto -c -k --keepParent "$app" "$zip"
+dmg="dist/SmartPen-Ink-Studio-$version-universal.dmg"
+stage="$(mktemp -d)"
+trap 'rm -rf "$stage"' EXIT
+ditto --noextattr "$app" "$stage/SmartPen Ink Studio.app"
+ln -s /Applications "$stage/Applications"
+mkdir -p dist
+hdiutil create -quiet -ov -volname "SmartPen Ink Studio" -srcfolder "$stage" -fs HFS+ -format UDZO "$dmg"
 
 if [[ -n "${NOTARY_PROFILE:-}" ]]; then
-  [[ -n "${SIGN_IDENTITY:-}" ]] || { echo "Notarization needs SIGN_IDENTITY" >&2; exit 1; }
-  xcrun notarytool submit "$zip" --keychain-profile "$NOTARY_PROFILE" --wait
-  xcrun stapler staple "$app"
-  rm "$zip"
-  ditto -c -k --keepParent "$app" "$zip"
+  codesign --force --timestamp --sign "$SIGN_IDENTITY" "$dmg"
+  xcrun notarytool submit "$dmg" --keychain-profile "$NOTARY_PROFILE" --wait
+  xcrun stapler staple "$dmg"
 else
-  echo "Not notarized: for local testing only."
+  echo "Not notarized: macOS asks the user to approve the first launch."
 fi
-shasum -a 256 "$zip"
+hdiutil verify -quiet "$dmg"
+shasum -a 256 "$dmg"
