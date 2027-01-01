@@ -4,8 +4,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# Release zips never carry a local development certificate.
-CONFIGURATION=release SIGN_IDENTITY="${SIGN_IDENTITY:--}" scripts/build-app.sh
+CONFIGURATION=release scripts/build-app.sh
 app=".build/SmartPen Ink Studio.app"
 version="$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' AppInfo.plist)"
 zip=".build/SmartPen-Ink-Studio-$version-$(uname -m).zip"
