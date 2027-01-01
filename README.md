@@ -14,7 +14,7 @@ There is no downloadable release yet. See [status and release blockers](docs/sta
 - Live handwriting capture and stored handwriting import.
 - Notebook and page identification, paper-aware rendering and per-notebook ink appearance.
 - Chronological stroke playback and on-device text recognition.
-- Non-destructive ink deletion, a sequencing timeline, and SVG, PNG, PDF, MP4 and ProRes 4444 export.
+- Non-destructive ink deletion, a sequencing timeline, and SVG, PNG, PDF, TXT and MP4 export.
 - Local archive, backups and duplicate detection.
 - Accessible device settings and diagnostic logs.
 
