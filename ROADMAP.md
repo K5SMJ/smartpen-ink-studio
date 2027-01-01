@@ -6,8 +6,8 @@ Remaining: see the release blockers in [docs/status.md](docs/status.md).
 
 Target: v0.1.0 developer preview, macOS first.
 
-## Phase 05 — Ink editing, sequencing and export (in progress)
-Implemented: deletion and restore, shared page and timeline selection, segments and trimming, SVG, PNG, PDF, MP4 and ProRes 4444 export. Remaining: hands-on and hardware verification. See [notes](docs/phase-05.md).
+## Phase 05 — Ink editing, sequencing and export (development complete)
+Done: deletion and restore, shared page and timeline selection, segments and trimming, linked color swatches, SVG, PNG, PDF, MP4 and ProRes 4444 export. Remaining: export and hardware verification. See [report](docs/research/PHASE-05-REPORT.md).
 
 ## Phase 06 — Device compatibility
 Evaluate additional smartpen protocols with hardware validation and clear compatibility labels.

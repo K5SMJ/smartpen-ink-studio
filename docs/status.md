@@ -1,6 +1,6 @@
 # Status
 
-Version 0.1.0 (build 34), developer preview.
+Version 0.1.0 (build 35), developer preview.
 
 ## Verified
 
@@ -14,8 +14,9 @@ Version 0.1.0 (build 34), developer preview.
 ## Not yet verified
 
 Phase 05 (deletion, sequencing, export) is covered by regression checks, including reading back
-exported video, and by scripted in-app tests. It has not been tried by hand: check real Shift/⌘
-clicks on the timeline, the save panels, and exported files in the applications you will use them in.
+exported video, and by scripted in-app tests. The timeline has been used by hand and reported faults
+fixed. Still check the save panels, swatch editing, and exported files in the applications you will
+use them in. See the [Phase 05 report](research/PHASE-05-REPORT.md).
 
 The hardware checklist below, with this renamed build:
 
