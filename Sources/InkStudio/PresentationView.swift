@@ -368,6 +368,21 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
         if styleMask.contains(.fullScreen) { toggleFullScreen(nil) } else { close() }
     }
 
+    /// While presenting, a plain click opens the same menu as a right-click.
+    override func sendEvent(_ event: NSEvent) {
+        // The title bar's own buttons lie outside the content and keep their clicks.
+        if clock == nil, event.type == .leftMouseDown, let content = contentView,
+           content.superview?.hitTest(event.locationInWindow)?.isDescendant(of: content) == true,
+           let click = NSEvent.mouseEvent(
+               with: .rightMouseDown, location: event.locationInWindow, modifierFlags: event.modifierFlags,
+               timestamp: event.timestamp, windowNumber: windowNumber, context: nil,
+               eventNumber: event.eventNumber, clickCount: 1, pressure: 1) {
+            super.sendEvent(click)
+        } else {
+            super.sendEvent(event)
+        }
+    }
+
     override func cancelOperation(_ sender: Any?) { leave() }
 
     override func keyDown(with event: NSEvent) {
@@ -506,7 +521,7 @@ struct PresentationView: View {
             if !pen.penReady, pen.neo.state != .ready {
                 return "Pen not connected. Turn it on; reconnecting automatically."
             }
-            return showHint ? "Right-click for options · Esc to finish" : nil
+            return showHint ? "Click for options · Esc to finish" : nil
         }()
         if let message {
             Text(message)

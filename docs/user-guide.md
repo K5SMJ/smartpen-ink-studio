@@ -144,7 +144,7 @@ the screen at its true proportions with no visible border.
   **Landscape — Open Flat**).
 
 - Writing appears as you draw, and the view follows the pen to another page.
-- Right-click to change the settings for this session only (pen color, shape and thickness apply to new
+- Click to change the settings for this session only (pen color, shape and thickness apply to new
   strokes), **Clear Display** (nothing is deleted), turn pages or **Exit Presentation**. ← and →
   turn pages; Esc exits.
 - If the pen disconnects, the app reconnects automatically. Writing the pen stored meanwhile is
@@ -154,7 +154,7 @@ the screen at its true proportions with no visible border.
 
 The envelope printed on a Pocket Note or College Note 1 page can be used as a hands-free control
 while presenting. Choose **Envelope Icon** in Presentation Settings before you start, or change it
-from the right-click menu while presenting (for that session only; the ticked colors and thicknesses
+from the menu while presenting (for that session only; the ticked colors and thicknesses
 are chosen in Presentation Settings):
 
 - **Off** (default): the envelope is ordinary paper.

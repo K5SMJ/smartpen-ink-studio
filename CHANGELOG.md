@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- In Present mode, a plain click opens the options menu.
+
 ## 0.1.1
 
 - **Play Full Screen** replays a page's writing filling the screen, laid out like a presentation.
