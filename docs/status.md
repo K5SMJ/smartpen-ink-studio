@@ -5,8 +5,8 @@ Version 0.1.0 (build 45), developer preview.
 ## Toolbar (build 45)
 
 The tabs are gone, the toolbar is the window toolbar and **Pen Settings** is a sheet. The checks pass
-and the top bar was confirmed on screen with the pen disconnected. **Still to check**: the status with
-a pen connected, and resizing and closing the Pen Settings sheet.
+and the top bar was confirmed on screen, disconnected and with the F110 connected (**Neo N2 · 80%**).
+**Still to check**: resizing and closing the Pen Settings sheet.
 
 ## Pen selection (build 44)
 
