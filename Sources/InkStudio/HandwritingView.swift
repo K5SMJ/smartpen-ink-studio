@@ -501,6 +501,17 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 .disabled(!hasContent)
         }
         separator
+        ToolbarItemGroup(placement: .navigation) {
+            Button { model.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+                .disabled(!model.history.canUndo)
+                .help("Undo (⌘Z)")
+                .accessibilityLabel("Undo")
+            Button { model.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+                .disabled(!model.history.canRedo)
+                .help("Redo (⇧⌘Z)")
+                .accessibilityLabel("Redo")
+        }
+        separator
         ToolbarItem(placement: .navigation) { connectionControls.padding(.horizontal, 6) }
         separator
         ToolbarItem(placement: .navigation) { present.padding(.horizontal, 6) }

@@ -259,7 +259,7 @@ pages and strokes as they are.
 - Black and red, set apart on the left, are fixed. The sixteen swatches to their right can be changed:
   double-click (or right-click) one to open the macOS color wheel. All ink in the notebook that has
   that swatch's color changes with it, as one undo step. Each notebook has its own swatches.
-- **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, deletion, sequence, swatch and text correction
+- **⌘Z** and **⇧⌘Z**, or the toolbar arrows, undo and redo the last 50 ink, deletion, sequence, swatch and text correction
   changes, until you quit.
 
 Recorded handwriting is never altered. Sections of the right-hand panel fold away by clicking their
