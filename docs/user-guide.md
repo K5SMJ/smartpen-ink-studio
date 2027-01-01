@@ -286,6 +286,7 @@ right-hand panel shows recognized words in place of **Ink** and **Sequences**. N
 you click **Read** (this page, a drawn area, chosen pages or the whole book). Select or copy text,
 double-click to correct a word, or hide a false detection. **Export Text…** saves it as RTF, TXT or a
 searchable PDF. Recognition runs on the Mac and makes mistakes. Switch to **Ink** to select ink.
+Switching to **Text** closes the Sequencer, and opening the Sequencer switches back to **Ink**.
 
 After you add writing to a page you have read, **Read new writing** reads only the lines that changed
 and leaves other text and corrections alone; adding to a line reads that whole line. **Reread whole

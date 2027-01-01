@@ -447,7 +447,11 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 if deletedCount == 0 { showDeleted = false }
                 if !showDeleted { inkSelection.subtract(deleted) }
             }
-            .onChange(of: isSequencing) { _ in playing = false; elapsed = duration; parked = nil }
+            // The Sequencer works on ink, so it and Text mode are never open together.
+            .onChange(of: isSequencing) { open in
+                playing = false; elapsed = duration; parked = nil
+                if open { textMode = false }
+            }
             .onChange(of: showDeleted) { revealed in
                 // Revealing or hiding changes the length of the timeline.
                 playing = false
@@ -475,7 +479,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 // Text takes over the clicks on the page from ink selection.
                 if enabled { inkSelection = []; inkAnchor = nil }
                 model.pageListFocused = false
-                if enabled { playing = false; elapsed = duration; showInspector = true }
+                if enabled { playing = false; elapsed = duration; showInspector = true; sequencing = false }
             }
             .task(id: textTaskKey) {
                 // Shows text saved earlier; nothing is read until asked.
@@ -485,7 +489,10 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
             .onChange(of: model.pages) { _ in if !playing { elapsed = duration } }
             .onChange(of: limitPauses) { _ in playing = false; elapsed = 0 }
             .onChange(of: maximumGap) { _ in if limitPauses { playing = false; elapsed = 0 } }
-            .onAppear { elapsed = duration }
+            .onAppear {
+                elapsed = duration
+                if isSequencing { textMode = false }
+            }
             .onReceive(timer) { _ in
                 guard playing else { return }
                 elapsed = min(duration, elapsed + speed / 30)
