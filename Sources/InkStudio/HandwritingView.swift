@@ -68,11 +68,13 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
     private var layout: BookPageLayout {
         BookPageLayout(catalogPages: model.selectedPage.map { Array(model.definitions(in: $0.notebook).keys) } ?? [])
     }
+    private var gapMilliseconds: UInt64? {
+        limitPauses ? UInt64(min(5, max(0, maximumGap)) * 1000) : nil
+    }
     /// Includes deleted strokes while they are shown or sequencing, so that their time keeps its place.
     private var timeline: InkPlaybackTimeline? {
         guard let page = isSequencing ? recorded : shown else { return nil }
-        return InkPlaybackTimeline(page: model.colored(page), maximumGapMilliseconds: limitPauses
-                                   ? UInt64(min(5, max(0, maximumGap)) * 1000) : nil)
+        return InkPlaybackTimeline(page: model.colored(page), maximumGapMilliseconds: gapMilliseconds)
     }
     /// The same timing without deleted ink: what is drawn, played and cut.
     private var liveTimeline: InkPlaybackTimeline? {
@@ -279,7 +281,13 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
     private func playFullScreen() {
         guard let identity = model.selectedPage, let liveTimeline else { return }
         playing = false
-        PresentationWindow.replay(model: model, page: identity, timeline: liveTimeline, speed: $speed)
+        let gap = gapMilliseconds
+        PresentationWindow.replay(model: model, page: identity, speed: $speed) { [model] page in
+            // The page on screen keeps the timing shown here; others are read as they are turned to.
+            if page == identity { return liveTimeline }
+            let recorded = model.pages.first { $0.identity == page } ?? InkPage(identity: page, strokes: [])
+            return InkPlaybackTimeline(page: model.colored(model.visible(recorded)), maximumGapMilliseconds: gap)
+        }
     }
 
     private func move(to seconds: Double) {
@@ -674,7 +682,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 .help("Play or pause the writing (⌘↩)")
             Button("Play Full Screen") { playFullScreen() }
                 .disabled(page == nil || duration == 0)
-                .help("Replay this page from the start, filling the screen (Space pauses, Esc finishes)")
+                .help("Replay this page from the start, filling the screen (Esc finishes)")
             Slider(value: playheadBinding, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
             Text("\(playhead, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
         }

@@ -120,13 +120,15 @@ struct PresentButton: View {
     }
 }
 
-/// The choices offered both before presenting and on right-click.
+/// The choices offered both before presenting and from the on-screen menu.
 private struct PresentPickers: View {
     @ObservedObject var model: HandwritingModel
     @Binding var options: PresentOptions
+    /// Only how the page is shown, without the pen's settings.
+    var viewOnly = false
 
     var body: some View {
-        Picker("Pages", selection: $options.layout) {
+        Picker("Layout", selection: $options.layout) {
             ForEach(BookDisplayStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
         // An option not yet chosen follows the notebook; its menu ticks what that currently gives.
@@ -143,6 +145,12 @@ private struct PresentPickers: View {
         Picker("Background", selection: shown(\.background, or: paper.background)) {
             ForEach(PaperBackground.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
         }
+        if !viewOnly { penPickers }
+    }
+
+    @ViewBuilder
+    private var penPickers: some View {
+        let notebook = model.selectedPage?.notebook
         let ownColor = Int(notebook.flatMap { model.notebookColors[$0] } ?? 0xFF00_0000)
         Picker("Pen Color", selection: Binding(
             get: { options.color == 0 ? ownColor : options.color }, set: { options.color = $0 })) {
@@ -224,7 +232,7 @@ struct PresentSetup: View {
                     ForEach(NSScreen.screens.map(\.localizedName), id: \.self) { Text($0).tag($0) }
                 }
             }
-            Text("Saved as your starting settings. Right-click while presenting to change them for "
+            Text("Saved as your starting settings. Click while presenting to change them for "
                  + "that session only. Press Esc to finish.")
                 .font(.caption).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -323,21 +331,20 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
     }
 
     /// Plays a page's writing full screen, laid out as a presentation would show it.
-    static func replay(model: HandwritingModel, page: PageIdentity, timeline: InkPlaybackTimeline, speed: Binding<Double>) {
+    static func replay(model: HandwritingModel, page: PageIdentity, speed: Binding<Double>,
+                       timeline: @escaping (PageIdentity) -> InkPlaybackTimeline) {
         open(model: model, title: "Playback") { window in
-            let options = window.session.options
-            var timeline = timeline
             // As when presenting, the envelope icon's taps are not writing.
-            if options.shortcut != .off {
-                let written = EnvelopeTap.removing(from: InkPage(identity: page, strokes: timeline.strokes.map(\.stroke)))
-                let kept = Set(written.strokes.map(\.contentKey))
-                timeline = timeline.keeping { kept.contains($0.contentKey) }
+            let hidesTaps = window.session.options.shortcut != .off
+            let clock = ReplayClock(model: model, page: page, speed: speed) { identity in
+                let recorded = timeline(identity)
+                guard hidesTaps else { return recorded }
+                let page = InkPage(identity: identity, strokes: recorded.strokes.map(\.stroke))
+                let kept = Set(EnvelopeTap.removing(from: page).strokes.map(\.contentKey))
+                return recorded.keeping { kept.contains($0.contentKey) }
             }
-            let clock = ReplayClock(duration: timeline.durationSeconds, speed: speed)
-
             window.clock = clock
-            return AnyView(ReplayView(model: model, clock: clock, page: page, timeline: timeline, options: options,
-                                      exit: { [weak window] in window?.leave() }))
+            return AnyView(ReplayView(model: model, clock: clock, session: window.session))
         }
     }
 
@@ -368,10 +375,10 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
         if styleMask.contains(.fullScreen) { toggleFullScreen(nil) } else { close() }
     }
 
-    /// While presenting, a plain click opens the same menu as a right-click.
+    /// A plain click opens the same menu as a right-click.
     override func sendEvent(_ event: NSEvent) {
         // The title bar's own buttons lie outside the content and keep their clicks.
-        if clock == nil, event.type == .leftMouseDown, let content = contentView,
+        if event.type == .leftMouseDown, let content = contentView,
            content.superview?.hitTest(event.locationInWindow)?.isDescendant(of: content) == true,
            let click = NSEvent.mouseEvent(
                with: .rightMouseDown, location: event.locationInWindow, modifierFlags: event.modifierFlags,
@@ -391,6 +398,7 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
             case 49: clock.toggle()
             case 123: clock.changeSpeed(by: -1)
             case 124: clock.changeSpeed(by: 1)
+            case 125, 126: if !event.isARepeat { clock.jump(forward: event.keyCode == 126, at: event.timestamp) }
             default: super.keyDown(with: event)
             }
             return
@@ -585,24 +593,49 @@ enum PlaybackSpeed {
     }
 }
 
-/// The time reached in a full-screen replay; the window's keys and the view share it.
+/// The page being replayed full screen and the time reached; the window's keys and the view share it.
 final class ReplayClock: ObservableObject {
     @Published private(set) var elapsed = 0.0
+    @Published private(set) var page: PageIdentity
+    private(set) var timeline: InkPlaybackTimeline
     private(set) var playing = true
-    private let duration: Double
+    private let model: HandwritingModel
+    private let load: (PageIdentity) -> InkPlaybackTimeline
+    private var lastJump: (forward: Bool, time: TimeInterval)?
     @Published private(set) var current: Double
     /// The playback bar's speed, so a change here is kept there.
     private let store: Binding<Double>
 
-    init(duration: Double, speed: Binding<Double>) {
-        self.duration = duration
+    init(model: HandwritingModel, page: PageIdentity, speed: Binding<Double>,
+         load: @escaping (PageIdentity) -> InkPlaybackTimeline) {
+        self.model = model
+        self.page = page
+        self.load = load
+        timeline = load(page)
         current = speed.wrappedValue
         store = speed
     }
 
+    private var duration: Double { timeline.durationSeconds }
+
     func changeSpeed(by step: Int) {
         current = PlaybackSpeed.next(after: current, by: step)
         store.wrappedValue = current
+    }
+
+    /// Goes to the start, or forward to the end; twice quickly goes to the previous or next page.
+    func jump(forward: Bool, at time: TimeInterval) {
+        if let lastJump, lastJump.forward == forward, time - lastJump.time <= NSEvent.doubleClickInterval {
+            self.lastJump = nil
+            model.selectedPage = page
+            model.turnPage(forward ? 1 : -1, spread: false)
+            guard let next = model.selectedPage, next != page else { return }
+            timeline = load(next)
+            (page, elapsed, playing) = (next, 0, true)
+        } else {
+            lastJump = (forward, time)
+            elapsed = forward ? duration : 0
+        }
     }
 
     /// Pauses or resumes; a finished replay starts again.
@@ -619,10 +652,7 @@ final class ReplayClock: ObservableObject {
 private struct ReplayView: View {
     let model: HandwritingModel
     @ObservedObject var clock: ReplayClock
-    let page: PageIdentity
-    let timeline: InkPlaybackTimeline
-    let options: PresentOptions
-    let exit: () -> Void
+    @ObservedObject var session: PresentSession
     @AppStorage("neoLegacyPaperBackgroundOpacity") private var opacity = 1.0
     @State private var showHint = true
     /// The new speed, shown briefly after a change.
@@ -631,16 +661,12 @@ private struct ReplayView: View {
     private let timer = Timer.publish(every: 1 / 30, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        PresentationCanvas(model: model, options: options, finished: [], hidden: [], opacity: opacity,
-                           replay: (page, timeline, clock.elapsed))
+        PresentationCanvas(model: model, options: session.options, finished: [], hidden: [], opacity: opacity,
+                           replay: (clock.page, clock.timeline, clock.elapsed))
             .ignoresSafeArea()
             .overlay(hint, alignment: .bottom)
             .contentShape(Rectangle())
-            .onTapGesture { clock.toggle() }
-            .contextMenu {
-                Button("Play or Pause") { clock.toggle() }
-                Button("Exit Playback", action: exit)
-            }
+            .contextMenu { PresentPickers(model: model, options: $session.options, viewOnly: true) }
             .onReceive(timer) { _ in clock.tick() }
             .onChange(of: clock.current) { speed in
                 speedNotice = String(format: "Speed %g×", speed)
@@ -652,13 +678,14 @@ private struct ReplayView: View {
             }
             .onAppear {
                 NSCursor.setHiddenUntilMouseMoves(true)
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { showHint = false }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 5) { showHint = false }
             }
     }
 
     @ViewBuilder
     private var hint: some View {
-        if let message = speedNotice ?? (showHint ? "Space to pause · ← → speed · Esc to finish" : nil) {
+        if let message = speedNotice
+            ?? (showHint ? "Space to pause · ← → speed · ↑ ↓ jump · Click for options · Esc to finish" : nil) {
             Text(message)
                 .font(.callout).foregroundColor(.white)
                 .padding(.horizontal, 12).padding(.vertical, 6)
