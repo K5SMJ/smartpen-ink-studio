@@ -14,7 +14,7 @@ colors/<section>-<owner>-<note>-<page>.json  stroke colors from earlier builds
 colors/palette-<section>-<owner>-<note>.json  a notebook's eight swatches
 styles/<section>-<owner>-<note>-<page>.json  page and stroke ink styles
 deleted/<section>-<owner>-<note>-<page>.json  strokes deleted from the notebook
-sequences/<section>-<owner>-<note>-<page>.json  segments, trim and export settings
+sequences/<section>-<owner>-<note>-<page>.json  segments and export settings
 ```
 
 A reader must refuse a `version` it does not know. Archives made before `format.json` existed are
@@ -81,9 +81,10 @@ were written by earlier builds and are read when no `styles/` file exists. All a
 `deleted/`: an array of `"start end pointCount firstX firstY"` stroke keys. Readers should hide these
 strokes; `pages/` still contains them.
 
-`sequences/`: `parts[]` (`start` ms, `name`, `included`; in time order, the first starting at 0, each
-lasting until the next; each may have `inPoint` and `outPoint`, the start times in ms of the first and
-last strokes it keeps) and `output` (export settings). It affects exports only.
+`sequences/`: `parts[]` (`start` ms, `name`, `included`, `assigned`; in time order, the first starting
+at 0, each lasting until the next; writing in a part with `assigned` false belongs to no segment) and
+`output` (export settings). It affects exports only. Earlier builds wrote `inPoint` and `outPoint`
+trim times instead of `assigned`; these are converted when read.
 
 Not in the archive: the book's shape, thickness and color, view preferences (macOS user defaults),
 and PINs (Keychain).

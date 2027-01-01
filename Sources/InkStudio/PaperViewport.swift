@@ -26,6 +26,8 @@ struct PaperViewport: View {
     let selectPage: (PageIdentity) -> Void
     let textLayer: TextLayer?
     let inkLayer: InkLayer?
+    /// Strokes of the selected page drawn complete whatever the playback position.
+    let whole: Set<String>
     @AppStorage(AppTheme.darknessKey) private var darkness = AppTheme.defaultDarkness
     /// The scale the pages were last drawn at; gestures stretch that drawing until they pause.
     @State private var drawnScale: Double?
@@ -85,7 +87,7 @@ struct PaperViewport: View {
                             thickness: thickness, lineStyle: lineStyle, styles: styles,
                             showBackground: showBackground && !cleanPage,
                             backgroundOpacity: backgroundOpacity, cleanPage: cleanPage,
-                            selectPage: selectPage, textLayer: textLayer, inkLayer: inkLayer)
+                            selectPage: selectPage, textLayer: textLayer, inkLayer: inkLayer, whole: whole)
                 } else {
                     Color.clear.frame(height: ((cleanPage ? frame(for: row).pageHeight : frame(for: row).height)
                         + BookRow.captionSpace) * scale)
@@ -135,6 +137,7 @@ private struct BookRow: View {
     let selectPage: (PageIdentity) -> Void
     let textLayer: TextLayer?
     let inkLayer: InkLayer?
+    let whole: Set<String>
 
     var body: some View {
         VStack(spacing: 6 * scale) {
@@ -217,7 +220,7 @@ private struct BookRow: View {
                     InkPreview(page: ink, timeline: pageTimeline,
                                elapsed: active ? elapsed : pageTimeline.durationSeconds,
                                thickness: thickness, lineStyle: lineStyle, geometry: geometry, zoom: scale,
-                               overrides: styles[identity] ?? PageInkStyle())
+                               overrides: styles[identity] ?? PageInkStyle(), whole: active ? whole : [])
                 }
             }
             .frame(width: geometry.widthPoints * scale, height: geometry.heightPoints * scale)

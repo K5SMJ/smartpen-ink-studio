@@ -133,10 +133,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         let chosen = placed.filter { $0.segment.strokes.contains { inkSelection.contains($0.contentKey) } }
         if !chosen.isEmpty { return chosen }
         guard playhead < duration else { return [] }
-        return segment(at: playhead, in: placed).map { [$0] } ?? []
-    }
-    private func segment(at seconds: Double, in placed: [PlacedSegment]) -> PlacedSegment? {
-        placed.last { $0.start <= seconds + 0.001 } ?? placed.first
+        return placed.last { $0.start <= playhead + 0.001 && playhead <= $0.end + 0.001 }.map { [$0] } ?? []
     }
     /// Where the marker is: parked at a new gap, or the playback position.
     private var playhead: Double { min(duration, parked ?? elapsed) }
@@ -175,19 +172,36 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         model.setSequence(page: identity, change)
     }
 
-    /// I and O: ends the segment under the playhead there, or with the playhead at the end, at the
-    /// selected ink.
+    /// Changes where segments begin and end; a selected segment stays selected as it grows or shrinks.
+    private func reshape(group: String? = nil, _ change: (inout InkSequence, InkPage) -> Void) {
+        guard let page else { return }
+        let inked = model.inked(page)
+        func keys(_ segment: InkSequence.Segment) -> Set<String> { Set(segment.strokes.map(\.contentKey)) }
+        let selected = sequence.segments(of: inked).filter {
+            !inkSelection.isEmpty && keys($0).isSubset(of: inkSelection)
+        }
+        let whole = selected.reduce(into: Set<String>()) { $0.formUnion(keys($1)) } == inkSelection
+        playing = false
+        model.setSequence(page: page.identity, group: group) { change(&$0, inked) }
+        guard whole, !selected.isEmpty else { return }
+        let numbers = Set(selected.map(\.number))
+        inkSelection = sequence.segments(of: inked).filter { numbers.contains($0.number) }
+            .reduce(into: Set<String>()) { $0.formUnion(keys($1)) }
+    }
+
+    /// I and O: moves a bracket to the playhead, or with the playhead at the end, to the selected ink.
+    /// Between segments, I takes the next one and O the one before.
     private func setEnd(inEnd: Bool) {
         // At the end of the timeline with nothing selected, the marker is on the last stroke.
         guard let timeline = liveTimeline,
-              let time = strokeStart(last: !inEnd) ?? timeline.strokes.last?.stroke.startMilliseconds,
-              let entry = timeline.strokes.first(where: { $0.stroke.startMilliseconds == time }),
-              let at = segment(at: playhead < duration ? playhead : entry.startSeconds, in: placedSegments)
+              let time = strokeStart(last: !inEnd) ?? timeline.strokes.last?.stroke.startMilliseconds
         else { return }
-        editSequence {
-            if inEnd { $0.trim(part: at.segment.part, inPoint: time) }
-            else { $0.trim(part: at.segment.part, outPoint: time) }
-        }
+        let segments = placedSegments.map(\.segment)
+        let target = inEnd
+            ? segments.first { ($0.strokes.last?.startMilliseconds ?? 0) >= time } ?? segments.last
+            : segments.last { $0.start <= time } ?? segments.first
+        guard let target else { return }
+        reshape { sequence, inked in sequence.move(target, inEnd: inEnd, to: time, of: inked) }
     }
 
     private var sequenceEditing: SequenceEditing {
@@ -210,19 +224,22 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             setIn: { setEnd(inEnd: true) },
             setOut: { setEnd(inEnd: false) },
             clearTrim: {
-                let parts = currentSegments.map(\.segment.part)
-                editSequence { sequence in
-                    for part in parts {
-                        sequence.trim(part: part, inPoint: nil)
-                        sequence.trim(part: part, outPoint: nil)
+                let numbers = currentSegments.map(\.segment.number)
+                reshape { sequence, inked in
+                    for number in numbers {
+                        let all = sequence.segments(of: inked)
+                        if all.indices.contains(number - 1) { sequence.extend(all[number - 1], of: inked) }
                     }
                 }
             },
+            canClear: { segment in page.map { sequence.canExtend(segment, of: model.inked($0)) } ?? false },
             trim: { segment, inEnd, seconds, group in
-                guard let identity = model.selectedPage, let timeline = liveTimeline else { return }
-                playing = false
-                model.setSequence(page: identity, group: group) {
-                    $0.trim(segment, on: timeline, inEnd: inEnd, near: seconds)
+                guard let timeline = liveTimeline else { return }
+                // Found again by number, as earlier moves of the same drag renumber the parts.
+                reshape(group: group) { sequence, inked in
+                    let all = sequence.segments(of: inked)
+                    guard all.indices.contains(segment.number - 1) else { return }
+                    sequence.trim(all[segment.number - 1], on: timeline, inEnd: inEnd, near: seconds, of: inked)
                 }
             })
     }
@@ -295,7 +312,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         return true
     }
 
-    /// Moves past deleted, excluded and trimmed writing while playing in the sequencing view.
+    /// Moves past deleted, excluded and unassigned writing while playing in the sequencing view.
     private func skipExcluded() {
         guard isSequencing, let timeline else { return }
         let sequence = sequence, deleted = deleted
@@ -537,7 +554,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                               cleanPage: cleanPage,
                               displayStyle: displayStyle, showFollowingPages: showFollowingPages,
                               fitPage: $fitPage, zoom: $zoom, fittedZoom: $fittedZoom,
-                              selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer)
+                              selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer,
+                              // Selected ink shows even when written after the paused playhead.
+                              whole: isSequencing && !playing ? inkSelection : [])
             } else {
                 Text("Paper geometry or line style unavailable for \(page.identity.key). See diagnostics; the ink archive is unchanged.")
                     .padding()
@@ -786,6 +805,7 @@ struct InkPreview: View {
     let zoom: Double
     /// Page and stroke choices that replace the book's shape and thickness.
     var overrides = PageInkStyle()
+    var whole: Set<String> = []
 
     var body: some View {
         Canvas { context, _ in
@@ -795,7 +815,8 @@ struct InkPreview: View {
             let plain = overrides.page.isEmpty && overrides.strokes.isEmpty
             for entry in timeline.strokes {
                 let stroke = entry.stroke
-                let visible = stroke.points.prefix { entry.timeSeconds(for: $0) <= elapsed }
+                let complete = !whole.isEmpty && whole.contains(stroke.contentKey)
+                let visible = stroke.points.prefix { complete || entry.timeSeconds(for: $0) <= elapsed }
                 guard let head = visible.first else { continue }
                 let own = plain ? InkStyle() : overrides.style(for: stroke.contentKey)
                 let thickness = own.thickness ?? self.thickness, lineStyle = own.shape ?? self.lineStyle

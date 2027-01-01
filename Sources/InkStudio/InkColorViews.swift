@@ -98,10 +98,17 @@ struct InkSelectionOverlay: View {
                 context.stroke(path(stroke), with: .color(color),
                                style: StrokeStyle(lineWidth: width, lineCap: .round, lineJoin: .round))
             }
-            for stroke in layer.page.strokes {
-                let key = stroke.contentKey
-                if layer.ghosts.contains(key) { draw(stroke, .red.opacity(0.4), width: max(1, 1.5 * zoom)) }
-                if layer.selection.wrappedValue.contains(key) { draw(stroke, .accentColor.opacity(0.35), width: 9) }
+            // One translucent layer, so that crowded strokes do not build up to a blot.
+            var highlight = context
+            highlight.opacity = 0.4
+            highlight.drawLayer { band in
+                for stroke in layer.page.strokes where layer.selection.wrappedValue.contains(stroke.contentKey) {
+                    band.stroke(path(stroke), with: .color(.accentColor),
+                                style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
+                }
+            }
+            for stroke in layer.page.strokes where layer.ghosts.contains(stroke.contentKey) {
+                draw(stroke, .red.opacity(0.4), width: max(1, 1.5 * zoom))
             }
             let dashed = StrokeStyle(lineWidth: 1, dash: [5, 3])
             if let box { context.stroke(Path(box), with: .color(.accentColor), style: dashed) }
@@ -111,6 +118,8 @@ struct InkSelectionOverlay: View {
                 context.stroke(outline, with: .color(.accentColor), style: dashed)
             }
         }
+        // Multiplied over the page, the highlight colors the paper and leaves the ink readable.
+        .blendMode(.multiply)
         .contentShape(Rectangle())
         .gesture(DragGesture(minimumDistance: 0)
             .onChanged { value in

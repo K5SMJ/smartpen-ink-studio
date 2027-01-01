@@ -296,36 +296,43 @@ enum HandwritingChecks {
         }
         let page = InkPage(identity: PageIdentity(section: 3, owner: 27, note: 601, page: 1), strokes: strokes)
 
-        var sequence = InkSequence()
-        sequence.isolate([strokes[2]], in: page)
-        try require(sequence.segments(of: page).map(\.strokes.count) == [2, 1, 1], "Wrong segment from a selection")
-        sequence.set(part: 1, name: "Middle", included: false)
-        var rearranged = sequence
-        rearranged.isolate([strokes[1], strokes[2]], in: page)
-        try require(rearranged.segments(of: page).map(\.strokes.count) == [1, 2, 1], "Old cut survived")
-        rearranged = sequence
-        rearranged.remove(part: 0, of: page)
-        try require(rearranged.segments(of: page).map(\.title) == ["Middle", "Segment 2"], "First not joined on")
-        rearranged.remove(part: 1, of: page)
-        try require(rearranged.segments(of: page).map(\.strokes.count) == [4], "Segment not removed")
-        sequence.split(at: 1200)
-        try require(sequence.segments(of: page).map(\.title) == ["Segment 1", "Segment 2", "Middle", "Segment 4"],
-                    "Split moved a name")
-        sequence.merge(0...1)
-        sequence.trim(part: 0, inPoint: 1200)
-        try require(sequence.apply(to: page).strokes == [strokes[1], strokes[3]], "Trim or exclusion ignored")
+        func counts(_ sequence: InkSequence) -> [Int] { sequence.segments(of: page).map(\.strokes.count) }
 
-        // A segment's ends snap to its strokes; the outermost stroke removes the trim.
-        var trimmed = InkSequence()
+        var sequence = InkSequence()
+        sequence.isolate([strokes[1]], in: page)
+        try require(counts(sequence) == [1], "The first segment spawned others")
+        sequence.isolate([strokes[2]], in: page)
+        try require(counts(sequence) == [1, 1], "A second segment spawned others")
+
+        // Brackets move out over unassigned writing and into a neighbor, which keeps a stroke.
         let all = InkPlaybackTimeline(page: page)
-        trimmed.trim(trimmed.segments(of: page)[0], on: all, inEnd: true, near: 7.5)
-        trimmed.trim(trimmed.segments(of: page)[0], on: all, inEnd: false, near: 8.3)
-        try require(trimmed.apply(to: page).strokes == [strokes[2]], "Segment ends did not snap to strokes")
-        trimmed.split(at: 1200)
-        try require(trimmed.apply(to: page).strokes == [strokes[2]], "Splitting changed what is trimmed")
-        trimmed.merge(0...1)
-        trimmed.trim(trimmed.segments(of: page)[0], on: all, inEnd: true, near: 0)
-        try require(trimmed.segments(of: page)[0].inPoint == nil, "First stroke did not clear the in point")
+        sequence.set(part: sequence.segments(of: page)[1].part, name: "Second")
+        sequence.trim(sequence.segments(of: page)[1], on: all, inEnd: false, near: 19, of: page)
+        try require(counts(sequence) == [1, 2], "Out bracket did not extend")
+        sequence.trim(sequence.segments(of: page)[1], on: all, inEnd: false, near: 8, of: page)
+        try require(counts(sequence) == [1, 1], "Out bracket did not pull back")
+        sequence.trim(sequence.segments(of: page)[1], on: all, inEnd: false, near: 19, of: page)
+        sequence.trim(sequence.segments(of: page)[0], on: all, inEnd: false, near: 19, of: page)
+        try require(counts(sequence) == [2, 1], "Neighbor was emptied")
+        sequence.trim(sequence.segments(of: page)[1], on: all, inEnd: true, near: 0, of: page)
+        try require(counts(sequence) == [1, 2]
+                    && sequence.segments(of: page).map(\.title) == ["Segment 1", "Second"], "In bracket lost a name")
+
+        sequence.remove(part: sequence.segments(of: page)[0].part, of: page)
+        try require(counts(sequence) == [2] && sequence.apply(to: page).strokes == [strokes[2], strokes[3]],
+                    "Removed writing stayed assigned")
+        sequence.extend(sequence.segments(of: page)[0], of: page)
+        try require(counts(sequence) == [4], "Clear did not take in unassigned writing")
+
+        // Earlier builds' trim becomes unassigned writing, including an out point a split left behind.
+        let old = """
+        {"parts":[{"start":0,"name":"open","included":true,"inPoint":1200,"outPoint":1200},
+        {"start":9000,"name":"","included":true},{"start":20000,"name":"","included":true,"outPoint":1200}],
+        "output":\(String(decoding: try JSONEncoder().encode(InkSequence().output), as: UTF8.self))}
+        """
+        sequence = try JSONDecoder().decode(InkSequence.self, from: Data(old.utf8))
+        try require(sequence.segments(of: page).map(\.strokes) == [[strokes[1]], [strokes[2]]],
+                    "Old trim was not converted")
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         defer { try? FileManager.default.removeItem(at: folder) }

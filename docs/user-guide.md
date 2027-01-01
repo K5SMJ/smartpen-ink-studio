@@ -84,26 +84,26 @@ ink's color.
 - Move the marker by clicking or dragging on the **ruler**, or click any **blank space**. Click a stroke,
   or drag across the timeline, to select; Shift and ⌘ work as above. The selection is the same one as
   on the page, so it can be deleted, restyled or exported from either place.
-- **Show all** (or Esc) moves to the finished page with no stroke or segment selected. Writing that is
-  trimmed or excluded from the sequence stays visible on the timeline, lighter and outlined.
+- **Show all** (or Esc) moves to the finished page with no stroke or segment selected.
 - **Zoom** the timeline with **+** and **−** (keys or the magnifiers beside **Sequencer**) or a trackpad pinch.
   In the zoom bar under the timeline, drag an end to zoom or the middle to move along.
 - Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
 - A page starts as one segment. Drag across the timeline (or select ink on the page), then **New
-  Segment** (⌘B) makes one from the first to the last selected stroke. The writing before and after
-  stays as its own segments.
-- Each segment has its own in and out points, shown as orange **brackets**. Drag them in the segment
-  row, press **I** or **O** at the marker, or drag the In and Out
-  numbers sideways (double-click one to type). With the marker at the end and nothing selected, **I**
-  and **O** use the last stroke. Brackets snap to whole strokes and cannot cross: moving one past the
-  other takes the other with it.
+  Segment** (⌘B) makes one from the first to the last selected stroke. Writing outside every segment
+  is **unassigned**: it has no segment bar and is left out of the sequence.
+- A segment runs exactly from one orange **bracket** to the other. Drag a bracket in the segment row,
+  press **I** or **O** at the marker, or drag the In and Out numbers sideways (double-click one to
+  type). Moving outward takes in writing, including from a neighbor, which keeps at least one stroke;
+  moving inward leaves writing unassigned. Brackets snap to whole strokes. With the marker at the end
+  and nothing selected, **I** and **O** use the last stroke.
 - While you type in a field, keys go to the field. Press Return or Esc, or click elsewhere, to get the
   shortcuts back.
 - The **Segment** section of the right-hand panel, below **Ink**, lists the segments. Each row has
-  include-in-export, a name and the duration; **✕** removes a segment, and its writing joins the one
-  beside it. The selected row opens to show In and Out. **Clear** resets them.
-- Excluding and trimming affect only this page's export sequence, never the notebook. Playing or
-  scrubbing here previews the result.
+  include-in-export, a name and the duration; **✕** removes a segment and leaves its writing
+  unassigned. The selected row opens to show In and Out. **Clear** moves its brackets out over the
+  unassigned writing beside it.
+- Segments affect only this page's export sequence, never the notebook. Playing or scrubbing here
+  previews the result; selected ink stays visible while paused.
 
 | Action | Keys |
 | --- | --- |

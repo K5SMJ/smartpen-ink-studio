@@ -5,26 +5,17 @@ import SwiftUI
 /// Where each segment of a page sits on the playback timeline.
 struct PlacedSegment {
     let segment: InkSequence.Segment
+    /// The ends of its writing, where its brackets are.
     let start: Double
     let end: Double
-    /// Where its brackets are: the ends of the writing it keeps.
-    let inSeconds: Double
-    let outSeconds: Double
 
     static func place(_ segments: [InkSequence.Segment], on timeline: InkPlaybackTimeline) -> [PlacedSegment] {
         let times = Dictionary(timeline.strokes.map { ($0.stroke.contentKey, ($0.startSeconds, $0.endSeconds)) },
                                uniquingKeysWith: { first, _ in first })
-        let begins = segments.map { $0.strokes.first.flatMap { times[$0.contentKey]?.0 } ?? 0 }
-        return segments.indices.map { index in
-            let segment = segments[index], kept = segment.kept
-            let start = index == 0 ? 0 : begins[index]
-            let end = index + 1 < segments.count ? begins[index + 1] : timeline.durationSeconds
-            return PlacedSegment(
-                segment: segment, start: start, end: end,
-                inSeconds: segment.inPoint == nil ? start
-                    : kept.first.flatMap { times[$0.contentKey]?.0 } ?? end,
-                outSeconds: segment.outPoint == nil ? end
-                    : kept.last.flatMap { times[$0.contentKey]?.1 } ?? start)
+        return segments.map { segment in
+            let placed = segment.strokes.compactMap { times[$0.contentKey] }
+            return PlacedSegment(segment: segment, start: placed.map(\.0).min() ?? 0,
+                                 end: placed.map(\.1).max() ?? 0)
         }
     }
 }
@@ -156,8 +147,8 @@ struct SequenceTrack: View {
     private func bracket(at point: CGPoint, _ width: Double) -> Bracket? {
         guard point.y >= Self.ruler, point.y < Self.ruler + Self.strip else { return nil }
         let handles = segments.filter { current.contains($0.segment.part) }.flatMap { placed in
-            [(Bracket(segment: placed.segment, inEnd: true, seconds: placed.inSeconds), 3.0),
-             (Bracket(segment: placed.segment, inEnd: false, seconds: placed.outSeconds), -3.0)]
+            [(Bracket(segment: placed.segment, inEnd: true, seconds: placed.start), 3.0),
+             (Bracket(segment: placed.segment, inEnd: false, seconds: placed.end), -3.0)]
         }
         // The grab area leans inwards, so neighbouring segments' brackets stay apart.
         func distance(_ handle: (Bracket, Double)) -> Double {
@@ -236,7 +227,7 @@ struct SequenceTrack: View {
                 } else if ghost {
                     context.fill(Path(CGRect(x: x, y: bottom - 3, width: length, height: 3)), with: .color(.red))
                 } else if !sequence.includes(entry.stroke) {
-                    // Writing outside every segment's in and out, or excluded, stays plain to see.
+                    // Unassigned and excluded writing stays plain to see.
                     context.stroke(Path(rect), with: .color(Self.color(of: entry.stroke)), lineWidth: 1)
                 }
             }
@@ -245,23 +236,19 @@ struct SequenceTrack: View {
                                          width: position(span.upperBound - span.lowerBound, width),
                                          height: Self.activity)), with: .color(.accentColor.opacity(0.2)))
             }
-            for placed in segments {
-                let shown = current.contains(placed.segment.part)
-                guard shown || placed.segment.trimmed else { continue }
+            for placed in segments where current.contains(placed.segment.part) {
                 for inEnd in [true, false] {
-                    var at = inEnd ? placed.inSeconds : placed.outSeconds
+                    var at = inEnd ? placed.start : placed.end
                     if case .bracket(let held) = drag, held.inEnd == inEnd,
                        held.segment.part == placed.segment.part { at = held.seconds }
                     let x = position(at, width), inward = inEnd ? 1.0 : -1.0
                     var path = Path()
                     path.addLines([CGPoint(x: x + 7 * inward, y: top + 1), CGPoint(x: x + inward, y: top + 1),
                                    CGPoint(x: x + inward, y: bottom - 1), CGPoint(x: x + 7 * inward, y: bottom - 1)])
-                    context.stroke(path, with: .color(.orange.opacity(shown ? 1 : 0.5)), lineWidth: shown ? 2.5 : 1.5)
-                    if shown {
-                        context.fill(Path(roundedRect: CGRect(x: inEnd ? x : x - 6, y: top + 3, width: 6,
-                                                              height: Self.strip - 6), cornerRadius: 2),
-                                     with: .color(.orange))
-                    }
+                    context.stroke(path, with: .color(.orange), lineWidth: 2.5)
+                    context.fill(Path(roundedRect: CGRect(x: inEnd ? x : x - 6, y: top + 3, width: 6,
+                                                          height: Self.strip - 6), cornerRadius: 2),
+                                 with: .color(.orange))
                 }
             }
             let head = position(playhead, width)
@@ -314,6 +301,8 @@ struct SequenceTrack: View {
                 case .segment:
                     if let placed = segment(at: value.startLocation.x, width) {
                         layer.select(placed, among: segments)
+                    } else if plain {
+                        layer.choose([])
                     }
                 case .bracket(let held) where abs(value.translation.width) > 1:
                     trim(held.segment, held.inEnd, held.seconds)
@@ -344,7 +333,8 @@ struct SequenceTrack: View {
     }
 
     private func segment(at x: Double, _ width: Double) -> PlacedSegment? {
-        segments.last { $0.start <= seconds(x, width) }
+        let time = seconds(x, width), slack = seconds(2, width)
+        return segments.last { $0.start - slack <= time && time <= $0.end + slack }
     }
 
     static func time(_ seconds: Double) -> String {
@@ -368,12 +358,13 @@ struct SegmentPanel: View {
         ScrollViewReader { scroll in
             ScrollView {
                 VStack(spacing: 2) {
-                    ForEach(segments, id: \.segment.start) { row($0) }
+                    // By number: a segment's start moves with its in bracket, during a drag too.
+                    ForEach(segments, id: \.segment.number) { row($0) }
                 }
             }
             .frame(maxHeight: 300)
-            .onChange(of: current.first?.segment.start) { start in
-                if let start { scroll.scrollTo(start) }
+            .onChange(of: current.first?.segment.number) { number in
+                if let number { scroll.scrollTo(number) }
             }
         }
         HStack {
@@ -383,8 +374,8 @@ struct SegmentPanel: View {
                 })
                 .help("Make a segment from the first to the last selected stroke (⌘B)")
             Button("Clear") { editing.clearTrim() }
-                .disabled(!current.contains { $0.segment.trimmed })
-                .help("Reset the in and out points of the selected segments (X)")
+                .disabled(!current.contains { editing.canClear($0.segment) })
+                .help("Move the brackets out over the unassigned writing beside the selected segment (X)")
         }
         .controlSize(.small)
         Text("Drag across the timeline, then New Segment (⌘B) · I / O in and out · X clear · ⇧E include"
@@ -415,14 +406,14 @@ struct SegmentPanel: View {
                 }))
                 .textFieldStyle(.roundedBorder)
                 .accessibilityLabel("Segment \(segment.number) name")
-                Text(String(format: "%.1f s", max(0, placed.outSeconds - placed.inSeconds)))
+                Text(String(format: "%.1f s", max(0, placed.end - placed.start)))
                     .monospacedDigit().foregroundColor(.secondary).fixedSize()
                 if segments.count > 1 {
                     Button {
                         model.setSequence(page: page.identity) { $0.remove(part: segment.part, of: page) }
                     } label: { Image(systemName: "xmark") }
                     .buttonStyle(.plain)
-                    .help("Remove this segment; its writing joins the one beside it")
+                    .help("Remove this segment; its writing is kept, unassigned")
                     .accessibilityLabel("Remove \(segment.title)")
                 }
             }
@@ -433,7 +424,7 @@ struct SegmentPanel: View {
                     Date(timeIntervalSince1970: Double($0.startMilliseconds) / 1000)
                         .formatted(date: .abbreviated, time: .standard)
                 }
-                Text("\(segment.kept.count) strokes · \(written ?? "")")
+                Text("\(segment.strokes.count) strokes · \(written ?? "")")
                     .font(.caption).foregroundColor(.secondary)
             }
         }
@@ -442,7 +433,7 @@ struct SegmentPanel: View {
             .fill(chosen ? Color.accentColor.opacity(0.3) : Color.primary.opacity(0.04)))
         .contentShape(Rectangle())
         .onTapGesture { editing.select(placed) }
-        .id(segment.start)
+        .id(segment.number)
     }
 
     /// An in or out time, dragged or typed, which moves the bracket to the nearest stroke.
@@ -451,13 +442,12 @@ struct SegmentPanel: View {
             Text(label).foregroundColor(.secondary)
             Spacer()
             ScrubbableNumber(
-                value: inEnd ? placed.inSeconds : placed.outSeconds,
+                value: inEnd ? placed.start : placed.end,
                 // About 300 points of dragging cross the whole segment.
                 perPoint: max(0.05, (placed.end - placed.start) / 300),
-                range: inEnd ? placed.start...max(placed.start, placed.outSeconds)
-                    : min(placed.inSeconds, placed.end)...placed.end,
+                range: inEnd ? 0...max(0, placed.end) : placed.start...Double.greatestFiniteMagnitude,
                 set: { editing.trim(placed.segment, inEnd, $0, $1) })
-                .id("\(placed.segment.start) \(inEnd)")
+                .id("\(placed.segment.number) \(inEnd)")
                 .accessibilityLabel(inEnd ? "Segment in time" : "Segment out time")
         }
     }
@@ -550,6 +540,7 @@ struct SequenceEditing {
     let setIn: () -> Void
     let setOut: () -> Void
     let clearTrim: () -> Void
+    let canClear: (InkSequence.Segment) -> Bool
     /// Moves a segment's in (true) or out end to the stroke nearest a time; changes sharing a group
     /// undo together.
     let trim: (InkSequence.Segment, Bool, Double, String?) -> Void
