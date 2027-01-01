@@ -2,7 +2,11 @@
 
 ## 0.1.0: first public release
 
-The feature set and interface are frozen for this release.
+The first public version.
+
+## 0.1.1
+
+Playback and presentation refinements and simpler wording; see the [changelog](CHANGELOG.md).
 
 ## Next
 

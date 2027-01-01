@@ -20,7 +20,7 @@ notebooks, teach with a live page on the projector, or turn a drawing into an an
 
 - **Capture** writing live, or import what the pen stored while you were away from the Mac.
 - **Organize** by notebook and page, and find your words with on-device text recognition.
-- **Replay** a page stroke by stroke in its original timing.
+- **Replay** a page stroke by stroke in its original timing, in the window or full screen.
 - **Sequence** parts of a page and export them as video.
 - **Present** a clean page full screen while you write.
 - **Export** PNG, PDF, SVG, text, MP4 and ProRes, and back everything up to one file.
@@ -46,7 +46,7 @@ tried with that pen here. If you own one, [tell us how it goes](#help-verify-mor
 
 You need macOS 13 or later, on an Apple Silicon or Intel Mac.
 
-1. Download `SmartPen-Ink-Studio-0.1.0-universal.pkg` from the
+1. Download `SmartPen-Ink-Studio-0.1.1-universal.pkg` from the
    [latest release](https://github.com/K5SMJ/smartpen-ink-studio/releases/latest).
 2. Double-click it. macOS blocks it the first time, because the installer is **not signed or
    notarized by Apple**.

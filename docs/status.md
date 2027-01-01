@@ -1,7 +1,7 @@
 # Status
 
-Version 0.1.0 (build 46): first public release. The interface and feature set are frozen.
-Build 47, not yet released, adds notebook renaming and simplifies menu and Pen Settings wording.
+Version 0.1.1 (build 48): playback and presentation refinements to the first public release. Pen
+communication is unchanged from 0.1.0.
 
 ## Verified
 
@@ -14,6 +14,8 @@ Build 47, not yet released, adds notebook renaming and simplifies menu and Pen S
 - Log redaction: regression checks only.
 
 ## Not yet verified
+
+- The 0.1.1 installer itself, and full-screen playback and arrow-key speed in it.
 
 - Experimental pens: simulated packets only; **no such pen has been connected**.
 - Presentation reconnect, an external display and resizing the Pen Settings sheet.

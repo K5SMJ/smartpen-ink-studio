@@ -8,7 +8,7 @@ Bluetooth LE pens are [experimental](devices/README.md).
 The app runs on Intel and Apple Silicon Macs with macOS 13 or later; no developer tools are needed.
 It is not notarized by Apple, so only continue if you got the file from a source you trust.
 
-1. Double-click `SmartPen-Ink-Studio-0.1.0-universal.pkg`. macOS blocks it the first time.
+1. Double-click `SmartPen-Ink-Studio-0.1.1-universal.pkg`. macOS blocks it the first time.
    - macOS 15 or later: click **Done**, open **System Settings → Privacy & Security**, and click
      **Open Anyway** near the bottom.
    - macOS 13 or 14: Control-click the file, choose **Open**, then **Open** again.

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.1.1
 
 - **Play Full Screen** replays a page's writing filling the screen, laid out like a presentation.
 - ← and → change the playback speed, in the window and full screen; Space plays and pauses with the
