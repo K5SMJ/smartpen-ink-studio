@@ -24,7 +24,8 @@ macOS 13 itself, and the icon in the Dock and About window.
 
 On an Intel Mac (macOS 26.7.5) the app copied from the disk image hung before launching, even after
 **Open Anyway**. It worked after the download flag was removed. Installing from the `.pkg` works on
-that Mac and creates `~/SmartPen Ink Studio` there.
+that Mac and creates `~/SmartPen Ink Studio` there. The author reports that build 42 works on it as
+designed, with no issues.
 
 Phase 05 (deletion, sequencing, export) is covered by regression checks, including reading back
 exported video, and by scripted in-app tests. The timeline has been used by hand and reported faults

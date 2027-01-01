@@ -98,7 +98,7 @@ who will not use Terminal. When asked to investigate feasibility, report before 
 | Installer on an Intel Mac (macOS 26.7.5), earlier build | Works |
 | Live writing, page following, envelope tap | Confirmed by the author |
 | Debug-build lag fixed in release build 42 | Author: much better |
-| Build 42 on the Intel Mac | No itemized result recorded |
+| Build 42 on the Intel Mac | Author: works as designed, no issues |
 | Right-click envelope submenu, printed-paper drawings inside the app | Not explicitly confirmed |
 | Reconnect and external display while presenting | Not confirmed |
 | Uninstall command, macOS 13, notarization | Not run |
