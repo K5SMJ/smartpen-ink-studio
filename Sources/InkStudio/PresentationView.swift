@@ -107,7 +107,9 @@ struct PresentButton: View {
     @State private var showing = false
 
     var body: some View {
-        Button { showing = true } label: { Label("Present", systemImage: "play.rectangle") }
+        Button { showing = true } label: {
+            Label("Present", systemImage: "play.square").labelStyle(.titleAndIcon)
+        }
             .help("Presentation settings and start (⇧⌘P starts at once)")
             .popover(isPresented: $showing, arrowEdge: .bottom) {
                 PresentSetup(model: pen.handwriting) {

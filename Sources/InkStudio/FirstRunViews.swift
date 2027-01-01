@@ -69,7 +69,7 @@ struct PenGuide: View {
         if model.neo.state == .ready {
             heading("Start writing", icon: "pencil.line")
             Text("Your writing appears here as you go.")
-            Button("Pen Details…") { model.tab = 1 }
+            Button("Pen Details…") { model.showingPenSettings = true }
         } else if !model.penReady {
             heading("Connect your pen", icon: "pencil.and.scribble")
             PairingSteps()

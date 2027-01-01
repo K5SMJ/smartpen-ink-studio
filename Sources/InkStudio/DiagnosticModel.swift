@@ -26,9 +26,9 @@ final class DiagnosticModel: ObservableObject {
     @Published private(set) var roster = PenRoster()
     /// The connect window is showing the pen list, even if a pen is connected.
     @Published var choosingPen = false
-    /// The pen picked in the Pen & Settings list, which Connect there opens.
+    /// The pen picked in the Pen Settings list, which Connect there opens.
     @Published var highlightedID: String?
-    @Published var tab = 0
+    @Published var showingPenSettings = false
     @Published private(set) var offlineInProgress = false
     @Published private(set) var offlineStatus = "Not requested"
     private var offlineQueue: [OfflineNotebook] = []
@@ -162,7 +162,7 @@ final class DiagnosticModel: ObservableObject {
     var selectedPen: PenRecord? { pens.first { $0.id == selectedID } }
     var activePen: PenRecord? { link.current }
     var isBusy: Bool { isConnecting || isConnected || neo.isActive || neo.seeking != nil }
-    /// Pen & Settings shows the experimental pen instead of the F110.
+    /// Pen Settings shows the experimental pen instead of the F110.
     var showsExperimentalPen: Bool { (link.current ?? selectedPen)?.link == .ble }
 
     /// Opens a pen the user picked, closing the current one first.

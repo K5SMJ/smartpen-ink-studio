@@ -25,8 +25,12 @@ struct InkStudioApp: App {
                 .onAppear { NSApp.activate(ignoringOtherApps: true) }
         }
         .defaultSize(width: 1400, height: 900)
+        // The toolbar shares the row with the window buttons.
+        .windowToolbarStyle(.unifiedCompact(showsTitle: false))
         .commands {
             CommandGroup(after: .appSettings) {
+                Button("Pen Settings…") { model.showingPenSettings = true }
+                    .keyboardShortcut(",")
                 Button("Uninstall SmartPen Ink Studio…") { Uninstall.confirmAndRun() }
             }
             CommandGroup(replacing: .importExport) {
@@ -76,32 +80,27 @@ struct MainView: View {
 
     var body: some View {
         let theme = AppTheme(darkness: darkness)
-        TabView(selection: $model.tab) {
-            VStack(spacing: 0) {
-                if let warning = model.memoryWarning { warningBanner(warning) }
-                if model.penReady, let warning = model.classicStatus?.batteryWarning { warningBanner(warning) }
-                HandwritingView(model: model.handwriting,
-                                penStatus: model.offlineStatus == "Not requested" ? "" : "Pen import: \(model.offlineStatus)") {
-                    ConnectionIndicator(model: model)
-                    if model.penReady, let status = model.classicStatus { BatteryIndicator(status: status) }
-                    Button(model.canDisconnect ? "Disconnect" : "Connect") {
-                        if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
-                    }
-                    .help(model.canDisconnect ? "Disconnect the pen (⌘K)" : "Connect your pen (⌘K)")
-                    PresentButton(pen: model)
-                    // While the import prompt is showing, it already offers this.
-                    if model.penHasStoredWriting, model.importPromptDismissed {
-                        Button("Import from Pen") { model.refreshAndImportOffline() }
-                            .help("Download the writing stored on the pen (⇧⌘I). The pen clears its storage when it "
-                                  + "connects and syncs; this Mac keeps the archive and a backup copy.")
-                    }
-                } guide: { hasContent in
-                    PenGuide(model: model, banner: hasContent)
-                }
-            }
-            .background(theme.panel)
-            .tabItem { Text("Notebooks") }
-            .tag(0)
+        HandwritingView(model: model.handwriting,
+                        penStatus: model.offlineStatus == "Not requested" ? "" : "Pen import: \(model.offlineStatus)") {
+            ConnectionIndicator(model: model)
+        } present: {
+            PresentButton(pen: model)
+        } guide: { hasContent in
+            PenGuide(model: model, banner: hasContent)
+        }
+        .background(theme.panel)
+        // Solid, or the columns underneath show through as bands of different colors.
+        .toolbarBackground(theme.panel, for: .windowToolbar)
+        .toolbarBackground(.visible, for: .windowToolbar)
+        .sheet(isPresented: $model.showingConnectSheet) { ConnectSheet(model: model) }
+        .background(penShortcuts)
+        // A second anchor, so this sheet and the Connect sheet do not replace each other.
+        .background(Color.clear.sheet(isPresented: $model.showingPenSettings) { penSettingsSheet(theme) })
+        .preferredColorScheme(theme.scheme)
+    }
+
+    private func penSettingsSheet(_ theme: AppTheme) -> some View {
+        VStack(spacing: 0) {
             LogSplit { width in
                 HStack(alignment: .top, spacing: 0) {
                     diagnostic(wide: width - 421 >= 560).frame(maxWidth: .infinity, alignment: .leading)
@@ -111,12 +110,18 @@ struct MainView: View {
             } log: {
                 diagnosticLog.padding([.horizontal, .bottom])
             }
-            .background(theme.panel)
-            .tabItem { Text("Pen & Settings") }
-            .tag(1)
+            Divider()
+            HStack {
+                Spacer()
+                // Escape closes; Return stays with the text fields.
+                Button("Done") { model.showingPenSettings = false }.keyboardShortcut(.cancelAction)
+            }
+            .padding(10)
         }
-        .sheet(isPresented: $model.showingConnectSheet) { ConnectSheet(model: model) }
-        .background(penShortcuts)
+        .frame(minWidth: 820, idealWidth: 980, maxWidth: .infinity,
+               minHeight: 500, idealHeight: 680, maxHeight: .infinity)
+        .background(theme.panel)
+        .background(ResizableWindow())
         .preferredColorScheme(theme.scheme)
     }
 
@@ -140,15 +145,6 @@ struct MainView: View {
         .accessibilityHidden(true)
     }
 
-    private func warningBanner(_ warning: String) -> some View {
-        Label(warning, systemImage: "exclamationmark.triangle.fill")
-            .font(.callout.bold())
-            .foregroundColor(.black)
-            .frame(maxWidth: .infinity)
-            .padding(6)
-            .background(Color.orange)
-    }
-
     private func diagnostic(wide: Bool) -> some View {
         let columns = wide ? AnyLayout(HStackLayout(alignment: .top, spacing: 12))
                            : AnyLayout(VStackLayout(alignment: .leading, spacing: 12))
@@ -158,7 +154,7 @@ struct MainView: View {
                 InfoButton("This app sends no delete, reset or firmware commands. The F110 itself clears stored "
                            + "writing when it connects and syncs, which is normal, so this Mac keeps the copy.")
                 Spacer()
-                ConnectionIndicator(model: model)
+                PenStatusLabel(model: model)
             }
             Text("Bluetooth: \(model.bluetooth)")
             HStack {
@@ -409,4 +405,17 @@ struct MainView: View {
             model.writeClassicSetting(setting(value))
         })
     }
+}
+
+/// SwiftUI sheets cannot be resized by dragging without this.
+private struct ResizableWindow: NSViewRepresentable {
+    final class Probe: NSView {
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            window?.styleMask.insert(.resizable)
+        }
+    }
+
+    func makeNSView(context: Context) -> Probe { Probe() }
+    func updateNSView(_ view: Probe, context: Context) {}
 }

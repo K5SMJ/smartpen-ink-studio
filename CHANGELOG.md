@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- Notebooks is the only workspace. The toolbar, on the same row as the window buttons, is the sidebar
+  toggle, the pen status (model, battery and warnings, with the pen actions) and **Present**; **Pen
+  Settings** opens as a resizable sheet (build 45).
 - One pen selector for the F110 and experimental pens in **Connect**, with remembered pens, clean
   switching and reconnection of the last pen after a drop or while presenting (build 44).
 - Diagnostic logs no longer contain Bluetooth addresses, raw packet dumps or account names (build 44).

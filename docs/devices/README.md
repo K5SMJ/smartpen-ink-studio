@@ -50,7 +50,7 @@ Moleskine pen as tested. Neo's names above are examples, not a promise.
 Classic support stays limited to the F110: the references give no reliable way to tell other Classic
 pens apart, and their sync can erase stored writing.
 
-Please report results with **Report Compatibility…** in **Pen & Settings** (GitHub account and access to
+Please report results with **Report Compatibility…** in **Pen Settings** (GitHub account and access to
 the repository needed). **Save Diagnostics…** makes a file with connection events and no PIN, Bluetooth
 address or handwriting. The app's diagnostic log likewise replaces Bluetooth addresses, device
 identifiers, raw packet dumps and account names.

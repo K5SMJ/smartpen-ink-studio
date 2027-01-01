@@ -1,10 +1,11 @@
 import InkStudioKit
 import SwiftUI
 
-struct HandwritingView<Connection: View, Guide: View>: View {
+struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
     @ObservedObject var model: HandwritingModel
     let penStatus: String
     @ViewBuilder let connectionControls: Connection
+    @ViewBuilder let present: Present
     /// Pen prompts; told whether there are notebooks on screen.
     @ViewBuilder let guide: (Bool) -> Guide
     @State private var playing = false
@@ -388,6 +389,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     var body: some View {
         panels
+            .toolbar { windowToolbar }
             .modifier(SelectionKeys(selectAll: selectAll, deselect: deselect, delete: { deleteSelected() },
                                     other: sequencingKey))
             .sheet(item: $export) { ExportSheet(model: model, request: $0) }
@@ -456,9 +458,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     private var panels: some View {
         VStack(spacing: 0) {
-            topBar.zIndex(1)
-            Divider()
-            if hasContent { guide(true) }
+            // Zoomed pages are clipped but would still take clicks meant for the banner.
+            if hasContent { guide(true).zIndex(1) }
             HStack(spacing: 0) {
                 if showLibrary, hasContent {
                     LibraryPanel(model: model).frame(width: 232)
@@ -490,14 +491,21 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         }
     }
 
-    private var topBar: some View {
-        HStack(spacing: 10) {
-            if hasContent {
-                Button { showLibrary.toggle() } label: { Image(systemName: "sidebar.left") }
-                    .help("Show or hide notebooks and pages")
-            }
-            connectionControls
-            Spacer()
+    /// Shares the title bar with the window buttons.
+    @ToolbarContentBuilder
+    private var windowToolbar: some ToolbarContent {
+        ToolbarItem(placement: .navigation) {
+            Button { showLibrary.toggle() } label: { Image(systemName: "sidebar.left") }
+                .help("Show or hide notebooks and pages")
+                .accessibilityLabel("Toggle sidebar")
+                .disabled(!hasContent)
+        }
+        separator
+        ToolbarItem(placement: .navigation) { connectionControls.padding(.horizontal, 6) }
+        separator
+        ToolbarItem(placement: .navigation) { present.padding(.horizontal, 6) }
+        flexibleSpace
+        ToolbarItemGroup(placement: .primaryAction) {
             if hasContent {
                 if deletedCount > 0 {
                     Toggle(isOn: $showDeleted) {
@@ -507,10 +515,11 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                     .toggleStyle(.button)
                     .help("Preview deleted ink on the page before restoring it")
                 }
-                Button { openExport() } label: { Label(exportTitle, systemImage: "square.and.arrow.up") }
-                    .labelStyle(.titleAndIcon)
-                    .disabled(page == nil)
-                    .help("Save as PNG, PDF, SVG or text (⌘E)")
+                Button { openExport() } label: {
+                    Label(exportTitle, systemImage: "square.and.arrow.up").labelStyle(.titleAndIcon)
+                }
+                .disabled(page == nil)
+                .help("Save as PNG, PDF, SVG or text (⌘E)")
             }
             Menu("Files") {
                 Button("Save Backup…") { model.saveBackup() }.disabled(model.pages.isEmpty)
@@ -522,9 +531,26 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                     .accessibilityLabel("Toggle playback bar")
                 Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }
                     .help("Show or hide theme, display, paper and ink controls")
+                    .accessibilityLabel("Toggle display and ink controls")
             }
         }
-        .padding(8)
+    }
+
+    /// Newer macOS merges neighboring toolbar buttons into one pill unless they are spaced.
+    @ToolbarContentBuilder
+    private var separator: some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.fixed, placement: .navigation)
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var flexibleSpace: some ToolbarContent {
+        if #available(macOS 26.0, *) {
+            ToolbarSpacer(.flexible)
+        } else {
+            ToolbarItem { Spacer() }
+        }
     }
 
     /// Shown while deleted ink is previewed on the page.

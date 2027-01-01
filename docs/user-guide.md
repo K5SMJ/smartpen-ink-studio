@@ -27,23 +27,27 @@ To update, quit the app and run the newer installer; notebooks and settings are 
 ## Connect
 
 1. Turn the pen on. The first time, pair **NWP-F110** in macOS Bluetooth settings.
-2. Click **Connect** (⌘K).
+2. Click the pen status at the top left (**● Pen disconnected**) and choose **Connect** (⌘K).
 
 If the pen is locked, the app sends the remembered PIN, or tries the factory PIN `0000` once on an
 unused try counter, and otherwise asks you. Wrong PINs can reset the pen. **Remember on this Mac**
 saves the PIN after the pen accepts it, unencrypted, in a file only your user account can read
 (`pen-pins.json` in `~/SmartPen Ink Studio`); **Forget PIN** removes it.
 
-The dot beside the button is red (disconnected), orange (connecting or PIN needed) or green
-(connected, live). The battery icon shows the percentage the pen reports, or **Charging**, refreshed
-every 60 seconds. Warnings appear at 20% and 10% battery and at 80% pen memory use.
+The pen status is red (disconnected), orange (connecting, PIN needed or a warning) or green
+(connected, live). When connected it shows the model and battery, for example **● Neo N2 · 80%** or
+**Charging**, refreshed every 60 seconds. At 20% and 10% battery and at 80% pen memory use, the
+warning is added to the status and spelled out at the top of its menu.
+
+The menu has **Connect** or **Disconnect**, **Choose Pen…**, **Import Stored Writing** and
+**Pen Settings…**.
 
 ### Choosing and changing pens
 
 **Connect** opens the pen you used last, or your only paired F110. Otherwise it lists your pens. To
-change pens, click the connection status (for example **● Pen disconnected**) and choose **Choose
-Pen…**. That menu also imports and checks for stored writing. One pen is connected at a time, and you are asked first if
-switching would interrupt an import. In **Pen & Settings**, right-click a pen to forget it.
+change pens, choose **Choose Pen…** from the pen status. One pen is connected at a time, and you are
+asked first if switching would interrupt an import. In **Pen Settings**, right-click a pen to forget
+it.
 
 The app does not connect when it starts. If a connected pen drops, it retries that pen only, for
 about two minutes; while presenting it keeps trying. **Disconnect** stops this.
@@ -52,8 +56,9 @@ about two minutes; while presenting it keeps trying. **Disconnect** stops this.
 
 For a Neo pen other than the F110 that uses Bluetooth LE, do not pair it in macOS. Turn the pen on,
 click **Connect**, then **Search for Other Neo Pens** and pick it. (With an F110 paired and nothing
-else used yet, choose **Choose Pen…** from the connection status.) Writing then appears in your notebooks as usual. Battery,
-settings and **Import Stored Writing**, which asks the pen to keep its copy, are in **Pen & Settings**.
+else used yet, choose **Choose Pen…** from the pen status.) Writing then appears in your notebooks
+as usual. **Import Stored Writing**, which asks the pen to keep its copy, and the pen's settings are
+in **Pen Settings**.
 These pens have not been tested here, so check that your writing arrived before relying on it, and
 please use **Report Compatibility…**. See [device compatibility](devices/README.md). The F110 notes
 below about PINs and storage do not apply to them.
@@ -276,7 +281,11 @@ Android package, you can import its ruled backgrounds for personal use:
 python3 scripts/import-paper.py path/to/NeoNotes.xapk
 ```
 
-## Pen & Settings
+## Pen Settings
+
+Choose **Pen Settings…** from the pen status, or press ⌘, to open it over your notebooks; drag its
+edge to resize it, and click **Done** or press Esc to close. The pen stays connected and keeps
+capturing while it is open.
 
 Connection details, pen settings and the diagnostic log. Choosing a setting writes it to the pen and
 is shown only after the pen confirms it. Leave **Notebooks to report** on the default unless a
@@ -299,7 +308,7 @@ Bluetooth permission and an installer receipt); uninstalling removes all but the
 A backup holds your handwriting, so treat it as private. It does not include imported paper artwork,
 your PIN or view settings.
 
-**Pen & Settings > Storage** shows the notebooks folder
+**Pen Settings > Storage** shows the notebooks folder
 (`~/SmartPen Ink Studio/Handwriting`) and the backups folder
 (`~/SmartPen Ink Studio/Backups`), and **Import Pen Files…** reads `.pen` files from a folder.
 
@@ -328,5 +337,5 @@ PIN once more if asked.
 
 ## USB (optional)
 
-**Pen & Settings > Storage > Import over USB** is off by default. The pen's storage can dismount
+**Pen Settings > Storage > Import over USB** is off by default. The pen's storage can dismount
 unexpectedly; Bluetooth is the primary transport.
