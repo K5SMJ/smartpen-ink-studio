@@ -598,6 +598,30 @@ enum HandwritingChecks {
         } catch is LegacyError {}
     }
 
+    static func envelopeTap() throws {
+        func stroke(note: UInt32, at points: [(Double, Double)], lasting: UInt64 = 200) -> InkPage {
+            InkPage(identity: PageIdentity(section: 3, owner: 27, note: note, page: 2), strokes: [
+                InkStroke(startMilliseconds: 1_000, endMilliseconds: 1_000 + lasting, color: 0, points: points.map {
+                    InkPoint(x: UInt16($0.0), y: UInt16($0.1), fractionX: UInt8(($0.0 * 100).rounded().truncatingRemainder(dividingBy: 100)),
+                             fractionY: UInt8(($0.1 * 100).rounded().truncatingRemainder(dividingBy: 100)), pressure: 200,
+                             deltaMilliseconds: 1, timestampMilliseconds: 1_000, cumulativeTimestampMilliseconds: 1_000)
+                })
+            ])
+        }
+        // Positions measured from taps on the printed envelopes.
+        try require(EnvelopeTap.matches(stroke(note: 601, at: [(36.5, 9.5), (36.55, 9.52)])) &&
+                    EnvelopeTap.matches(stroke(note: 617, at: [(87.5, 13.9)])), "Envelope tap missed")
+        try require(!EnvelopeTap.matches(stroke(note: 617, at: [(90.0, 11.3)])) &&
+                    !EnvelopeTap.matches(stroke(note: 617, at: [(84.9, 15.4)])) &&
+                    !EnvelopeTap.matches(stroke(note: 601, at: [(87.5, 12.5)])) &&
+                    !EnvelopeTap.matches(stroke(note: 999, at: [(36.5, 9.5)])), "Tap outside the envelope accepted")
+        try require(!EnvelopeTap.matches(stroke(note: 601, at: [(35.5, 9.5), (37.5, 9.5)])) &&
+                    !EnvelopeTap.matches(stroke(note: 601, at: [(36.5, 9.5)], lasting: 700)),
+                    "Writing over the envelope taken for a tap")
+        try require(PaperShortcut.next([1, 2, 3], after: 3) == 1 && PaperShortcut.next([1, 2], after: 9) == 1 &&
+                    PaperShortcut.next([Int](), after: 1) == nil, "Shortcut cycle does not wrap")
+    }
+
     static func paperSettings() throws {
         let verified = PaperGeometry(widthPoints: 235.2742, heightPoints: 419.5262, originDotX: 5, originDotY: 6)
         var paper = PaperSettings()

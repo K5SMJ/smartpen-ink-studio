@@ -13,7 +13,13 @@ struct PresentOptions: Equatable {
         static let color = "inkStudioPresentColor"
         static let shape = "inkStudioPresentShape"
         static let thickness = "inkStudioPresentThickness"
+        static let shortcut = "inkStudioPresentShortcut"
+        static let shortcutColors = "inkStudioPresentShortcutColors"
+        static let shortcutThicknesses = "inkStudioPresentShortcutThicknesses"
     }
+
+    static let thicknesses: [(title: String, points: Double)] =
+        [("Fine", 1.2), ("Medium", 3), ("Bold", 5), ("Extra Bold", 8)]
 
     var layout: BookDisplayStyle
     /// Nil follows the notebook, as does a nil background.
@@ -25,6 +31,10 @@ struct PresentOptions: Equatable {
     var shape: InkLineStyle?
     /// Points, or zero for the notebook's thickness.
     var thickness: Double
+    var shortcut: PaperShortcut
+    /// What the shortcut steps through, in order.
+    var shortcutColors: [Int]
+    var shortcutThicknesses: [Double]
 
     init(defaults: UserDefaults = .standard) {
         layout = defaults.string(forKey: Key.layout).flatMap(BookDisplayStyle.init) ?? .single
@@ -33,6 +43,10 @@ struct PresentOptions: Equatable {
         color = defaults.integer(forKey: Key.color)
         shape = defaults.string(forKey: Key.shape).flatMap(InkLineStyle.init)
         thickness = defaults.double(forKey: Key.thickness)
+        shortcut = defaults.string(forKey: Key.shortcut).flatMap(PaperShortcut.init) ?? .off
+        shortcutColors = defaults.array(forKey: Key.shortcutColors) as? [Int]
+            ?? InkColors.defaultPalette.prefix(3).map { Int($0) }
+        shortcutThicknesses = defaults.array(forKey: Key.shortcutThicknesses) as? [Double] ?? [1.2, 3, 5]
     }
 
     func save(to defaults: UserDefaults = .standard) {
@@ -42,12 +56,48 @@ struct PresentOptions: Equatable {
         defaults.set(color, forKey: Key.color)
         defaults.set(shape?.rawValue, forKey: Key.shape)
         defaults.set(thickness, forKey: Key.thickness)
+        defaults.set(shortcut.rawValue, forKey: Key.shortcut)
+        defaults.set(shortcutColors, forKey: Key.shortcutColors)
+        defaults.set(shortcutThicknesses, forKey: Key.shortcutThicknesses)
     }
 }
 
 /// The running presentation's choices. Changing them leaves the saved starting settings alone.
 final class PresentSession: ObservableObject {
     @Published var options = PresentOptions()
+    /// Confirms what a shortcut tap just chose.
+    @Published private(set) var notice: (text: String, color: UInt32?)?
+    private var dismissal: DispatchWorkItem?
+
+    /// Moves the pen to the next choice. `notebookShape` is what "As Notebook" currently draws.
+    func advance(palette: [UInt32], notebookShape: InkLineStyle) {
+        switch options.shortcut {
+        case .off: return
+        case .color:
+            guard let color = PaperShortcut.next(options.shortcutColors, after: options.color) else { return }
+            options.color = color
+            let argb = UInt32(truncatingIfNeeded: color)
+            show(palette.firstIndex(of: argb).map { PresentPickers.name(argb, at: $0) } ?? "Saved Color", color: argb)
+        case .thickness:
+            guard let points = PaperShortcut.next(options.shortcutThicknesses, after: options.thickness),
+                  let choice = PresentOptions.thicknesses.first(where: { $0.points == points }) else { return }
+            options.thickness = points
+            show(choice.title)
+        case .shape:
+            guard let shape = PaperShortcut.next(InkLineStyle.allCases, after: options.shape ?? notebookShape)
+            else { return }
+            options.shape = shape
+            show(shape.rawValue)
+        }
+    }
+
+    private func show(_ text: String, color: UInt32? = nil) {
+        notice = (text, color)
+        dismissal?.cancel()
+        let work = DispatchWorkItem { [weak self] in self?.notice = nil }
+        dismissal = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.5, execute: work)
+    }
 }
 
 // MARK: - Setup
@@ -103,10 +153,7 @@ private struct PresentPickers: View {
         }
         Picker("Thickness", selection: $options.thickness) {
             Text("Notebook Thickness").tag(0.0)
-            Text("Fine").tag(1.2)
-            Text("Medium").tag(3.0)
-            Text("Bold").tag(5.0)
-            Text("Extra Bold").tag(8.0)
+            ForEach(PresentOptions.thicknesses, id: \.points) { Text($0.title).tag($0.points) }
         }
     }
 
@@ -114,7 +161,7 @@ private struct PresentPickers: View {
         model.selectedPage.flatMap { model.palettes[$0.notebook] } ?? InkColors.defaultPalette
     }
 
-    private static func name(_ argb: UInt32, at index: Int) -> String {
+    fileprivate static func name(_ argb: UInt32, at index: Int) -> String {
         let names = ["Black", "Red", "Blue", "Green", "Orange", "Purple", "Brown", "Gray", "Navy", "Sky",
                      "Pink", "Lime", "Yellow", "Violet", "Teal", "Silver", "Olive", "Maroon"]
         guard names.indices.contains(index), InkColors.defaultPalette.indices.contains(index),
@@ -144,6 +191,10 @@ struct PresentSetup: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Presentation Settings").font(.headline)
             PresentPickers(model: model, options: $options)
+            Picker("Paper Shortcut", selection: $options.shortcut) {
+                ForEach(PaperShortcut.allCases, id: \.self) { Text($0.title).tag($0) }
+            }
+            shortcutChoices
             if NSScreen.screens.count > 1 {
                 Picker("Screen", selection: Binding(
                     get: { PresentationWindow.screen(named: screen)?.localizedName ?? "" }, set: { screen = $0 })) {
@@ -162,6 +213,65 @@ struct PresentSetup: View {
         .padding(16)
         .frame(width: 340)
         .onChange(of: options) { $0.save() }
+    }
+
+    @ViewBuilder
+    private var shortcutChoices: some View {
+        switch options.shortcut {
+        case .off: EmptyView()
+        case .color:
+            caption("Each envelope tap moves to the next ticked color.")
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(28), spacing: 4), count: 9), spacing: 4) {
+                ForEach(swatches, id: \.self) { argb in
+                    let chosen = options.shortcutColors.contains(Int(argb))
+                    Button { toggle(Int(argb)) } label: {
+                        RoundedRectangle(cornerRadius: 4)
+                            .fill(Color(.sRGB, red: Double((argb >> 16) & 255) / 255,
+                                        green: Double((argb >> 8) & 255) / 255, blue: Double(argb & 255) / 255))
+                            .frame(width: 24, height: 24)
+                            .overlay(Image(systemName: "checkmark").font(.caption.bold()).foregroundColor(.white)
+                                .shadow(color: .black, radius: 1).opacity(chosen ? 1 : 0))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(PresentPickers.name(argb, at: swatches.firstIndex(of: argb) ?? 0))
+                    .accessibilityAddTraits(chosen ? .isSelected : [])
+                }
+            }
+        case .thickness:
+            caption("Each envelope tap moves to the next ticked thickness.")
+            HStack {
+                ForEach(PresentOptions.thicknesses, id: \.points) { choice in
+                    Toggle(choice.title, isOn: Binding(
+                        get: { options.shortcutThicknesses.contains(choice.points) },
+                        set: { on in
+                            options.shortcutThicknesses = PresentOptions.thicknesses.map(\.points).filter {
+                                $0 == choice.points ? on : options.shortcutThicknesses.contains($0)
+                            }
+                        }))
+                        .toggleStyle(.checkbox)
+                }
+            }
+        case .shape:
+            caption("Each envelope tap switches between Round and Calligraphy.")
+        }
+    }
+
+    private func caption(_ text: String) -> some View {
+        Text(text).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+    }
+
+    /// The notebook's swatches, then any ticked for another notebook so they can be unticked.
+    private var swatches: [UInt32] {
+        let palette = model.selectedPage.flatMap { model.palettes[$0.notebook] } ?? InkColors.defaultPalette
+        var seen: Set<UInt32> = []
+        return (palette + options.shortcutColors.map { UInt32(truncatingIfNeeded: $0) })
+            .filter { seen.insert($0).inserted }
+    }
+
+    /// Ticked colors are cycled in swatch order.
+    private func toggle(_ color: Int) {
+        let chosen = Set(options.shortcutColors).symmetricDifference([color])
+        options.shortcutColors = swatches.map { Int($0) }.filter(chosen.contains)
     }
 }
 
@@ -224,6 +334,7 @@ final class PresentationWindow: NSWindow, NSWindowDelegate {
 
     func windowWillClose(_ notification: Notification) {
         model?.live.style = InkStyle()
+        model?.live.envelopeTapped = nil
         if let awake { ProcessInfo.processInfo.endActivity(awake) }
         awake = nil
         contentView = nil
@@ -274,6 +385,7 @@ struct PresentationView: View {
         canvas
         .ignoresSafeArea()
         .overlay(status, alignment: .bottom)
+        .overlay(confirmation, alignment: .top)
         .contentShape(Rectangle())
         .contextMenu { menu }
         .onReceive(model.live.$finished) { finished = $0 }
@@ -282,6 +394,16 @@ struct PresentationView: View {
         .onReceive(timer) { _ in tick() }
         .onAppear {
             model.live.style = style
+            model.live.envelopeTapped = session.options.shortcut == .off ? nil : { [weak model, weak session] in
+                guard let model, let session, let notebook = model.selectedPage?.notebook else { return }
+                session.advance(palette: model.palettes[notebook] ?? InkColors.defaultPalette,
+                                notebookShape: model.notebookLineStyles[notebook] ?? .round)
+                // The very next stroke must already have the new setting.
+                let options = session.options
+                model.live.style = InkStyle(
+                    color: options.color == 0 ? nil : UInt32(truncatingIfNeeded: options.color),
+                    shape: options.shape, thickness: options.thickness > 0 ? options.thickness : nil)
+            }
             reconnect()
             importMissed()
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { showHint = false }
@@ -323,6 +445,27 @@ struct PresentationView: View {
                 .background(Capsule().fill(Color.black.opacity(0.7)))
                 .padding(12)
                 .allowsHitTesting(false)
+        }
+    }
+
+    @ViewBuilder
+    private var confirmation: some View {
+        if let notice = session.notice {
+            HStack(spacing: 8) {
+                if let argb = notice.color {
+                    Circle()
+                        .fill(Color(.sRGB, red: Double((argb >> 16) & 255) / 255,
+                                    green: Double((argb >> 8) & 255) / 255, blue: Double(argb & 255) / 255))
+                        .overlay(Circle().stroke(Color.white, lineWidth: 1))
+                        .frame(width: 14, height: 14)
+                }
+                Text(notice.text)
+            }
+            .font(.callout).foregroundColor(.white)
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Capsule().fill(Color.black.opacity(0.7)))
+            .padding(12)
+            .allowsHitTesting(false)
         }
     }
 

@@ -12,6 +12,10 @@ final class LiveInk: ObservableObject {
     @Published var finished: [InkPage] = []
     /// Color and thickness given to new strokes while presenting.
     var style = InkStyle()
+    /// Set while a presentation uses the paper shortcut; envelope taps then run it instead of inking.
+    var envelopeTapped: (() -> Void)?
+    /// Pen time the last tap ended, so a bouncing nib counts once.
+    var lastTap: UInt64 = 0
 }
 
 final class HandwritingModel: ObservableObject {
@@ -421,7 +425,20 @@ final class HandwritingModel: ObservableObject {
             withUnsafeBytes(of: &length) { livePackets.append(contentsOf: $0) }
             livePackets.append(payload)
             let finished = try liveDecoder.receive(command: command, payload: payload)
-            if let page = finished {
+            if let page = finished, live.envelopeTapped != nil, EnvelopeTap.matches(page),
+               let stroke = page.strokes.first {
+                // Not ink, but the packets are kept like all others.
+                let bytes = livePackets
+                livePackets = Data()
+                queue.async { [weak self] in
+                    do { try self?.archive?.preserveRaw(bytes) }
+                    catch { DispatchQueue.main.async { self?.report(error) } }
+                }
+                // A pen clock that stepped back is not a bounce.
+                let bounced = stroke.startMilliseconds >= live.lastTap && stroke.startMilliseconds - live.lastTap < 250
+                live.lastTap = stroke.endMilliseconds
+                if !bounced { live.envelopeTapped?() }
+            } else if let page = finished {
                 keep(live.style, for: page)
                 live.finished.append(page)
                 let bytes = livePackets
@@ -439,9 +456,11 @@ final class HandwritingModel: ObservableObject {
                     } catch { DispatchQueue.main.async { self.report(error) } }
                 }
             }
-            live.drawing = liveDecoder.current
+            let current = liveDecoder.current
+            // A possible envelope tap is not drawn until it turns out to be writing.
+            live.drawing = live.envelopeTapped != nil && current.map(EnvelopeTap.matches) == true ? nil : current
             // Every window turns to the page under the pen.
-            if let page = live.drawing?.identity, selectedPage != page { selectedPage = page }
+            if let page = current?.identity, selectedPage != page { selectedPage = page }
         } catch {
             report(error)
             resetLive()

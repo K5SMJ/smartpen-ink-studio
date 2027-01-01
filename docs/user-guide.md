@@ -115,6 +115,19 @@ the screen at its true proportions with no visible border.
 - If the pen disconnects, the app reconnects automatically. Writing the pen stored meanwhile is
   imported immediately.
 
+### Paper Shortcut
+
+The envelope printed on a Pocket Note or College Note 1 page can be used as a hands-free control
+while presenting. Choose **Paper Shortcut** in Presentation Settings before you start:
+
+- **Off** (default): the envelope is ordinary paper.
+- **Cycle Pen Color** or **Cycle Pen Thickness**: tick the colors or thicknesses to step through.
+- **Cycle Pen Shape**: switches between Round and Calligraphy.
+
+Tap the envelope briefly with the pen tip. A small label at the top confirms the new setting, which
+applies to what you write next. A recognized tap does not appear as ink; longer or moving marks do.
+The pen must be connected: taps made while it is not are imported later as ordinary dots.
+
 ## Selecting
 
 Pages, ink and recognized words are separate selections that use the usual Mac keys:

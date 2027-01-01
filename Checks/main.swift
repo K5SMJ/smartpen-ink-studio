@@ -40,6 +40,7 @@ let checks: [(String, () throws -> Void)] = [
     ("notebook identity and page-tab grouping", HandwritingChecks.notebookGrouping),
     ("full-paper physical geometry, origin and zoom", HandwritingChecks.paperGeometry),
     ("per-notebook paper size and settings", HandwritingChecks.paperSettings),
+    ("envelope tap recognition and shortcut cycle", HandwritingChecks.envelopeTap),
     ("notebook-scoped line styles and persistence", HandwritingChecks.notebookLineStyles),
     ("catalog spread pairing and book position", HandwritingChecks.bookSpreads),
     ("presentation orientation across page faces", HandwritingChecks.presentationHold),

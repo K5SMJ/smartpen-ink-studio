@@ -152,6 +152,10 @@ import Testing
     try HandwritingChecks.paperGeometry()
 }
 
+@Test func envelopeTapsAreRecognized() throws {
+    try HandwritingChecks.envelopeTap()
+}
+
 @Test func paperSettingsAreKeptPerNotebook() throws {
     try HandwritingChecks.paperSettings()
 }
