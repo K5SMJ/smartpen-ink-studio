@@ -164,8 +164,18 @@ struct PaperControls: View {
 
     var body: some View {
         let paper = model.paper(for: notebook)
-        Picker("Size", selection: setting(\.size)) {
-            ForEach(PaperSize.allCases, id: \.self) { Text($0.title).tag($0) }
+        let verified = model.selectedPage.flatMap { $0.notebook == notebook ? model.paperDefinitions[$0]?.geometry : nil }
+        let ownSize = PaperSize.own(notebook: notebook, verified: verified)
+        let ownBinding: PaperBinding = BookBinding(notebook: notebook) == .spiral ? .spiral : .sewn
+        // The notebook's own size and binding are stored as "automatic", which keeps its measured sheet.
+        Picker("Size", selection: Binding(
+            get: { paper.size == .automatic ? ownSize ?? .automatic : paper.size },
+            set: { setting(\.size).wrappedValue = $0 == ownSize ? .automatic : $0 })) {
+            if ownSize == nil, let verified {
+                Text(String(format: "%.0f × %.0f mm", verified.widthPoints * 25.4 / 72,
+                            verified.heightPoints * 25.4 / 72)).tag(PaperSize.automatic)
+            }
+            ForEach(PaperSize.allCases.filter { $0 != .automatic }, id: \.self) { Text($0.title).tag($0) }
         }
         if paper.size == .custom {
             HStack {
@@ -182,8 +192,10 @@ struct PaperControls: View {
             Text("Opacity \(opacity * 100, specifier: "%.0f")%")
             Slider(value: $opacity, in: 0...1, step: 0.05).accessibilityLabel("Paper background opacity")
         }
-        Picker("Binding", selection: setting(\.binding)) {
-            ForEach(PaperBinding.allCases, id: \.self) { Text($0.title).tag($0) }
+        Picker("Binding", selection: Binding(
+            get: { paper.binding == .automatic ? ownBinding : paper.binding },
+            set: { setting(\.binding).wrappedValue = $0 == ownBinding ? .automatic : $0 })) {
+            ForEach(PaperBinding.allCases.filter { $0 != .automatic }, id: \.self) { Text($0.title).tag($0) }
         }
         Picker("Orientation", selection: setting(\.turn)) {
             ForEach(PageTurn.allCases, id: \.self) { Text($0.title).tag($0) }

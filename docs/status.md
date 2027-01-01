@@ -1,6 +1,7 @@
 # Status
 
 Version 0.1.0 (build 46): first public release. The interface and feature set are frozen.
+Build 47, not yet released, only simplifies menu and Pen Settings wording.
 
 ## Verified
 

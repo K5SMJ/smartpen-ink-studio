@@ -242,7 +242,6 @@ struct MainView: View {
             }
             Text("Memory: \(model.memory)")
             if let warning = model.memoryWarning { Text(warning).foregroundColor(.orange) }
-            Text("Power: \(model.powerSettings)")
             Text("Live: \(model.liveCaptureStatus) · \(model.livePacketCount) packet(s)")
             HStack {
                 Text("Offline inventory: \(model.inventoryStatus)")
@@ -335,19 +334,18 @@ struct MainView: View {
                     )) {
                         Text("On").tag(Optional(true))
                         Text("Off").tag(Optional(false))
-                        Text("Unknown").tag(nil as Bool?).disabled(true)
                     }
                 }
                 settingRow("Minutes of inactivity before the pen switches itself off. The original Neo Notes "
                            + "choices start at 10; shorter F110 intervals have not been verified.") {
                     Picker("Shutdown (min)", selection: settingBinding(
-                        current: model.classicStatus?.autoShutdownRaw.flatMap { [10, 20, 40, 60].contains($0) ? $0 : nil },
-                        setting: ClassicSetting.shutdownMinutes
+                        current: model.classicStatus?.autoShutdownRaw, setting: ClassicSetting.shutdownMinutes
                     )) {
-                        ForEach([10, 20, 40, 60], id: \.self) {
-                            Text("\($0)").tag(Optional(UInt16($0)))
+                        // A value set elsewhere is listed as the number it is.
+                        ForEach(Set([10, 20, 40, 60] + [model.classicStatus?.autoShutdownRaw].compactMap { $0 }).sorted(),
+                                id: \.self) {
+                            Text("\($0)").tag(Optional($0))
                         }
-                        Text("Other").tag(nil as UInt16?).disabled(true)
                     }
                 }
                 settingRow("The pen's pressure sensitivity level, 0 to 4.") {
@@ -356,19 +354,18 @@ struct MainView: View {
                         setting: ClassicSetting.sensitivity
                     )) {
                         ForEach(0...4, id: \.self) { Text("\($0)").tag(Optional(UInt16($0))) }
-                        Text("Other").tag(nil as UInt16?).disabled(true)
                     }
                 }
                 settingRow("Reported by the pen; it cannot be changed here.", enabled: false) {
-                    Picker("Acceleration (read-only)",
+                    Picker("Acceleration",
                            selection: .constant(binarySetting(model.classicStatus?.accelerationRaw))) {
                         Text("On").tag(Optional(true))
                         Text("Off").tag(Optional(false))
-                        Text("Unknown").tag(nil as Bool?)
                     }
                 }
-                Text(model.powerSettings).font(.caption)
-                Text(model.settingFeedback).font(.caption).textSelection(.enabled)
+                if !model.settingFeedback.isEmpty {
+                    Text(model.settingFeedback).font(.caption).textSelection(.enabled)
+                }
             }.frame(maxWidth: .infinity, alignment: .leading)
         } label: {
             HStack {

@@ -105,11 +105,11 @@ tools.
 **Paper**, in the right-hand panel, is remembered for each notebook and used for viewing,
 presentation and export. It never changes the recorded handwriting.
 
-- **Size**: **Automatic**, US Letter, A4, A5, Pocket / Memo, Handy, Professional, LAMY Digital,
-  College Note 1 or **Custom**. Automatic uses the measured size for the Pocket Note and College
-  Note 1; for other notebooks it uses the College Note 1 size, so choose yours.
+- **Size**: US Letter, A4, A5, Pocket / Memo, Handy, Professional, LAMY Digital, College Note 1 or
+  **Custom**. The Pocket Note and College Note 1 are recognized and already ticked; other notebooks
+  start at the College Note 1 size, so choose yours.
 - **Background**: printed layout, plain, lined, grid or dotted.
-- **Binding**: automatic, spiral, sewn or none.
+- **Binding**: spiral, sewn or none.
 - **Orientation**: portrait, or landscape with the page top to the left or right.
 
 Ink placement is verified only for the Pocket Note and College Note 1. On other paper it can be
@@ -122,7 +122,8 @@ slightly offset.
 
 Connect the pen, click **Present**, set up the pages, orientation, background, pen color, pen shape
 (Round or Calligraphy), thickness and screen, then **Start Presentation**. These are saved as your starting settings; ⇧⌘P starts
-straight away with them. **As Notebook** follows that notebook's **Paper** settings. The page fills
+straight away with them. Until you choose otherwise, each menu shows and follows the notebook's own
+setting. The page fills
 the screen at its true proportions with no visible border.
 
 **Orientation** says how you are holding the notebook: **Portrait — Binding Left** or **Right**,
@@ -132,7 +133,8 @@ the screen at its true proportions with no visible border.
   turn the leaf and write on the back, the view turns half a circle so the writing stays upright.
 - **Two-page spread** assumes the notebook is open flat; both pages turn together. The binding side
   is where a right-hand (odd) page has it.
-- If you keep the notebook open flat but want one page at a time, use **As Notebook**.
+- If you keep the notebook open flat but want one page at a time, choose **Portrait — Open Flat** (or
+  **Landscape — Open Flat**).
 
 - Writing appears as you draw, and the view follows the pen to another page.
 - Right-click to change the settings for this session only (pen color, shape and thickness apply to new

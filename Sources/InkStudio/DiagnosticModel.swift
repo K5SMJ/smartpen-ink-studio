@@ -71,7 +71,6 @@ final class DiagnosticModel: ObservableObject {
     @Published private(set) var firmware = "Unavailable"
     @Published private(set) var battery = "Unavailable"
     @Published private(set) var memory = "Unavailable"
-    @Published private(set) var powerSettings = "Unavailable"
     @Published private(set) var classicStatus: PenStatus?
     @Published private(set) var settingWriteInProgress = false
     @Published private(set) var settingFeedback = "Connect to read current pen settings"
@@ -389,7 +388,6 @@ final class DiagnosticModel: ObservableObject {
         firmware = "Unavailable"
         battery = "Unavailable"
         memory = "Unavailable"
-        powerSettings = "Unavailable"
         classicStatus = nil
         settingWriteInProgress = false
         settingFeedback = "Waiting for pen status"
@@ -585,9 +583,9 @@ final class DiagnosticModel: ObservableObject {
         case .status(let status):
             timeout?.invalidate()
             classicStatus = status
-            if !settingWriteInProgress { settingFeedback = "Selections show confirmed status readback" }
+            if !settingWriteInProgress { settingFeedback = "" }
             canSubmitPIN = false
-            authorization = "Authenticated (V1 status received)"
+            authorization = "Authenticated"
             handshake = "Ready"
             battery = status.batteryText
             memory = "\(status.memoryUsedRaw)% used"
@@ -595,10 +593,7 @@ final class DiagnosticModel: ObservableObject {
                let acceleration = status.accelerationRaw, let sensitivity = status.sensitivityRaw {
                 let power = autoPower == 1 ? "enabled" : (autoPower == 2 ? "disabled" : "unknown (\(autoPower))")
                 let accel = acceleration == 1 ? "enabled" : (acceleration == 2 ? "disabled" : "unknown (\(acceleration))")
-                powerSettings = "Auto-on \(power); auto-off \(shutdown) min; sensitivity \(sensitivity); acceleration \(accel)"
-                append("Power settings: \(powerSettings).")
-            } else {
-                powerSettings = "Not included in status"
+                append("Power settings: Auto-on \(power); auto-off \(shutdown) min; sensitivity \(sensitivity); acceleration \(accel).")
             }
             append("Classic status: battery \(status.batteryRaw), memory used \(status.memoryUsedRaw) (raw).")
             link.ready()

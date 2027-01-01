@@ -69,7 +69,7 @@ final class PresentSession: ObservableObject {
     @Published private(set) var notice: (text: String, color: UInt32?)?
     private var dismissal: DispatchWorkItem?
 
-    /// Moves the pen to the next choice. `notebookShape` is what "As Notebook" currently draws.
+    /// Moves the pen to the next choice. `notebookShape` is drawn until a shape is chosen.
     func advance(palette: [UInt32], notebookShape: InkLineStyle) {
         switch options.shortcut {
         case .off: return
@@ -77,7 +77,7 @@ final class PresentSession: ObservableObject {
             guard let color = PaperShortcut.next(options.shortcutColors, after: options.color) else { return }
             options.color = color
             let argb = UInt32(truncatingIfNeeded: color)
-            show(palette.firstIndex(of: argb).map { PresentPickers.name(argb, at: $0) } ?? "Saved Color", color: argb)
+            show(palette.firstIndex(of: argb).map { PresentPickers.name(argb, at: $0) } ?? "Custom Color", color: argb)
         case .thickness:
             guard let points = PaperShortcut.next(options.shortcutThicknesses, after: options.thickness),
                   let choice = PresentOptions.thicknesses.first(where: { $0.points == points }) else { return }
@@ -129,34 +129,55 @@ private struct PresentPickers: View {
         Picker("Pages", selection: $options.layout) {
             ForEach(BookDisplayStyle.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        Picker("Orientation", selection: $options.hold) {
-            Text("As Notebook").tag(PresentationHold?.none)
+        // An option not yet chosen follows the notebook; its menu ticks what that currently gives.
+        let notebook = model.selectedPage?.notebook
+        let paper = notebook.map(model.paper(for:)) ?? PaperSettings()
+        Picker("Orientation", selection: shown(\.hold, or: options.layout == .spread ? paper.turn.hold : nil)) {
+            // A single page of a notebook lying open flat, which none of the folded-back holds describes.
+            if options.layout == .single {
+                Text(paper.turn == .portrait ? "Portrait — Open Flat" : "Landscape — Open Flat")
+                    .tag(PresentationHold?.none)
+            }
             ForEach(PresentationHold.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
         }
-        Picker("Background", selection: $options.background) {
-            Text("As Notebook").tag(PaperBackground?.none)
+        Picker("Background", selection: shown(\.background, or: paper.background)) {
             ForEach(PaperBackground.allCases, id: \.self) { Text($0.title).tag(Optional($0)) }
         }
-        Picker("Pen Color", selection: $options.color) {
-            Text("Pen's Own Color").tag(0)
+        let ownColor = Int(notebook.flatMap { model.notebookColors[$0] } ?? 0xFF00_0000)
+        Picker("Pen Color", selection: Binding(
+            get: { options.color == 0 ? ownColor : options.color }, set: { options.color = $0 })) {
             ForEach(Array(palette.enumerated()), id: \.offset) { index, argb in
-                Label { Text(Self.name(argb, at: index)) } icon: { Image(nsImage: Self.swatch(argb)) }
-                    .labelStyle(.titleAndIcon)
-                    .tag(Int(argb))
+                colorChoice(argb, Self.name(argb, at: index))
             }
-            // A color saved from another notebook's swatches.
-            if options.color != 0, !palette.contains(UInt32(truncatingIfNeeded: options.color)) {
-                Text("Saved Color").tag(options.color)
+            // Colors in use that are not among this notebook's swatches.
+            ForEach(Set([ownColor, options.color]).subtracting(palette.map { Int($0) } + [0]).sorted(), id: \.self) {
+                colorChoice(UInt32(truncatingIfNeeded: $0), "Custom Color")
             }
         }
-        Picker("Pen Shape", selection: $options.shape) {
-            Text("As Notebook").tag(InkLineStyle?.none)
+        Picker("Pen Shape", selection: shown(\.shape, or: notebook.flatMap { model.notebookLineStyles[$0] } ?? .round)) {
             ForEach(InkLineStyle.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
         }
-        Picker("Thickness", selection: $options.thickness) {
-            Text("Notebook Thickness").tag(0.0)
-            ForEach(PresentOptions.thicknesses, id: \.points) { Text($0.title).tag($0.points) }
+        let ownPoints = notebook.flatMap { model.notebookThickness[$0] } ?? 2.2
+        let isPreset = PresentOptions.thicknesses.contains { $0.points == ownPoints }
+        let thicknesses: [(title: String, points: Double, tag: Double)] = (
+            PresentOptions.thicknesses.map { ($0.title, $0.points, $0.points) }
+            + (isPreset ? [] : [(String(format: "%g pt", ownPoints), ownPoints, 0.0)])
+        ).sorted { (a: (String, Double, Double), b: (String, Double, Double)) in a.1 < b.1 }
+        Picker("Thickness", selection: Binding(
+            get: { options.thickness == 0 && isPreset ? ownPoints : options.thickness },
+            set: { options.thickness = $0 })) {
+            ForEach(thicknesses, id: \.tag) { Text($0.title).tag($0.tag) }
         }
+    }
+
+    private func shown<Value>(_ key: WritableKeyPath<PresentOptions, Value?>, or own: Value?) -> Binding<Value?> {
+        Binding(get: { options[keyPath: key] ?? own }, set: { options[keyPath: key] = $0 })
+    }
+
+    private func colorChoice(_ argb: UInt32, _ name: String) -> some View {
+        Label { Text(name) } icon: { Image(nsImage: Self.swatch(argb)) }
+            .labelStyle(.titleAndIcon)
+            .tag(Int(argb))
     }
 
     private var palette: [UInt32] {

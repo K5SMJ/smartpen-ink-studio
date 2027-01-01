@@ -19,6 +19,22 @@ public enum PaperSize: String, Codable, CaseIterable, Sendable {
         }
     }
 
+    /// The listed size that is the notebook's own, so a menu can name it instead of "automatic".
+    /// Nil when its measured sheet matches no listed size.
+    public static func own(notebook: NotebookIdentity, verified: PaperGeometry?) -> PaperSize? {
+        switch notebook.key {
+        case "3-27-601": return .pocket
+        case "3-27-617": return .college
+        default: break
+        }
+        let sheet = PaperSettings().geometry(verified: verified)
+        return ([.college] + allCases).first {
+            guard let size = $0.millimetres else { return false }
+            return abs(size.width * 72 / 25.4 - sheet.widthPoints) < 2
+                && abs(size.height * 72 / 25.4 - sheet.heightPoints) < 2
+        }
+    }
+
     /// Width and height in millimetres of the fixed sizes.
     public var millimetres: (width: Double, height: Double)? {
         switch self {
@@ -54,6 +70,15 @@ public enum PageTurn: String, Codable, CaseIterable, Sendable {
         case .portrait: return 0
         case .topLeft: return -90
         case .topRight: return 90
+        }
+    }
+
+    /// The presentation hold that turns a spread the same way.
+    public var hold: PresentationHold {
+        switch self {
+        case .portrait: return .bindingLeft
+        case .topLeft: return .bindingBottom
+        case .topRight: return .bindingTop
         }
     }
 

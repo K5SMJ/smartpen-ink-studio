@@ -245,7 +245,7 @@ public final class ClassicPenClient: NSObject, IOBluetoothRFCOMMChannelDelegate 
             guard !initialized else { return }
             initialized = true
             let firmware = String(decoding: payload[10..<15].prefix { $0 != 0 }, as: UTF8.self)
-            onEvent?(.firmware(firmware + " (Classic short version)"))
+            onEvent?(.firmware(firmware))
             let now = Date()
             let milliseconds = UInt64(now.timeIntervalSince1970 * 1000)
             let timezone = Int32(TimeZone.current.secondsFromGMT(for: now) * 1000)
