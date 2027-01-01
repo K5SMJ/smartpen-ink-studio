@@ -311,18 +311,19 @@ struct InkControls: View {
                 .accessibilityLabel("Ink thickness")
                 .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
             Text("Color")
-            // One very dark box: fixed black over red, then two editable rows of eight.
-            // Measurements are in units of a 1462 x 266 drawing, so the box scales with the panel.
+            // One dark gray box: fixed black over red, then two editable rows of eight, with the same
+            // gap everywhere. Measurements are in units of a 1462 x 280 drawing, so it scales with the panel.
             GeometryReader { box in
                 let unit = box.size.width / 1462
-                HStack(spacing: 30 * unit) {
-                    VStack(spacing: 10 * unit) {
+                let gap = 24 * unit
+                HStack(spacing: gap) {
+                    VStack(spacing: gap) {
                         ForEach(palette.indices.prefix(2), id: \.self) { swatch(palette[$0], index: $0) }
                     }
                     .frame(width: 276 * unit)
-                    VStack(spacing: 10 * unit) {
+                    VStack(spacing: gap) {
                         ForEach(Array(stride(from: 2, to: palette.count, by: 8)), id: \.self) { start in
-                            HStack(spacing: 21 * unit) {
+                            HStack(spacing: gap) {
                                 ForEach(start..<min(start + 8, palette.count), id: \.self) {
                                     swatch(palette[$0], index: $0)
                                 }
@@ -330,10 +331,10 @@ struct InkControls: View {
                         }
                     }
                 }
-                .padding(24 * unit)
-                .background(Color(argb: 0xFF181818))
+                .padding(gap)
+                .background(Color(argb: 0xFF484848))
             }
-            .aspectRatio(1462 / 266, contentMode: .fit)
+            .aspectRatio(1462 / 280, contentMode: .fit)
         }
         .disabled(!canStyle)
         HStack {
