@@ -479,7 +479,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                     .help("Export images and video (⌘E)")
                 Toggle(isOn: $textMode) { Label("Text", systemImage: "text.viewfinder") }
                     .toggleStyle(.button)
-                    .help("Highlight recognised words to select, correct and export them")
+                    .help("Highlight recognized words to select, correct and export them")
             }
             Menu("Files") {
                 Button("Import backup folder…") { model.chooseFolder() }.disabled(model.importing)

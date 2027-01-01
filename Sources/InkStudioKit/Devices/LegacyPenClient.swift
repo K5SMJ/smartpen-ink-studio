@@ -140,7 +140,7 @@ public final class LegacyPenClient: NSObject {
         }
         onEvent?(.diagnostic("Writing SDK all-notebooks filter to 18F5/2AB2."))
         guard !failed, !stopping, peripheral === self.peripheral else {
-            throw LegacyError.bluetooth("Notebook filter write cancelled")
+            throw LegacyError.bluetooth("Notebook filter write canceled")
         }
         peripheral.writeValue(data, for: characteristic, type: .withResponse)
     }
@@ -157,12 +157,12 @@ public final class LegacyPenClient: NSObject {
         onEvent?(.offlineInventoryStarted)
         guard !failed, !stopping, peripheral === self.peripheral else {
             inventoryActive = false
-            throw LegacyError.bluetooth("Offline inventory request cancelled")
+            throw LegacyError.bluetooth("Offline inventory request canceled")
         }
         onEvent?(.diagnostic("Writing offline notebook list request 00 to 18F2/2AC1."))
         guard !failed, !stopping, peripheral === self.peripheral else {
             inventoryActive = false
-            throw LegacyError.bluetooth("Offline inventory request cancelled")
+            throw LegacyError.bluetooth("Offline inventory request canceled")
         }
         peripheral.writeValue(Data([0]), for: characteristic, type: .withResponse)
         inventoryTimer?.invalidate()
@@ -262,7 +262,7 @@ extension LegacyPenClient: ReadyTransport {
         }
         onEvent?(.diagnostic("Writing ready response 01 to 18F5/2AB4 with response."))
         guard !failed, !stopping, peripheral === self.peripheral else {
-            throw LegacyError.bluetooth("Ready exchange cancelled before write")
+            throw LegacyError.bluetooth("Ready exchange canceled before write")
         }
         peripheral.writeValue(Data([1]), for: characteristic, type: .withResponse)
     }

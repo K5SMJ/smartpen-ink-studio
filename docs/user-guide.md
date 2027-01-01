@@ -52,7 +52,7 @@ tools.
 
 ## Selecting
 
-Pages, ink and recognised words are separate selections that use the usual Mac keys:
+Pages, ink and recognized words are separate selections that use the usual Mac keys:
 
 | Action | Keys |
 | --- | --- |

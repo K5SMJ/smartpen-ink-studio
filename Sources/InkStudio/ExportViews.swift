@@ -364,7 +364,7 @@ struct ExportSheet: View {
                 }
                 result = work.count == 1 ? "Saved \(work[0].url.lastPathComponent)" : "Saved \(done) files"
             } catch is CancellationError {
-                result = "Export cancelled" + (done > 0 ? " after \(done) file(s)" : "")
+                result = "Export canceled" + (done > 0 ? " after \(done) file(s)" : "")
             } catch {
                 result = "Export failed: \(error.localizedDescription)"
             }
