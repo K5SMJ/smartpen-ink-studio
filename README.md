@@ -14,6 +14,8 @@ SmartPen Ink Studio turns the pages you write with a Neo smartpen into notebooks
 free, open source, and works without an account, a phone or a cloud service. Use it to keep your
 notebooks, teach with a live page on the projector, or turn a drawing into an animation.
 
+![Notebook workspace with pages, playback and two named sequences](docs/images/notebook.png)
+
 ## What you can do
 
 - **Capture** writing live, or import what the pen stored while you were away from the Mac.
@@ -24,6 +26,8 @@ notebooks, teach with a live page on the projector, or turn a drawing into an an
 - **Export** PNG, PDF, SVG, text, MP4 and ProRes, and back everything up to one file.
 
 Edits never change your captured handwriting.
+
+![Pen Settings with connection, pen options and diagnostic log](docs/images/pen-settings.png)
 
 ## Supported pens
 
