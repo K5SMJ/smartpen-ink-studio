@@ -4,6 +4,7 @@
 
 - Notebooks can be renamed: double-click the name.
 - Paper sizes are listed by their dimensions.
+- Removed the toolbar's Files button; backups are in the File menu.
 - Undo and Redo buttons in the toolbar.
 - Envelope taps saved as ink are hidden while presenting with the Envelope Icon on.
 - Menus list only real choices and tick the one in use: removed As Notebook, Pen's Own Color,

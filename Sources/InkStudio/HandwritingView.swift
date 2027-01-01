@@ -532,10 +532,6 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 .disabled(page == nil)
                 .help("Save as PNG, PDF, SVG or text (⌘E)")
             }
-            Menu("Files") {
-                Button("Save Backup…") { model.saveBackup() }.disabled(model.pages.isEmpty)
-                Button("Open Backup…") { model.openBackup() }
-            }.fixedSize()
             if hasContent {
                 Button { showPlaybackBar.toggle() } label: { Image(systemName: "rectangle.bottomthird.inset.filled") }
                     .help("Show or hide the playback bar")

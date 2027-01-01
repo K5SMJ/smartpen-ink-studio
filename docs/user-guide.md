@@ -307,9 +307,9 @@ backups, imported paper artwork, your PIN and the log. Exports and **Save Backup
 choose. macOS keeps a few files of its own for any app (view settings, window positions, caches, the
 Bluetooth permission and an installer receipt); uninstalling removes all but the receipt.
 
-- **Files > Save Backup…** (⇧⌘S) writes one `.zip` holding all notebooks, edits and recognized text,
+- **File > Save Backup…** (⇧⌘S) writes one `.zip` holding all notebooks, edits and recognized text,
   and each book's line style and paper settings.
-- **Files > Open Backup…** (⇧⌘O) adds its writing to this Mac. If your edits differ from the backup's,
+- **File > Open Backup…** (⇧⌘O) adds its writing to this Mac. If your edits differ from the backup's,
   you choose which to keep; a safety backup is saved first if you use the backup's.
 
 A backup holds your handwriting, so treat it as private. It does not include imported paper artwork,

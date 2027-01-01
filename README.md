@@ -82,7 +82,7 @@ the size under **Paper** and expect ink to be slightly offset.
 - No account, cloud, tracking or mobile app. Text recognition runs on your Mac.
 - Everything is saved in `~/SmartPen Ink Studio` in your home folder.
 - **The NWP-F110 clears its stored writing when it connects and syncs.** That is how the pen works,
-  so your Mac holds the only copy. Use **Files → Save Backup…** regularly.
+  so your Mac holds the only copy. Use **File → Save Backup…** regularly.
 - If you let the app remember a pen PIN, it is saved unencrypted in that folder, readable only by
   your user account.
 
