@@ -141,7 +141,12 @@ private struct PresentPickers: View {
         // An option not yet chosen follows the notebook; its menu ticks what that currently gives.
         let notebook = model.selectedPage?.notebook
         let paper = notebook.map(model.paper(for:)) ?? PaperSettings()
-        Picker("Orientation", selection: shown(\.hold, or: paper.turn.hold)) {
+        // The tick changes sides between front and back pages.
+        let page = model.selectedPage?.page ?? 1
+        let spread = options.layout == .spread
+        Picker("Orientation", selection: Binding<PresentationHold?>(
+            get: { (options.hold ?? paper.turn.hold).pictured(onPage: page, spread: spread) },
+            set: { options.hold = $0?.pictured(onPage: page, spread: spread) })) {
             ForEach(PresentationHold.allCases, id: \.self) { $0.icon.tag(Optional($0)) }
         }
         Picker("Background", selection: shown(\.background, or: paper.background)) {
@@ -740,8 +745,7 @@ struct PresentationCanvas: View {
     }
 
     private func degrees(for page: PageIdentity) -> Double {
-        options.hold?.degrees(page: page.page, spread: options.layout == .spread)
-            ?? model.paper(for: page.notebook).turn.degrees
+        options.hold?.degrees ?? model.paper(for: page.notebook).turn.degrees
     }
 
     private func book(_ geometry: PaperGeometry, degrees: Double, in viewport: CGSize) -> some View {

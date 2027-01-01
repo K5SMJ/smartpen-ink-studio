@@ -139,12 +139,11 @@ the screen at its true proportions with no visible border.
 **Orientation** says how you are holding the notebook. Each picture is a page with a line on its
 binding side: left or right (portrait), top or bottom (landscape). It affects only the presentation.
 Until you choose one, every page is shown upright, as in the main window. Your choice is
-remembered for later presentations and full-screen playback, in every notebook, and applies to
-whichever page you turn to.
+remembered for later presentations and full-screen playback, in every notebook.
 
-- **Single page**, once you have chosen, assumes the notebook is folded back, with the binding
-  staying on that side. When you turn the leaf and write on the back, the view turns half a circle so
-  the writing stays upright.
+- **Single page**: the picture shows the binding for the page on screen. Backs of leaves are bound on
+  the opposite side, so when you turn to one the ticked picture switches (left and right, or top and
+  bottom) and the writing stays the same way up.
 - **Two-page spread** assumes the notebook is open flat; both pages turn together. The binding side
   is where a right-hand (odd) page has it.
 

@@ -11,20 +11,26 @@ public enum PresentationHold: String, CaseIterable, Sendable {
         }
     }
 
-    /// Degrees clockwise to turn a recorded page so writing on it reads upright.
-    ///
-    /// Odd pages are front faces, bound on their left edge; even pages are backs, bound on their right.
-    /// A single page is folded back with the binding kept on the chosen side, so backs turn half a
-    /// circle further. A spread is open flat and both its pages turn together.
-    public func degrees(page: UInt32, spread: Bool) -> Double {
-        let front: Double
+    /// Degrees clockwise to turn every page, named by where a front (odd) page has its binding.
+    public var degrees: Double {
         switch self {
-        case .bindingLeft: front = 0
-        case .bindingRight: front = 180
-        case .bindingTop: front = 90
-        case .bindingBottom: front = -90
+        case .bindingLeft: return 0
+        case .bindingRight: return 180
+        case .bindingTop: return 90
+        case .bindingBottom: return -90
         }
-        if spread || page % 2 == 1 { return front }
-        return front > 0 ? front - 180 : front + 180
+    }
+
+    /// The picture for this turn with `page` on screen. Backs (even pages) are bound on the opposite
+    /// side, so the picture switches while the writing stays put. A spread is pictured by its front page.
+    /// Applying it again converts a picture picked on that page back.
+    public func pictured(onPage page: UInt32, spread: Bool) -> PresentationHold {
+        guard !spread, page % 2 == 0 else { return self }
+        switch self {
+        case .bindingLeft: return .bindingRight
+        case .bindingRight: return .bindingLeft
+        case .bindingTop: return .bindingBottom
+        case .bindingBottom: return .bindingTop
+        }
     }
 }

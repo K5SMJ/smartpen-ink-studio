@@ -555,17 +555,19 @@ enum HandwritingChecks {
     }
 
     static func presentationHold() throws {
-        // Consecutive physical pages 10 (back face) and 11 (front face).
-        let expected: [PresentationHold: (back: Double, front: Double)] = [
-            .bindingLeft: (180, 0), .bindingRight: (0, 180), .bindingTop: (-90, 90), .bindingBottom: (90, -90)]
-        for (hold, turns) in expected {
-            try require(hold.degrees(page: 10, spread: false) == turns.back
-                            && hold.degrees(page: 11, spread: false) == turns.front
-                            && hold.degrees(page: 12, spread: false) == turns.back,
-                        "\(hold.title) did not alternate between page faces")
-            try require(hold.degrees(page: 10, spread: true) == turns.front
-                            && hold.degrees(page: 11, spread: true) == turns.front,
-                        "\(hold.title) turned the two pages of an open book differently")
+        // Physical pages 10 (back face) and 11 (front face): same turn, the pictured binding switches.
+        let expected: [PresentationHold: (turn: Double, back: PresentationHold)] = [
+            .bindingLeft: (0, .bindingRight), .bindingRight: (180, .bindingLeft),
+            .bindingTop: (90, .bindingBottom), .bindingBottom: (-90, .bindingTop)]
+        for (hold, wanted) in expected {
+            try require(hold.degrees == wanted.turn, "\(hold.title) turns the wrong way")
+            try require(hold.pictured(onPage: 10, spread: false) == wanted.back
+                           && hold.pictured(onPage: 11, spread: false) == hold,
+                        "\(hold.title) did not switch binding sides between page faces")
+            try require(wanted.back.pictured(onPage: 10, spread: false) == hold,
+                        "\(hold.title) picked on a back page was not stored for the front")
+            try require(hold.pictured(onPage: 10, spread: true) == hold,
+                        "\(hold.title) switched sides in an open book")
         }
     }
 

@@ -2,8 +2,9 @@
 
 ## Unreleased
 
-- The orientation chosen while presenting or playing full screen is remembered, and still turns
-  back pages upright.
+- The orientation chosen while presenting or playing full screen is remembered.
+- In Single layout, turning between front and back pages now keeps the writing upright and switches
+  the ticked binding side, instead of turning the page half a circle.
 
 ## 1.0.0
 
