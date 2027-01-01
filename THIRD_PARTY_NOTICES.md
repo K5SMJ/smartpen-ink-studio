@@ -19,10 +19,11 @@ No third-party packages or binaries are included.
 - [Open Smart Pen](https://github.com/opensmartpen/opensmartpen/tree/f7310dae2e6bd2002eb1762bfacfad21d157c870)
   (Apache-2.0, Copyright 2026 Apoco s.r.o.): the starting point of this project's research, and the
   reference for how to drive the Neo SDK; no code is copied.
-- Cover thumbnails and book framing are drawn by this project. The cover patterns imitate NeoLAB's
-  designs and need a rights review before public release.
+- Cover thumbnails and book framing are drawn by this project's code. The two cover patterns resemble
+  the covers of the notebooks they stand for; they contain no NeoLAB artwork, logos or lettering.
 - The app icon in `Resources/` was supplied by the author.
 - Notebook names and page dimensions for two NeoLAB products are factual references. NeoLAB page
   backgrounds, definition files, apps and firmware are not included and must not be added.
 
-NeoLAB, Neo smartpen and Ncode are their owners' marks. This project is not affiliated with NeoLAB.
+NeoLAB, Neo smartpen, Ncode, LAMY and Moleskine are their owners' marks. This project is not
+affiliated with or endorsed by their owners.

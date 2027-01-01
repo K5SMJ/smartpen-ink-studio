@@ -37,8 +37,8 @@ Installation and the Gatekeeper approval are described in the [user guide](user-
 The icon is `Resources/AppIcon.icns` (master: `Resources/AppIcon-1024.png`). It is drawn on a rounded
 tile because recent macOS versions put free-form icons on a tile of their own.
 
-The app is GPL-3.0: whoever receives the installer or image must also be offered the matching source. While this
-repository is private, send the source with it or grant access.
+The app is GPL-3.0: whoever receives the installer or image must also be offered the matching source.
+Publish each release from a tag in the public repository; the license texts are inside the app.
 
 ## Developer ID and notarization (optional)
 
@@ -56,4 +56,5 @@ This path has not been run: the project has no signing identity.
 
 See the release blockers in [status.md](status.md). Set `CFBundleShortVersionString` and
 `CFBundleVersion` in `AppInfo.plist`, update `CHANGELOG.md`, run the checks from a fresh clone and
-complete the hardware checklist.
+complete the hardware checklist. Write the notes in `docs/releases/`, replace `@SHA256@` there with
+the checksums `scripts/package.sh` prints, and publish them with the installer and disk image.

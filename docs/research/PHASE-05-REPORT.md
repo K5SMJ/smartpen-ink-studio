@@ -24,7 +24,7 @@ over from Phase 04 remains open.
 | Navigation | Reopens on the notebook and page last viewed |
 | Identity | Renamed to SmartPen Ink Studio (build 35), with first-launch copy of existing data |
 
-Edits are stored apart from the captured writing: see [the design notes](../phase-05.md) and
+Edits are stored apart from the captured writing: see [the design notes](PHASE-05-DESIGN.md) and
 [archive format](../archive-format.md).
 
 ## Faults found in use and fixed

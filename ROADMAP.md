@@ -1,23 +1,18 @@
 # Roadmap
 
-## Phase 04 — Identity and release preparation (in progress)
-Done: migration, rename, remembered PINs, independent build, documented archive format, packaging scripts.
-Remaining: see the release blockers in [docs/status.md](docs/status.md).
+## 0.1.0: first public release
 
-Target: v0.1.0 developer preview, macOS first.
+The feature set and interface are frozen for this release.
 
-## Phase 05 — Ink editing, sequencing and export (development complete)
-Done: deletion and restore, shared page and timeline selection, segments and trimming, linked color swatches, SVG, PNG, PDF, MP4 and ProRes 4444 export. Remaining: export and hardware verification. See [report](docs/research/PHASE-05-REPORT.md).
+## Next
 
-## Phase 06 — Live presentation and paper library (development complete)
-Done: presentation mode, binding-aware orientation, per-notebook paper, PIN storage without Keychain prompts. Remaining: pen and paper verification. See [report](docs/research/PHASE-06-REPORT.md) and the [final report](docs/research/PHASE-06-FINAL-REPORT.md).
+Driven by what people report. Likely candidates:
 
-## Phase 07 — Icon, universal build and distribution (development complete)
-Done: app icon, universal disk image, installation notes. Remaining: a second Mac and real Intel hardware.
+- Move Experimental pens to Verified as owners report results.
+- Fix bugs found on other Macs and pens.
+- Developer ID signing and notarization, so the installer opens without approval.
 
-## Phase 08 — Device compatibility (development complete)
-Done: other Bluetooth LE Neo pens as **Experimental**, using Neo's SDK. Remaining: reports from owners.
-See [device compatibility](docs/devices/README.md).
+Other platforms (a Windows port or a browser viewer) will be considered if there is real demand.
+Browser-only live F110 connectivity is not assumed.
 
-## Phase 09 — Platform evaluation
-Evaluate a native Windows port and browser-based notebook viewer. Browser-only live F110 connectivity is not assumed. No parallel UI rewrite is planned now.
+Completed development phases are described in the [research archive](docs/research/README.md).

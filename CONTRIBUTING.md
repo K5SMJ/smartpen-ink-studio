@@ -1,6 +1,8 @@
 # Contributing
 
-The project is in pre-release development. Prefer small, testable changes that preserve existing behavior.
+Bug reports, ideas and pen compatibility reports are as welcome as code; use the issue forms. The most
+needed help is trying an [experimental pen](docs/devices/README.md). Prefer small, testable changes that
+preserve existing behavior.
 
 - Read AGENTS.md and the architecture and device notes.
 - Keep platform-neutral handwriting logic separate from operating-system services where practical.

@@ -1,6 +1,7 @@
 # User guide
 
-SmartPen Ink Studio runs on macOS 13 or later and currently supports the Neo N2 (NWP-F110).
+SmartPen Ink Studio runs on macOS 13 or later. It is verified with the Neo N2 (NWP-F110); other Neo
+Bluetooth LE pens are [experimental](devices/README.md).
 
 ## Install
 
@@ -289,8 +290,9 @@ capturing while it is open.
 
 Connection details, pen settings and the diagnostic log. Choosing a setting writes it to the pen and
 is shown only after the pen confirms it. Leave **Notebooks to report** on the default unless a
-notebook is missing. The log can contain handwriting packet data: treat copies as private. It is kept
-at `~/SmartPen Ink Studio/diagnostic.log`.
+notebook is missing. The log leaves out Bluetooth addresses, raw packet data and account names, and
+never records your PIN; still look through a copy before sharing it. It is kept at
+`~/SmartPen Ink Studio/diagnostic.log`.
 
 ## Your files
 

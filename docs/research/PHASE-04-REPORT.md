@@ -62,7 +62,7 @@ on firmware 1.05) come from the research app, not this renamed build.
 | Cross-platform readiness | Portable logic in `InkStudioKit`, documented format; no other platform work |
 | Resources and release preparation | Partial: see blockers |
 | Documentation | Done |
-| Phase 05 preparation | Constraints recorded in [phase-05.md](../phase-05.md) |
+| Phase 05 preparation | Constraints recorded in [phase-05.md](PHASE-05-DESIGN.md) |
 
 ## Release blockers
 

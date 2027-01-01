@@ -1,6 +1,9 @@
 # Research archive
 
-Historical Phase 00–03 reports, copied unchanged after a privacy review. They describe the
+Completed development reports. The [Phase 05 design notes](PHASE-05-DESIGN.md) and the
+[pre-release changelog](PRE-RELEASE-CHANGELOG.md) are here too.
+
+The Phase 00–03 reports were copied unchanged after a privacy review. They describe the
 research workspace: relative links to `NeoSmartpenMac/`, `opensmartpen/`, `references/` and
 `Firmware-research/` do not resolve here, and their status and behavior statements may be out of date.
 Current status is in [../status.md](../status.md). [Phase 04](PHASE-04-REPORT.md),

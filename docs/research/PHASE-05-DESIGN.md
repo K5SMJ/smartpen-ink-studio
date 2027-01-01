@@ -13,4 +13,4 @@ Implemented. Three layers stay separate:
 - `InkRenderer` draws the preview and every export format.
 - Regression checks `inkSequence` and `export` cover segmentation and read back exported video.
 
-Outstanding: hands-on testing and the hardware checklist in [status](status.md).
+Outstanding: hands-on testing and the hardware checklist in [status](../status.md).
