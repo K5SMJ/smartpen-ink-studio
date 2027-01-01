@@ -73,13 +73,19 @@ public struct InkRenderer {
     private let paperOpacity: Double
 
     /// `omitted` is writing left out of this export; the pauses it leaves are shortened.
+    /// `turn` turns the output; `paper` is then supplied already turned, and `custom` is in turned points.
     public init(page: InkPage, omitted: [InkStroke] = [], geometry: PaperGeometry, style: PageInkStyle,
                 thickness: Double, lineStyle: InkLineStyle, settings: InkExportSettings,
-                paper: CGImage? = nil, paperOpacity: Double = 1) {
+                paper: CGImage? = nil, paperOpacity: Double = 1, turn: PageTurn = .portrait) {
         self.settings = settings
         self.paper = paper
         self.paperOpacity = paperOpacity
-        pageSize = CGSize(width: geometry.widthPoints, height: geometry.heightPoints)
+        let upright = CGSize(width: geometry.widthPoints, height: geometry.heightPoints)
+        pageSize = turn.size(upright)
+        func place(_ point: InkPoint) -> CGPoint {
+            turn.point(geometry.location(dotX: point.coordinateX, dotY: point.coordinateY, zoom: 1), in: upright)
+        }
+        func turned(_ points: [CGPoint]) -> [CGPoint] { points.map { turn.point($0, in: upright) } }
         let video = settings.format.isVideo
         timeline = InkPlaybackTimeline(
             page: page,
@@ -90,18 +96,21 @@ public struct InkRenderer {
         for entry in timeline.strokes {
             let own = style.style(for: entry.stroke.contentKey)
             let thickness = own.thickness ?? thickness, shape = own.shape ?? lineStyle
-            var previous: (at: CGPoint, width: Double)?
+            var previous: (at: CGPoint, upright: CGPoint, width: Double)?
             for point in entry.stroke.points {
-                let at = geometry.location(dotX: point.coordinateX, dotY: point.coordinateY, zoom: 1)
+                let at = place(point)
                 let width = InkRendering.width(thickness: thickness, pressure: point.pressure)
                 let kind: InkShape.Kind?
+                // Nib outlines are shaped upright and then turned, so they match the turned page on screen.
                 if let previous {
-                    kind = shape == .round ? .line(previous.at, at, width: width) : .polygon(
-                        InkRendering.calligraphyOutline(from: previous.at, to: at,
-                                                        startWidth: previous.width, endWidth: width))
+                    kind = shape == .round ? .line(previous.at, at, width: width) : .polygon(turned(
+                        InkRendering.calligraphyOutline(from: previous.upright, to: geometry.location(
+                            dotX: point.coordinateX, dotY: point.coordinateY, zoom: 1),
+                                                        startWidth: previous.width, endWidth: width)))
                 } else if entry.stroke.points.count == 1 {
-                    kind = shape == .round ? .dot(at, diameter: width) : .polygon(
-                        InkRendering.calligraphyOutline(from: at, to: at, startWidth: width, endWidth: width))
+                    let start = geometry.location(dotX: point.coordinateX, dotY: point.coordinateY, zoom: 1)
+                    kind = shape == .round ? .dot(at, diameter: width) : .polygon(turned(
+                        InkRendering.calligraphyOutline(from: start, to: start, startWidth: width, endWidth: width)))
                 } else {
                     kind = nil
                 }
@@ -109,7 +118,7 @@ public struct InkRenderer {
                     shapes.append(InkShape(kind: kind, color: entry.stroke.color,
                                            seconds: entry.timeSeconds(for: point)))
                 }
-                previous = (at, width)
+                previous = (at, geometry.location(dotX: point.coordinateX, dotY: point.coordinateY, zoom: 1), width)
             }
         }
         self.shapes = shapes.enumerated().sorted {
@@ -121,11 +130,7 @@ public struct InkRenderer {
         switch settings.bounds {
         case .page: break
         case .content:
-            let points = timeline.strokes.flatMap { entry in
-                entry.stroke.points.map {
-                    geometry.location(dotX: $0.coordinateX, dotY: $0.coordinateY, zoom: 1)
-                }
-            }
+            let points = timeline.strokes.flatMap { $0.stroke.points.map(place) }
             if let first = points.first {
                 crop = points.reduce(CGRect(origin: first, size: .zero)) {
                     $0.union(CGRect(origin: $1, size: .zero))

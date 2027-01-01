@@ -6,7 +6,6 @@ import SwiftUI
 struct LibraryPanel: View {
     @ObservedObject var model: HandwritingModel
     @AppStorage("neoLegacyOnlyInkThumbnails") private var onlyInk = false
-    @AppStorage("neoLegacyShowPaperBackground") private var showPaperBackground = true
     @AppStorage("neoLegacyTextMode") private var textMode = false
     @AppStorage(TextScope.key) private var textScope = TextScope.page
     @State private var anchor: PageIdentity?
@@ -94,10 +93,10 @@ struct LibraryPanel: View {
 
     private var thumbnails: some View {
         let notebook = model.selectedPage?.notebook
+        let definitions = notebook.map(model.definitions) ?? [:]
         let imported = Dictionary(uniqueKeysWithValues: model.pages.filter { $0.identity.notebook == notebook }
             .map { ($0.identity.page, $0) })
-        let catalog = model.paperDefinitions.keys.filter { $0.notebook == notebook }.map(\.page)
-        let layout = BookPageLayout(catalogPages: catalog.isEmpty ? Array(imported.keys) : catalog)
+        let layout = BookPageLayout(catalogPages: Array(definitions.keys))
         let spreads = onlyInk ? layout.spreads.filter { $0.pages.contains { imported[$0].map(model.hasInk) == true } }
             : layout.spreads
         return ScrollViewReader { proxy in
@@ -135,16 +134,15 @@ struct LibraryPanel: View {
         let width = 96.0
         if let number, let notebook = model.selectedPage?.notebook {
             let identity = PageIdentity(section: notebook.section, owner: notebook.owner, note: notebook.note, page: number)
-            let definition = model.paperDefinitions[identity]
+            let definition = model.definition(for: identity)
             let selected = model.selectedPage == identity
             let chosen = model.chosenPages.contains(identity)
             // One outline: the multiple selection if there is one in this notebook, else the open page.
             let outlined = model.chosenPages.contains { $0.notebook == notebook } ? chosen : selected
             Button { click(identity) } label: {
                 VStack(spacing: 2) {
-                    PageThumbnail(page: imported[number].map(model.inked), geometry: definition?.geometry,
-                                  background: showPaperBackground
-                                    ? definition?.backgroundFileName.flatMap { model.paperBackgrounds[$0] } : nil,
+                    PageThumbnail(page: imported[number].map(model.inked), geometry: definition.geometry,
+                                  background: model.background(for: identity),
                                   width: width)
                         .equatable()
                         .overlay(Rectangle().stroke(outlined ? Color.accentColor : .clear, lineWidth: 3))

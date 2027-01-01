@@ -8,12 +8,15 @@ public enum NotebookBackup {
         public let owner: UInt32
         public let note: UInt32
         public let style: InkStyle
+        /// Absent in backups made before paper could be chosen.
+        public let paper: PaperSettings?
 
-        public init(_ notebook: NotebookIdentity, style: InkStyle) {
+        public init(_ notebook: NotebookIdentity, style: InkStyle, paper: PaperSettings? = nil) {
             section = notebook.section
             owner = notebook.owner
             note = notebook.note
             self.style = style
+            self.paper = paper
         }
 
         public var notebook: NotebookIdentity { NotebookIdentity(section: section, owner: owner, note: note) }

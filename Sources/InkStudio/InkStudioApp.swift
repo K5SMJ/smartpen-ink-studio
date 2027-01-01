@@ -53,6 +53,8 @@ struct InkStudioApp: App {
                     if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
                 }
                 .keyboardShortcut("k")
+                Button("Start Presentation") { PresentationWindow.show(pen: model) }
+                    .keyboardShortcut("p", modifiers: [.command, .shift])
                 Button("Import Stored Writing") { model.refreshAndImportOffline() }
                     .keyboardShortcut("i", modifiers: [.command, .shift])
                     .disabled(!model.penHasStoredWriting)
@@ -97,6 +99,7 @@ struct MainView: View {
                         if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
                     }
                     .help(model.canDisconnect ? "Disconnect the pen (⌘K)" : "Connect your pen (⌘K)")
+                    PresentButton(pen: model)
                     // While the import prompt is showing, it already offers this.
                     if model.penHasStoredWriting, model.importPromptDismissed {
                         Button("Import from Pen") { model.refreshAndImportOffline() }

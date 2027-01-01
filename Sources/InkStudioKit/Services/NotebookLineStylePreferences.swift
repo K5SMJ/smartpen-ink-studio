@@ -38,6 +38,27 @@ public final class NotebookLineStylePreferences {
         else { defaults.removeObject(forKey: colorKey(notebook)) }
     }
 
+    /// Books without their own paper start from the earlier shared "Printed lines" and "Clean page" choices.
+    public func paper(for notebook: NotebookIdentity) -> PaperSettings {
+        if let data = defaults.data(forKey: paperKey(notebook)),
+           let paper = try? JSONDecoder().decode(PaperSettings.self, from: data) { return paper }
+        var paper = PaperSettings()
+        if defaults.object(forKey: "neoLegacyShowPaperBackground") as? Bool == false { paper.background = .plain }
+        if defaults.bool(forKey: "neoLegacyCleanPage") {
+            paper.binding = .none
+            paper.background = .plain
+        }
+        return paper
+    }
+
+    public func setPaper(_ paper: PaperSettings, for notebook: NotebookIdentity) {
+        defaults.set(try? JSONEncoder().encode(paper), forKey: paperKey(notebook))
+    }
+
+    private func paperKey(_ notebook: NotebookIdentity) -> String {
+        "inkStudioNotebookPaper.\(notebook.key)"
+    }
+
     private func colorKey(_ notebook: NotebookIdentity) -> String {
         "inkStudioNotebookInkColor.\(notebook.key)"
     }

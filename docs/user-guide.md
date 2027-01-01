@@ -33,7 +33,7 @@ again; do not assume the pen still holds everything.
 Notebooks and page thumbnails are on the left, the open book in the middle, display and ink controls
 on the right, and playback and zoom below. Panels can be hidden and resized settings are remembered.
 
-- **Single page** or **Two-page spread**, **Show pages below**, **Clean page** (ink on plain white).
+- **Single page** or **Two-page spread**, **Show pages below**.
 - **Ink**: shape, thickness and color for the book, a page or selected strokes (see below).
 - **Play** (⌘↩) replays in the original timing. **Shorten long pauses** caps pen-up gaps only.
 - **Fit** (⌘0), **100%** (⌘1), previous and next page (⌘[ and ⌘]). The page and zoom bar stays at
@@ -49,6 +49,38 @@ show the controls (⌥⌘B); **Sequencer** twirls down below it (⌥⌘T). Both 
 
 In the page list, a plain click opens a page. **Use for Text** reads the selected pages with the text
 tools.
+
+## Paper
+
+**Paper**, in the right-hand panel, is remembered for each notebook and used for viewing,
+presentation and export. It never changes the recorded handwriting.
+
+- **Size**: **Automatic**, US Letter, A4, A5, Pocket / Memo, Handy, Professional, LAMY Digital,
+  College Note 1 or **Custom**. Automatic uses the measured size for the Pocket Note and College
+  Note 1; for other notebooks it uses the College Note 1 size, so choose yours.
+- **Background**: original artwork (if imported), plain, lined, grid or dotted.
+- **Binding**: automatic, spiral, sewn or none.
+- **Orientation**: portrait, or landscape with the page top to the left or right.
+
+Ink placement is verified only for the Pocket Note and College Note 1. On other paper it can be
+slightly offset.
+
+**Get Printable Paper** opens NeoLAB's official Ncode PDFs. Print at **Actual size** (100%), not
+"Fit", and test one page first; Ncode needs a suitable laser printer.
+
+## Presenting
+
+Connect the pen, click **Present**, set up the pages, orientation, background, pen color, thickness
+and screen, then **Start Presentation**. These are saved as your starting settings; ⇧⌘P starts
+straight away with them. **As Notebook** follows that notebook's **Paper** settings. The page fills
+the screen at its true proportions with no visible border.
+
+- Writing appears as you draw, and the view follows the pen to another page.
+- Right-click to change the settings for this session only (pen color and thickness apply to new
+  strokes), **Clear Display** (nothing is deleted), turn pages or **Exit Presentation**. ← and →
+  turn pages; Esc exits.
+- If the pen disconnects, the app reconnects automatically. Writing the pen stored meanwhile is
+  imported immediately.
 
 ## Selecting
 
@@ -134,7 +166,7 @@ Several files go into a folder without replacing anything already there.
 
 **Animation.** Use **Export Sequence** on a row, or **Export All Sequences** when there are several, to
 save an MP4 video (H.264, 1920 pixels on the longer side, 30 fps). It follows the playback speed,
-**Shorten long pauses** and **Clean page** settings.
+**Shorten long pauses** and **Paper** settings.
 
 ## Ink shape, thickness and color
 
@@ -168,7 +200,7 @@ page** is still available. It appears only as a button: new writing is never rea
 
 ## Paper artwork (optional)
 
-Pages are drawn as plain paper of the measured size. If you have your own copy of the Neo Notes
+Without artwork, pages are drawn plain. If you have your own copy of the Neo Notes
 Android package, you can import its ruled backgrounds for personal use:
 
 ```sh
@@ -187,7 +219,7 @@ at `~/Library/Application Support/SmartPen Ink Studio/diagnostic.log`.
 Notebooks and edits are saved automatically.
 
 - **Files > Save Backup…** (⇧⌘S) writes one `.zip` holding all notebooks, edits and recognized text,
-  and each book's line style.
+  and each book's line style and paper settings.
 - **Files > Open Backup…** (⇧⌘O) adds its writing to this Mac. If your edits differ from the backup's,
   you choose which to keep; a safety backup is saved first if you use the backup's.
 

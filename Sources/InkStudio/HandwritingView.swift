@@ -39,8 +39,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @AppStorage("neoLegacyShowFollowingPages") private var showFollowingPages = false
     @AppStorage("neoLegacyLimitPlaybackPauses") private var limitPauses = false
     @AppStorage("neoLegacyPlaybackMaximumGap") private var maximumGap = 0.5
-    @AppStorage("neoLegacyShowPaperBackground") private var showPaperBackground = true
-    @AppStorage("neoLegacyCleanPage") private var cleanPage = false
     // Defaults to the equivalent of the transparency saved by earlier builds.
     @AppStorage("neoLegacyPaperBackgroundOpacity") private var backgroundOpacity
         = 1 - UserDefaults.standard.double(forKey: "neoLegacyPaperBackgroundTransparency")
@@ -50,7 +48,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private var recorded: InkPage? {
         guard let identity = model.selectedPage else { return nil }
         return model.pages.first { $0.identity == identity }
-            ?? (model.paperDefinitions[identity] == nil ? nil : InkPage(identity: identity, strokes: []))
+            ?? InkPage(identity: identity, strokes: [])
     }
     private var page: InkPage? { recorded.map(model.visible) }
     /// The page as on screen, with deleted ink while it is being shown.
@@ -67,10 +65,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         model.selectedPage.flatMap { model.notebookThickness[$0.notebook] } ?? 2.2
     }
     private var layout: BookPageLayout {
-        let notebook = model.selectedPage?.notebook
-        let catalog = model.paperDefinitions.keys.filter { $0.notebook == notebook }.map(\.page)
-        return BookPageLayout(catalogPages: catalog.isEmpty
-                              ? model.pages.filter { $0.identity.notebook == notebook }.map(\.identity.page) : catalog)
+        BookPageLayout(catalogPages: model.selectedPage.map { Array(model.definitions(in: $0.notebook).keys) } ?? [])
     }
     /// Includes deleted strokes while they are shown or sequencing, so that their time keeps its place.
     private var timeline: InkPlaybackTimeline? {
@@ -179,7 +174,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         }
         model.exportVideo(of: Set(segments.flatMap { $0.segment.strokes.map(\.contentKey) }), page: identity,
                           name: name, speed: speed, maximumPause: limitPauses ? maximumGap : nil,
-                          plainPaper: cleanPage || !showPaperBackground)
+                          plainPaper: model.paper(for: identity.notebook).background == .plain)
     }
 
     /// The stroke an edit applies to: at the playhead, or with the playhead at the end, the selected ink.
@@ -551,13 +546,16 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @ViewBuilder
     private var canvas: some View {
         if let page, let timeline = liveTimeline {
-            if let definition = model.paperDefinitions[page.identity], let lineStyle {
-                PaperViewport(page: page, definition: definition, definitions: model.paperDefinitions,
-                              importedPages: model.pages.map(model.inked), backgrounds: model.paperBackgrounds,
+            if let lineStyle {
+                let notebook = page.identity.notebook
+                let paper = model.paper(for: notebook)
+                PaperViewport(page: page, definition: model.definition(for: page.identity),
+                              definitions: model.definitions(in: notebook),
+                              importedPages: model.pages.map(model.inked), background: model.background,
                               timeline: timeline, elapsed: elapsed, thickness: thickness, lineStyle: lineStyle,
-                              styles: model.inkStyles,
-                              showBackground: showPaperBackground, backgroundOpacity: backgroundOpacity,
-                              cleanPage: cleanPage,
+                              styles: model.inkStyles, backgroundOpacity: backgroundOpacity,
+                              binding: model.paperBinding(for: notebook), cleanPage: paper.binding == .none,
+                              turn: paper.turn,
                               displayStyle: displayStyle, showFollowingPages: showFollowingPages,
                               fitPage: $fitPage, zoom: $zoom, fittedZoom: $fittedZoom,
                               selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer,
@@ -702,18 +700,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     @ViewBuilder
     private var paperControls: some View {
-        Toggle("Clean page", isOn: $cleanPage)
-            .toggleStyle(.button)
-            .help("Ink on plain white: no cover, rings, shadow or printed lines")
-        Group {
-            Toggle("Printed lines", isOn: $showPaperBackground)
-                .help("Show imported paper artwork, when you have imported it")
-            Text("Opacity \(backgroundOpacity * 100, specifier: "%.0f")%")
-            Slider(value: $backgroundOpacity, in: 0...1, step: 0.05)
-                .disabled(!showPaperBackground)
-                .accessibilityLabel("Paper background opacity")
+        if let notebook = model.selectedPage?.notebook {
+            PaperControls(model: model, notebook: notebook)
         }
-        .disabled(cleanPage)
     }
 
     @ViewBuilder
@@ -760,9 +749,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         if let page {
             Text("\(page.identity.notebook.title) · page \(page.identity.page)")
             Text("\(page.strokes.count) strokes" + (deletedCount > 0 ? " · \(deletedCount) deleted" : ""))
-            if let geometry = model.paperDefinitions[page.identity]?.geometry {
-                Text("\(geometry.widthMM, specifier: "%.0f") × \(geometry.heightMM, specifier: "%.0f") mm")
-            }
+            let geometry = model.definition(for: page.identity).geometry
+            Text("\(geometry.widthMM, specifier: "%.0f") × \(geometry.heightMM, specifier: "%.0f") mm")
             Text("Position in book (approximate)").font(.caption).foregroundColor(.secondary)
             ProgressView(value: layout.position(of: page.identity.page) ?? 0)
         }

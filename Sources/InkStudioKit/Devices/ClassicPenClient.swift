@@ -103,7 +103,8 @@ public final class ClassicPenClient: NSObject, IOBluetoothRFCOMMChannelDelegate 
         authenticated = false
         if let channel {
             let result = channel.close()
-            if result != 0 {
+            // Closing a channel that never opened may fail; that must not block the next attempt.
+            if result != 0, channel.isOpen() {
                 onEvent?(.failed("RFCOMM close failed (\(result))"))
                 return
             }

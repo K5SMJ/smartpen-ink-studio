@@ -246,6 +246,14 @@ public struct LiveInkDecoder {
     private var points: [InkPoint] = []
     public init() {}
 
+    /// The stroke still being written, so it can be shown before the pen lifts. It is not yet saved.
+    public var current: InkPage? {
+        guard let start, let identity, !points.isEmpty else { return nil }
+        return InkPage(identity: identity, strokes: [
+            InkStroke(startMilliseconds: start, endMilliseconds: timestamp, color: color, points: points)
+        ])
+    }
+
     public mutating func receive(command: UInt8, payload: Data) throws -> InkPage? {
         let reader = BinaryReader(payload)
         switch command {

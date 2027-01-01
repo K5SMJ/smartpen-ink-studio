@@ -50,15 +50,17 @@ extension HandwritingModel {
     /// A page's kept ink, drawn with its own colors, line and paper.
     func renderer(for identity: PageIdentity, settings: InkExportSettings,
                   including: (InkStroke) -> Bool) -> InkRenderer? {
-        guard let recorded = pages.first(where: { $0.identity == identity }),
-              let definition = paperDefinitions[identity] else { return nil }
+        guard let recorded = pages.first(where: { $0.identity == identity }) else { return nil }
+        let definition = definition(for: identity)
+        let turn = paper(for: identity.notebook).turn
         let page = inked(recorded)
         let strokes = page.strokes.filter(including)
         guard let first = strokes.map(\.startMilliseconds).min(),
               let last = strokes.map(\.startMilliseconds).max() else { return nil }
         let kept = Set(strokes.map(\.contentKey))
-        let paper = definition.backgroundFileName.flatMap { paperBackgrounds[$0] }?
-            .cgImage(forProposedRect: nil, context: nil, hints: nil)
+        let sheet = background(for: identity).flatMap {
+            Self.flattened($0, geometry: definition.geometry, turn: turn)
+        }
         return InkRenderer(
             page: InkPage(identity: identity, strokes: strokes),
             omitted: page.strokes.filter {
@@ -67,8 +69,29 @@ extension HandwritingModel {
             geometry: definition.geometry, style: inkStyles[identity] ?? PageInkStyle(),
             thickness: notebookThickness[identity.notebook] ?? 2.2,
             lineStyle: notebookLineStyles[identity.notebook] ?? .round,
-            settings: settings, paper: paper,
-            paperOpacity: UserDefaults.standard.object(forKey: "neoLegacyPaperBackgroundOpacity") as? Double ?? 1)
+            settings: settings, paper: sheet,
+            paperOpacity: UserDefaults.standard.object(forKey: "neoLegacyPaperBackgroundOpacity") as? Double ?? 1,
+            turn: turn)
+    }
+
+    /// Paper art turned and laid on white, at print resolution.
+    private static func flattened(_ image: NSImage, geometry: PaperGeometry, turn: PageTurn) -> CGImage? {
+        let upright = CGSize(width: geometry.widthPoints, height: geometry.heightPoints)
+        var proposed = CGRect(x: 0, y: 0, width: upright.width * 4, height: upright.height * 4)
+        guard let source = image.cgImage(forProposedRect: &proposed, context: nil, hints: nil) else { return nil }
+        let drawn = CGSize(width: source.width, height: source.height), output = turn.size(drawn)
+        guard let space = CGColorSpace(name: CGColorSpace.sRGB),
+              let context = CGContext(data: nil, width: Int(output.width), height: Int(output.height),
+                                      bitsPerComponent: 8, bytesPerRow: 0, space: space,
+                                      bitmapInfo: CGImageAlphaInfo.noneSkipLast.rawValue) else { return nil }
+        context.setFillColor(CGColor(gray: 1, alpha: 1))
+        context.fill(CGRect(origin: .zero, size: output))
+        context.translateBy(x: output.width / 2, y: output.height / 2)
+        // Core Graphics turns counterclockwise.
+        context.rotate(by: -turn.degrees * .pi / 180)
+        context.draw(source, in: CGRect(x: -drawn.width / 2, y: -drawn.height / 2,
+                                        width: drawn.width, height: drawn.height))
+        return context.makeImage()
     }
 
     /// Writes an MP4 of some of a page's ink, played as it is in the app.
@@ -309,8 +332,10 @@ struct ExportSheet: View {
     }
 
     private func pageRect(_ identity: PageIdentity) -> CGRect {
-        let geometry = model.paperDefinitions[identity]?.geometry
-        return CGRect(x: 0, y: 0, width: geometry?.widthPoints ?? 0, height: geometry?.heightPoints ?? 0)
+        let geometry = model.definition(for: identity).geometry
+        let size = model.paper(for: identity.notebook).turn.size(
+            CGSize(width: geometry.widthPoints, height: geometry.heightPoints))
+        return CGRect(origin: .zero, size: size)
     }
 
     private func wants(_ stroke: InkStroke, on identity: PageIdentity) -> Bool {

@@ -28,6 +28,9 @@
 - Sequencer playback and scrubbing retain unassigned and export-excluded notebook ink at reduced
   opacity; export inclusion remains separate.
 - Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
+- Live presentation mode: full screen, single page or spread, follows the pen.
+- Per-notebook paper size, background, binding and orientation; Clean page became plain paper with
+  no binding.
 - Simpler everyday use: a contextual Export Page / Pages / Selection button for PNG, PDF, SVG and TXT;
   Export Sequence for MP4 video (ProRes is no longer offered in the window); segments are now called
   sequences; Text moved into the right-hand panel.

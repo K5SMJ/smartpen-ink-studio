@@ -1,0 +1,96 @@
+import Foundation
+
+/// A sheet size. Choosing one never changes which notebook the pen reports.
+public enum PaperSize: String, Codable, CaseIterable, Sendable {
+    case automatic, letter, a4, a5, pocket, handy, professional, lamy, college, custom
+
+    public var title: String {
+        switch self {
+        case .automatic: return "Automatic"
+        case .letter: return "US Letter"
+        case .a4: return "A4"
+        case .a5: return "A5"
+        case .pocket: return "Pocket / Memo"
+        case .handy: return "Handy"
+        case .professional: return "Professional"
+        case .lamy: return "LAMY Digital"
+        case .college: return "College Note 1"
+        case .custom: return "Custom"
+        }
+    }
+
+    /// Width and height in millimetres of the fixed sizes.
+    public var millimetres: (width: Double, height: Double)? {
+        switch self {
+        case .automatic, .custom: return nil
+        case .letter: return (215.9, 279.4)
+        case .a4: return (210, 297)
+        case .a5: return (148, 210)
+        case .pocket: return (83, 148)
+        case .handy: return (112, 185)
+        case .professional: return (140, 205)
+        case .lamy: return (145, 210)
+        // The verified definition of notebook 617, in points.
+        case .college: return (612.283 * 25.4 / 72, 793.7 * 25.4 / 72)
+        }
+    }
+}
+
+public enum PaperBackground: String, Codable, CaseIterable, Sendable {
+    case printed, plain, lined, grid, dotted
+}
+
+public enum PaperBinding: String, Codable, CaseIterable, Sendable {
+    case automatic, spiral, sewn, none
+}
+
+/// How the notebook is turned. Only views and exports turn; recorded coordinates do not change.
+public enum PageTurn: String, Codable, CaseIterable, Sendable {
+    case portrait, topLeft, topRight
+
+    /// Degrees clockwise.
+    public var degrees: Double {
+        switch self {
+        case .portrait: return 0
+        case .topLeft: return -90
+        case .topRight: return 90
+        }
+    }
+
+    public func size(_ size: CGSize) -> CGSize {
+        self == .portrait ? size : CGSize(width: size.height, height: size.width)
+    }
+
+    /// Where a point of an upright page of `size` lands on the turned page.
+    public func point(_ point: CGPoint, in size: CGSize) -> CGPoint {
+        switch self {
+        case .portrait: return point
+        case .topLeft: return CGPoint(x: point.y, y: size.width - point.x)
+        case .topRight: return CGPoint(x: size.height - point.y, y: point.x)
+        }
+    }
+}
+
+/// One notebook's paper. Size, background, binding and orientation are independent.
+public struct PaperSettings: Codable, Equatable, Sendable {
+    public var size = PaperSize.automatic
+    public var customWidthMM = 210.0
+    public var customHeightMM = 297.0
+    public var background = PaperBackground.printed
+    public var binding = PaperBinding.automatic
+    public var turn = PageTurn.portrait
+
+    public init() {}
+
+    /// The sheet to draw. `verified` is the notebook's known mapping; its origin is kept for any size.
+    /// Other paper borrows the origin both verified notebooks share, so ink position there is approximate.
+    public func geometry(verified: PaperGeometry?) -> PaperGeometry {
+        let chosen = size == .custom
+            ? (width: min(1000, max(20, customWidthMM)), height: min(1000, max(20, customHeightMM)))
+            : size.millimetres
+        if chosen == nil, let verified { return verified }
+        let millimetres = chosen ?? PaperSize.college.millimetres!
+        return PaperGeometry(widthPoints: millimetres.width * 72 / 25.4, heightPoints: millimetres.height * 72 / 25.4,
+                             originDotX: verified?.originDotX ?? 5.48369, originDotY: verified?.originDotY ?? 5.48369)
+    }
+}

@@ -391,6 +391,12 @@ enum HandwritingChecks {
                         && svg.contains("fill=\"#FFFFFF\""), "SVG is missing ink or background")
         try require(renderer { $0.aspect = 1 }.size == CGSize(width: 200, height: 200), "Aspect ignored")
 
+        // Turned so the page top is to the right: the ink near the top is now near the right edge.
+        let turned = try InkRenderer(page: page, geometry: geometry, style: PageInkStyle(), thickness: 4,
+                                     lineStyle: .round, settings: still.settings, turn: .topRight).image()
+        try require(turned.width == 100 && turned.height == 200, "Page did not turn")
+        try require(pixel(turned, 32, 134)[3] == 255, "Ink did not turn with the page")
+
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         defer { try? FileManager.default.removeItem(at: folder) }
@@ -577,6 +583,31 @@ enum HandwritingChecks {
         } catch is LegacyError {}
     }
 
+    static func paperSettings() throws {
+        let verified = PaperGeometry(widthPoints: 235.2742, heightPoints: 419.5262, originDotX: 5, originDotY: 6)
+        var paper = PaperSettings()
+        try require(paper.geometry(verified: verified) == verified, "Automatic changed a verified sheet")
+        paper.size = .a5
+        let a5 = paper.geometry(verified: verified)
+        try require(abs(a5.widthMM - 148) < 0.01 && abs(a5.heightMM - 210) < 0.01 && a5.originDotX == 5,
+                    "Chosen size lost its dimensions or verified origin")
+        paper.size = .custom; paper.customWidthMM = -4
+        try require(abs(paper.geometry(verified: nil).widthMM - 20) < 0.01, "Custom size not limited")
+
+        let suite = "paper-check-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        defaults.set(true, forKey: "neoLegacyCleanPage")
+        let preferences = try NotebookLineStylePreferences(defaults: defaults)
+        let book = NotebookIdentity(section: 3, owner: 27, note: 601)
+        let other = NotebookIdentity(section: 3, owner: 27, note: 617)
+        try require(preferences.paper(for: book).binding == .none, "Earlier Clean page choice lost")
+        paper.turn = .topLeft
+        preferences.setPaper(paper, for: book)
+        try require(preferences.paper(for: book) == paper && preferences.paper(for: other).turn == .portrait,
+                    "Paper settings are not kept per notebook")
+    }
+
     static func paperGeometry() throws {
         let scale = 600.0 / 72 / 56
         let pocket = PaperGeometry(widthPoints: 308.975 - 36.8504 * 2,
@@ -704,9 +735,12 @@ enum HandwritingChecks {
         put(UInt32(14), at: 8, in: &page)
         _ = try decoder.receive(command: 0x15, payload: page)
         _ = try decoder.receive(command: 0x11, payload: Data([7, 19, 0, 18, 0, 46, 33, 254]))
+        try require(decoder.current?.strokes.first?.points.first?.pressure == 254 &&
+                    decoder.current?.identity.page == 14, "Stroke not visible before pen-up")
         var up = Data(repeating: 0, count: 9)
         put(UInt64(1030), at: 0, in: &up); up[8] = 1
         let result = try decoder.receive(command: 0x13, payload: up)
+        try require(decoder.current == nil, "Finished stroke still in progress")
         try require(result?.strokes.first?.points.first?.pressure == 254 &&
                     result?.strokes.first?.points.first?.timestampMilliseconds == 1007, "Live data changed")
         _ = try decoder.receive(command: 0x13, payload: down)

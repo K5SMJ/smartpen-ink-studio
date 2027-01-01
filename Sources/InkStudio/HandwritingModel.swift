@@ -4,7 +4,18 @@ import Foundation
 import InkStudioKit
 import UniformTypeIdentifiers
 
+/// Writing as it arrives. Kept apart from the model so that each pen packet redraws only its viewers.
+final class LiveInk: ObservableObject {
+    /// The stroke under the pen.
+    @Published var drawing: InkPage?
+    /// Finished strokes on their way into the archive.
+    @Published var finished: [InkPage] = []
+    /// Color and thickness given to new strokes while presenting.
+    var style = InkStyle()
+}
+
 final class HandwritingModel: ObservableObject {
+    let live = LiveInk()
     @Published var usbEnabled = UserDefaults.standard.bool(forKey: "neoLegacyUSBEnabled") {
         didSet {
             UserDefaults.standard.set(usbEnabled, forKey: "neoLegacyUSBEnabled")
@@ -40,6 +51,7 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var comparison: [String] = []
     @Published private(set) var notebookCovers: [String: NSImage] = [:]
     @Published private(set) var paperDefinitions: [PageIdentity: PaperPageDefinition] = [:]
+    @Published var notebookPaper: [NotebookIdentity: PaperSettings] = [:]
     @Published private(set) var paperBackgrounds: [String: NSImage] = [:]
     @Published private(set) var notebookLineStyles: [NotebookIdentity: InkLineStyle] = [:]
     @Published private(set) var notebookThickness: [NotebookIdentity: Double] = [:]
@@ -64,7 +76,7 @@ final class HandwritingModel: ObservableObject {
     @Published var history = EditHistory<InkEdit>()
     var swatchEdit: SwatchEdit?
     private var readTask: Task<Void, Never>?
-    private var lineStylePreferences: NotebookLineStylePreferences?
+    var lineStylePreferences: NotebookLineStylePreferences?
     var onLog: ((String) -> Void)?
     private let queue = DispatchQueue(label: "com.k5smj.smartpen-ink-studio.archive", qos: .userInitiated)
     private var archive: InkArchive?
@@ -293,6 +305,9 @@ final class HandwritingModel: ObservableObject {
             for book in books where replacing || book.current == Self.defaultBookStyle {
                 saveBookStyle(book.saved.style, for: book.saved.notebook)
             }
+            for book in opened.books where replacing || paper(for: book.notebook) == PaperSettings() {
+                if let saved = book.paper { setPaper(saved, for: book.notebook) }
+            }
             // Everything read earlier is read again.
             inkStyles = [:]
             deletions = [:]
@@ -316,7 +331,7 @@ final class HandwritingModel: ObservableObject {
 
     private func writeBackup(to url: URL) throws {
         let books = Set(pages.map(\.identity.notebook)).sorted()
-            .map { NotebookBackup.Book($0, style: bookChoice($0)) }
+            .map { NotebookBackup.Book($0, style: bookChoice($0), paper: paper(for: $0)) }
         try queue.sync { try NotebookBackup.save(archive: archiveURL, books: books, to: url) }
     }
 
@@ -396,6 +411,7 @@ final class HandwritingModel: ObservableObject {
         }
         livePackets = Data()
         liveDecoder = LiveInkDecoder()
+        live.drawing = nil
     }
 
     func receiveLive(command: UInt8, payload: Data) {
@@ -404,7 +420,10 @@ final class HandwritingModel: ObservableObject {
             var length = UInt16(payload.count).littleEndian
             withUnsafeBytes(of: &length) { livePackets.append(contentsOf: $0) }
             livePackets.append(payload)
-            if let page = try liveDecoder.receive(command: command, payload: payload) {
+            let finished = try liveDecoder.receive(command: command, payload: payload)
+            if let page = finished {
+                keep(live.style, for: page)
+                live.finished.append(page)
                 let bytes = livePackets
                 livePackets = Data()
                 queue.async { [weak self] in
@@ -413,13 +432,28 @@ final class HandwritingModel: ObservableObject {
                         guard let archive = self.archive else { throw LegacyError.invalidData("Local archive unavailable") }
                         try archive.importLive(page, packets: bytes)
                         self.reload()
+                        // Queued behind the reload, so the stroke never drops off the screen.
+                        self.queue.async {
+                            DispatchQueue.main.async { self.live.finished.removeAll { $0 == page } }
+                        }
                     } catch { DispatchQueue.main.async { self.report(error) } }
                 }
             }
+            live.drawing = liveDecoder.current
         } catch {
             report(error)
             resetLive()
         }
+    }
+
+    /// Saves the presentation's pen choice for a stroke just written. The recorded color is kept.
+    private func keep(_ style: InkStyle, for page: InkPage) {
+        guard !style.isEmpty, let stroke = page.strokes.first else { return }
+        do {
+            guard var styles = try inkStyles[page.identity] ?? archive?.styles(for: page.identity) else { return }
+            styles.strokes[stroke.contentKey] = style
+            saveStyles(styles, for: page.identity)
+        } catch { report(error) }
     }
 
     private func usb(_ event: USBPenEvent) {

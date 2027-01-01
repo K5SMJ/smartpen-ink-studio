@@ -152,6 +152,10 @@ import Testing
     try HandwritingChecks.paperGeometry()
 }
 
+@Test func paperSettingsAreKeptPerNotebook() throws {
+    try HandwritingChecks.paperSettings()
+}
+
 @Test func lineStylesAreExclusiveToEachNotebook() throws {
     try HandwritingChecks.notebookLineStyles()
 }

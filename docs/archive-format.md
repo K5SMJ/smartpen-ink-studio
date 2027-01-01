@@ -97,7 +97,7 @@ and PINs (Keychain).
 ```
 SmartPen Ink Studio Backup/
   Handwriting/   the archive above
-  books.json     [{ section, owner, note, style }] each notebook's shape, thickness and color
+  books.json     [{ section, owner, note, style, paper? }] each notebook's ink style and paper settings
 ```
 
 Imported paper artwork, view preferences and PINs are not included.

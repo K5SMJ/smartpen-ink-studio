@@ -37,4 +37,10 @@ public struct PaperPageDefinition: Decodable {
     public let page: UInt32
     public let geometry: PaperGeometry
     public let backgroundFileName: String?
+
+    public init(page: UInt32, geometry: PaperGeometry, backgroundFileName: String?) {
+        self.page = page
+        self.geometry = geometry
+        self.backgroundFileName = backgroundFileName
+    }
 }

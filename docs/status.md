@@ -39,7 +39,9 @@ The hardware checklist below, with this renamed build:
 
 ## Known limitations
 
-- F110 only. Only the Pocket Note and College Note 1 notebooks (3/27/601 and 3/27/617) have paper sizes.
+- F110 only. Only the Pocket Note and College Note 1 notebooks (3/27/601 and 3/27/617) have verified
+  paper geometry; other sizes are chosen by hand and ink placement on them is unverified.
+- Presentation mode (live drawing, reconnect, external display) is untested with the pen.
 - The pen clears stored writing on connect and sync; an interrupted import may not be repeatable.
 - USB storage can dismount unexpectedly (cause unknown).
 - Settings writes other than the 10-minute shutdown are unverified on hardware.

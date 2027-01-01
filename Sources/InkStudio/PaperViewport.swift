@@ -6,18 +6,19 @@ import SwiftUI
 struct PaperViewport: View {
     let page: InkPage
     let definition: PaperPageDefinition
-    let definitions: [PageIdentity: PaperPageDefinition]
+    let definitions: [UInt32: PaperPageDefinition]
     let importedPages: [InkPage]
-    let backgrounds: [String: NSImage]
+    let background: (PageIdentity) -> NSImage?
     let timeline: InkPlaybackTimeline
     let elapsed: Double
     let thickness: Double
     let lineStyle: InkLineStyle
     let styles: [PageIdentity: PageInkStyle]
-    let showBackground: Bool
     let backgroundOpacity: Double
-    /// Ink on plain white, without the book drawn around it.
+    let binding: BookBinding
+    /// Ink on the paper alone, without the book drawn around it.
     let cleanPage: Bool
+    let turn: PageTurn
     let displayStyle: BookDisplayStyle
     let showFollowingPages: Bool
     @Binding var fitPage: Bool
@@ -34,10 +35,7 @@ struct PaperViewport: View {
     @State private var drawnScale: Double?
     @State private var visibleRows = 0...2
 
-    private var bookDefinitions: [UInt32: PaperPageDefinition] {
-        Dictionary(uniqueKeysWithValues: definitions.filter { $0.key.notebook == page.identity.notebook }
-            .map { ($0.key.page, $0.value) })
-    }
+    private var bookDefinitions: [UInt32: PaperPageDefinition] { definitions }
     private var rows: [BookSpread] {
         let layout = BookPageLayout(catalogPages: Array(bookDefinitions.keys))
         let all = displayStyle == .spread ? layout.spreads : layout.pages.map { BookSpread(left: nil, right: $0) }
@@ -49,9 +47,10 @@ struct PaperViewport: View {
         GeometryReader { proxy in
             let book = frame(for: BookSpread(left: nil, right: page.identity.page))
             let sheets = displayStyle == .spread ? 2.0 : 1
-            let row = cleanPage
+            let upright = cleanPage
                 ? CGSize(width: book.pageWidth * sheets + BookRow.cleanGap * (sheets - 1), height: book.pageHeight)
                 : CGSize(width: book.width, height: book.height)
+            let row = turn.size(upright)
             let fitted = max(0.01, min(max(1, proxy.size.width - 48) / row.width,
                                        max(1, proxy.size.height - 40) / (row.height + BookRow.captionSpace)))
             let requested = fitPage ? fitted : zoom
@@ -60,7 +59,7 @@ struct PaperViewport: View {
             let stride = row.height + BookRow.captionSpace + BookRow.rowGap
             let natural = CGSize(width: row.width, height: Double(shown.count) * stride - BookRow.rowGap)
             // Another page or notebook starts again at Fit.
-            let key = "\(page.identity.notebook.key)-\(shown.first?.id ?? 0)-\(displayStyle.rawValue)-\(showFollowingPages)"
+            let key = "\(page.identity.notebook.key)-\(shown.first?.id ?? 0)-\(displayStyle.rawValue)-\(showFollowingPages)-\(natural.width)x\(natural.height)"
             PanZoomCanvas(renderScale: scale, natural: natural, viewport: proxy.size, requested: requested,
                           fitting: fitPage, column: showFollowingPages, rowStride: stride,
                           settled: { settledScale, byGesture in
@@ -84,22 +83,26 @@ struct PaperViewport: View {
                 if visibleRows.contains(index) {
                     BookRow(row: row, frame: frame(for: row), selected: page.identity,
                             definitions: bookDefinitions, importedPages: importedPages,
-                            backgrounds: backgrounds, timeline: timeline, elapsed: elapsed, scale: scale,
+                            backgrounds: background, timeline: timeline, elapsed: elapsed, scale: scale,
                             thickness: thickness, lineStyle: lineStyle, styles: styles,
-                            showBackground: showBackground && !cleanPage,
-                            backgroundOpacity: backgroundOpacity, cleanPage: cleanPage,
+                            backgroundOpacity: backgroundOpacity, cleanPage: cleanPage, turn: turn,
                             selectPage: selectPage, textLayer: textLayer, inkLayer: inkLayer,
                             whole: whole, dimmed: dimmed)
                 } else {
-                    Color.clear.frame(height: ((cleanPage ? frame(for: row).pageHeight : frame(for: row).height)
-                        + BookRow.captionSpace) * scale)
+                    let frame = frame(for: row)
+                    let sheets = displayStyle == .spread ? 2.0 : 1
+                    let upright = cleanPage
+                        ? CGSize(width: frame.pageWidth * sheets + BookRow.cleanGap * (sheets - 1),
+                                 height: frame.pageHeight)
+                        : CGSize(width: frame.width, height: frame.height)
+                    Color.clear.frame(height: (turn.size(upright).height + BookRow.captionSpace) * scale)
                 }
             }
         }
     }
 
     private func frame(for row: BookSpread) -> BookFrame {
-        BookFrame(binding: BookBinding(notebook: page.identity.notebook),
+        BookFrame(binding: binding,
                   pageWidth: definition.geometry.widthPoints, pageHeight: definition.geometry.heightPoints,
                   isSpread: displayStyle == .spread, bindsLeft: (row.pages.first ?? 1) % 2 == 1)
     }
@@ -126,16 +129,16 @@ private struct BookRow: View {
     let selected: PageIdentity
     let definitions: [UInt32: PaperPageDefinition]
     let importedPages: [InkPage]
-    let backgrounds: [String: NSImage]
+    let backgrounds: (PageIdentity) -> NSImage?
     let timeline: InkPlaybackTimeline
     let elapsed: Double
     let scale: Double
     let thickness: Double
     let lineStyle: InkLineStyle
     let styles: [PageIdentity: PageInkStyle]
-    let showBackground: Bool
     let backgroundOpacity: Double
     let cleanPage: Bool
+    let turn: PageTurn
     let selectPage: (PageIdentity) -> Void
     let textLayer: TextLayer?
     let inkLayer: InkLayer?
@@ -144,7 +147,16 @@ private struct BookRow: View {
 
     var body: some View {
         VStack(spacing: 6 * scale) {
-            if cleanPage { plainSheets } else { book }
+            let upright = cleanPage
+                ? CGSize(width: frame.pageWidth * (frame.isSpread ? 2 : 1) + (frame.isSpread ? Self.cleanGap : 0),
+                         height: frame.pageHeight)
+                : CGSize(width: frame.width, height: frame.height)
+            let turned = turn.size(upright)
+            Group {
+                if cleanPage { plainSheets } else { book }
+            }
+            .rotationEffect(.degrees(turn.degrees))
+            .frame(width: turned.width * scale, height: turned.height * scale)
             caption.font(.system(size: 9 * scale)).foregroundColor(.secondary).lineLimit(1)
                 .frame(height: (Self.captionSpace - 6) * scale)
         }
@@ -216,7 +228,7 @@ private struct BookRow: View {
             let geometry = definition.geometry
             ZStack {
                 Color.white
-                if showBackground, let background = definition.backgroundFileName.flatMap({ backgrounds[$0] }) {
+                if let background = backgrounds(identity) {
                     Image(nsImage: background).resizable().opacity(backgroundOpacity)
                 }
                 if let ink, let pageTimeline {
