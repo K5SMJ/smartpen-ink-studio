@@ -91,6 +91,9 @@ ink's color.
 - A page starts as one segment. Drag across the timeline (or select ink on the page), then **New
   Segment** (⌘B) makes one from the first to the last selected stroke. Writing outside every segment
   is **unassigned**: it has no segment bar and is left out of the sequence.
+- Scrubbing and playback show all undeleted notebook ink up to the marker, including unassigned
+  writing. Unassigned or export-excluded ink is shown at 45% opacity while Sequencer is open;
+  selected ink is shown at full opacity. Closing Sequencer restores normal notebook appearance.
 - A segment runs exactly from one orange **bracket** to the other. Drag a bracket in the segment row,
   press **I** or **O** at the marker, or drag the In and Out numbers sideways (double-click one to
   type). Moving outward takes in writing, including from a neighbor, which keeps at least one stroke;
@@ -102,8 +105,8 @@ ink's color.
   include-in-export, a name and the duration; **✕** removes a segment and leaves its writing
   unassigned. The selected row opens to show In and Out. **Clear** moves its brackets out over the
   unassigned writing beside it.
-- Segments affect only this page's export sequence, never the notebook. Playing or scrubbing here
-  previews the result; selected ink stays visible while paused.
+- Segments affect only this page's export sequence, never the notebook. Use the export preview to
+  check the included sequence; selected ink stays visible while paused.
 
 | Action | Keys |
 | --- | --- |

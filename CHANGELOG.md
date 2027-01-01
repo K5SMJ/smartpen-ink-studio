@@ -22,6 +22,9 @@
 - The app reopens on the notebook and page last viewed.
 - A segment now runs exactly from bracket to bracket, and other writing is unassigned. New Segment
   makes only one segment, brackets move both ways, and selected ink shows while paused.
+- Timeline shortcuts follow current panel and playhead state rather than the initial window state.
+- Sequencer playback and scrubbing retain unassigned and export-excluded notebook ink at reduced
+  opacity; export inclusion remains separate.
 - Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.

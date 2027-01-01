@@ -141,12 +141,9 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private var playheadBinding: Binding<Double> {
         Binding(get: { playhead }, set: { parked = nil; elapsed = $0 })
     }
-    /// What playback and a part-way scrub leave out. Selected ink stays visible while paused.
-    private var canvasTimeline: InkPlaybackTimeline? {
-        guard let liveTimeline, isSequencing, playing || elapsed < duration else { return liveTimeline }
-        let sequence = sequence
-        let selected = playing ? [] : inkSelection
-        return liveTimeline.keeping { sequence.includes($0) || selected.contains($0.contentKey) }
+    private var dimmedInk: Set<String> {
+        guard isSequencing, let timeline = liveTimeline else { return [] }
+        return Set(timeline.strokes.filter { !sequence.includes($0.stroke) }.map { $0.stroke.contentKey })
     }
 
     private func openExport() {
@@ -312,27 +309,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         return true
     }
 
-    /// Moves past deleted, excluded and unassigned writing while playing in the sequencing view.
-    private func skipExcluded() {
-        guard isSequencing, let timeline else { return }
-        let sequence = sequence, deleted = deleted
-        func plays(_ stroke: InkStroke) -> Bool {
-            !deleted.contains(stroke.contentKey) && sequence.includes(stroke)
-        }
-        guard let next = timeline.strokes.first(where: { plays($0.stroke) && $0.endSeconds > elapsed })
-        else {
-            if let last = timeline.strokes.last, !plays(last.stroke) {
-                elapsed = timeline.strokes.last { plays($0.stroke) }?.endSeconds ?? 0
-                playing = false
-            }
-            return
-        }
-        let skips = timeline.strokes.contains {
-            !plays($0.stroke) && $0.endSeconds > elapsed && $0.startSeconds < next.startSeconds
-        }
-        if skips { elapsed = max(elapsed, next.startSeconds - 0.5) }
-    }
-
     private var keysSelectPages: Bool { showLibrary && model.pageListFocused }
 
     @discardableResult
@@ -448,7 +424,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             .onReceive(timer) { _ in
                 guard playing else { return }
                 elapsed = min(duration, elapsed + speed / 30)
-                skipExcluded()
                 if elapsed >= duration { playing = false }
             }
     }
@@ -544,7 +519,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
 
     @ViewBuilder
     private var canvas: some View {
-        if let page, let timeline = canvasTimeline {
+        if let page, let timeline = liveTimeline {
             if let definition = model.paperDefinitions[page.identity], let lineStyle {
                 PaperViewport(page: page, definition: definition, definitions: model.paperDefinitions,
                               importedPages: model.pages.map(model.inked), backgrounds: model.paperBackgrounds,
@@ -556,7 +531,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                               fitPage: $fitPage, zoom: $zoom, fittedZoom: $fittedZoom,
                               selectPage: { model.selectedPage = $0 }, textLayer: textLayer, inkLayer: inkLayer,
                               // Selected ink shows even when written after the paused playhead.
-                              whole: isSequencing && !playing ? inkSelection : [])
+                              whole: isSequencing && !playing ? inkSelection : [], dimmed: dimmedInk)
             } else {
                 Text("Paper geometry or line style unavailable for \(page.identity.key). See diagnostics; the ink archive is unchanged.")
                     .padding()
@@ -806,6 +781,7 @@ struct InkPreview: View {
     /// Page and stroke choices that replace the book's shape and thickness.
     var overrides = PageInkStyle()
     var whole: Set<String> = []
+    var dimmed: Set<String> = []
 
     var body: some View {
         Canvas { context, _ in
@@ -823,6 +799,7 @@ struct InkPreview: View {
                 let rgb = stroke.color & 0xFFFFFF
                 let color = Color(red: Double((rgb >> 16) & 255) / 255,
                                   green: Double((rgb >> 8) & 255) / 255, blue: Double(rgb & 255) / 255)
+                    .opacity(dimmed.contains(stroke.contentKey) && !complete ? 0.45 : 1)
                 if visible.count == 1 {
                     let at = location(head)
                     let width = InkRendering.width(thickness: thickness * zoom, pressure: head.pressure)
