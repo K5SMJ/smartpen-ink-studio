@@ -26,6 +26,9 @@ struct InkStudioApp: App {
         }
         .defaultSize(width: 1400, height: 900)
         .commands {
+            CommandGroup(after: .appSettings) {
+                Button("Uninstall SmartPen Ink Studio…") { Uninstall.confirmAndRun() }
+            }
             CommandGroup(replacing: .importExport) {
                 Button("Save Backup…") { model.handwriting.saveBackup() }
                     .keyboardShortcut("s", modifiers: [.command, .shift])

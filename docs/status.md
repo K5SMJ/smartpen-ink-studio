@@ -1,6 +1,6 @@
 # Status
 
-Version 0.1.0 (build 36), developer preview.
+Version 0.1.0 (build 37), developer preview.
 
 ## Verified
 
@@ -8,6 +8,8 @@ Version 0.1.0 (build 36), developer preview.
   the image, both architectures launch (x86_64 under Rosetta) with an empty home folder and load
   nothing from the development folders. Regression checks pass as both architectures.
 - Regression checks and a fresh-clone build.
+- Build 37 copies data from the old folders into a private `~/SmartPen Ink Studio`, leaving the
+  originals (tested with a temporary home folder). The Uninstall command has not been run.
 - Migration from the research app on the author's Mac: pages identical, backups copied, PIN moved
   to the Keychain (since replaced by a private file).
 - Smooth wheel and pinch zoom in use on the author's Mac.

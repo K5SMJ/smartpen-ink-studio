@@ -1,6 +1,6 @@
 # Handwriting archive format, version 1
 
-Location on macOS: `~/Library/Application Support/SmartPen Ink Studio/Handwriting`. The folder is
+Location on macOS: `~/SmartPen Ink Studio/Handwriting`. The folder is
 self-contained: copy it to back up or move your handwriting.
 
 ```

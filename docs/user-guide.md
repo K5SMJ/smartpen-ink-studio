@@ -32,7 +32,7 @@ To update, quit the app and run the newer installer; notebooks and settings are 
 If the pen is locked, the app sends the remembered PIN, or tries the factory PIN `0000` once on an
 unused try counter, and otherwise asks you. Wrong PINs can reset the pen. **Remember on this Mac**
 saves the PIN after the pen accepts it, unencrypted, in a file only your user account can read
-(`pen-pins.json` in the app's Application Support folder); **Forget PIN** removes it.
+(`pen-pins.json` in `~/SmartPen Ink Studio`); **Forget PIN** removes it.
 
 The dot beside the button is red (disconnected), orange (connecting or PIN needed) or green
 (connected, live). The battery icon shows the percentage the pen reports, or **Charging**, refreshed
@@ -47,7 +47,7 @@ This is normal F110 behavior:
 - **While connected**, writing goes straight to the Mac and is not kept on the pen.
 
 Import with the **Import** button on the prompt (⇧⌘I). Every page is committed to the archive before
-the transfer is acknowledged, with an extra copy in `~/SmartPen Ink Studio Backups/<date>`. Importing again
+the transfer is acknowledged, with an extra copy in `~/SmartPen Ink Studio/Backups/<date>`. Importing again
 never duplicates strokes. If a transfer is interrupted, keep the pen near, reconnect and import
 again; do not assume the pen still holds everything.
 
@@ -244,11 +244,15 @@ python3 scripts/import-paper.py path/to/NeoNotes.xapk
 Connection details, pen settings and the diagnostic log. Choosing a setting writes it to the pen and
 is shown only after the pen confirms it. Leave **Notebooks to report** on the default unless a
 notebook is missing. The log can contain handwriting packet data: treat copies as private. It is kept
-at `~/Library/Application Support/SmartPen Ink Studio/diagnostic.log`.
+at `~/SmartPen Ink Studio/diagnostic.log`.
 
 ## Your files
 
-Notebooks and edits are saved automatically.
+Notebooks and edits are saved automatically. Everything the app saves is in one folder,
+`~/SmartPen Ink Studio` in your home folder, which only your user account can open: notebooks, pen
+backups, imported paper artwork, your PIN and the log. Exports and **Save Backup…** files go where you
+choose. macOS keeps a few files of its own for any app (view settings, window positions, caches, the
+Bluetooth permission and an installer receipt); uninstalling removes all but the receipt.
 
 - **Files > Save Backup…** (⇧⌘S) writes one `.zip` holding all notebooks, edits and recognized text,
   and each book's line style and paper settings.
@@ -259,10 +263,21 @@ A backup holds your handwriting, so treat it as private. It does not include imp
 your PIN or view settings.
 
 **Pen & Settings > Storage** shows the notebooks folder
-(`~/Library/Application Support/SmartPen Ink Studio/Handwriting`) and the backups folder
-(`~/SmartPen Ink Studio Backups`), and **Import Pen Files…** reads `.pen` files from a folder.
+(`~/SmartPen Ink Studio/Handwriting`) and the backups folder
+(`~/SmartPen Ink Studio/Backups`), and **Import Pen Files…** reads `.pen` files from a folder.
+
+## Uninstall
+
+Choose **SmartPen Ink Studio → Uninstall SmartPen Ink Studio…** in the menu bar. It moves the app to
+the Trash (or shows it in Finder for you to drag there) and removes its settings, caches and Bluetooth
+permission. The `~/SmartPen Ink Studio` folder is kept; delete it yourself if you no longer want your
+writing.
 
 ## Coming from an earlier version
+
+Builds before 37 kept notebooks in `~/Library/Application Support/SmartPen Ink Studio` and backups in
+`~/SmartPen Ink Studio Backups`. Both are copied into `~/SmartPen Ink Studio` on first launch. Once
+your notebooks look right you may delete the two old folders.
 
 The app was previously called Smartpen Inkfolio, and before that Neo Legacy Monitor. On first launch
 SmartPen Ink Studio copies their notebooks, backups and preferences. The originals are not

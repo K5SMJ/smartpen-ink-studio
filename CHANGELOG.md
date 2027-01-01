@@ -3,6 +3,7 @@
 ## 0.1.0 (unreleased)
 - Application icon.
 - Universal (Intel and Apple Silicon) release build packaged as a disk image (build 36).
+- All app data in one folder, `~/SmartPen Ink Studio`, and an **Uninstall** menu command (build 37).
 - Installer package that puts the app in Applications, so no Terminal step should be needed.
 - Migrated Neo Legacy Monitor (Build 33) with its history; renamed to Smartpen Inkfolio (build 34).
 - First-launch copy of notebooks, backups, preferences and PIN from the research app.

@@ -86,7 +86,7 @@ final class HandwritingModel: ObservableObject {
     private var activeMount: URL?
     private var liveDecoder = LiveInkDecoder()
     private var livePackets = Data()
-    let archiveURL = AppMigration.supportFolder.appendingPathComponent("Handwriting")
+    let archiveURL = AppFolders.support.appendingPathComponent("Handwriting")
 
     func start() {
         loadNotebookCovers()
@@ -200,7 +200,7 @@ final class HandwritingModel: ObservableObject {
     }
 
     private func loadPaperDefinitions() {
-        let folder = AppMigration.supportFolder.appendingPathComponent("NotebookPaper")
+        let folder = AppFolders.support.appendingPathComponent("NotebookPaper")
         var catalog = PaperCatalog.generic
         do {
             if let imported = try PaperCatalog.imported(from: folder) {

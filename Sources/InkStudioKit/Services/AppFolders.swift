@@ -4,8 +4,12 @@ import Foundation
 public enum AppFolders {
     private static var home: URL { FileManager.default.homeDirectoryForCurrentUser }
 
-    public static var support: URL { home.appendingPathComponent("Library/Application Support/SmartPen Ink Studio") }
-    public static var backups: URL { home.appendingPathComponent("SmartPen Ink Studio Backups") }
+    /// The one folder for everything the app saves. Redirected only if older notebooks cannot be copied.
+    public static var support = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("SmartPen Ink Studio")
+    public static var backups: URL { support.appendingPathComponent("Backups") }
+    public static var previousSupport: URL { home.appendingPathComponent("Library/Application Support/SmartPen Ink Studio") }
+    public static var previousBackups: URL { home.appendingPathComponent("SmartPen Ink Studio Backups") }
     public static var inkfolioSupport: URL { home.appendingPathComponent("Library/Application Support/Smartpen Inkfolio") }
     public static var inkfolioBackups: URL { home.appendingPathComponent("Inkfolio Backups") }
     public static var legacySupport: URL { home.appendingPathComponent("Library/Application Support/NeoLegacyKit") }

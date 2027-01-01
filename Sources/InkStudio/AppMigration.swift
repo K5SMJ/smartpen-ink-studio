@@ -1,10 +1,9 @@
 import Foundation
 import InkStudioKit
 
-/// One-time copy of preferences, notebooks and backups from earlier names of the app
-/// ("Smartpen Inkfolio", then "Neo Legacy Monitor"). Nothing of theirs is changed or removed.
+/// Creates the app's folder, and copies in notebooks and backups from where earlier builds and names
+/// of the app ("Smartpen Inkfolio", then "Neo Legacy Monitor") kept them. Nothing there is changed.
 enum AppMigration {
-    private(set) static var supportFolder = AppFolders.support
     private(set) static var messages: [String] = []
 
     static func run() {
@@ -20,25 +19,40 @@ enum AppMigration {
             }
             defaults.set(true, forKey: "inkStudioMigratedPreferences")
         }
-        for source in [AppFolders.inkfolioSupport, AppFolders.legacySupport] {
+        var copied = true
+        for source in [AppFolders.previousSupport, AppFolders.inkfolioSupport, AppFolders.legacySupport] {
+            // PINs of earlier names are imported separately below.
+            let excluded = source == AppFolders.previousSupport ? [] : ["pen-pins.json"]
             do {
-                if try AppFolders.copyOnce(from: source, to: AppFolders.support, excluding: ["pen-pins.json"]) {
-                    messages.append("Copied notebooks from the earlier app; the originals are unchanged.")
+                if try AppFolders.copyOnce(from: source, to: AppFolders.support, excluding: excluded) {
+                    messages.append("Copied notebooks from \(source.path); the originals are unchanged.")
                 }
             } catch {
-                supportFolder = source
+                AppFolders.support = source
+                copied = false
                 messages.append("ERROR: Could not copy earlier notebooks, so they are being used in place: \(error.localizedDescription)")
                 break
             }
         }
-        for source in [AppFolders.inkfolioBackups, AppFolders.legacyBackups] {
+        // Skipped after a failure: creating the new folder would stop the copy being retried.
+        if copied {
             do {
-                if try AppFolders.copyOnce(from: source, to: AppFolders.backups) {
-                    messages.append("Copied pen backups to \(AppFolders.backups.lastPathComponent).")
-                }
+                let manager = FileManager.default
+                try manager.createDirectory(at: AppFolders.support, withIntermediateDirectories: true)
+                // Unlike Library, the home folder is readable by other accounts.
+                try manager.setAttributes([.posixPermissions: 0o700], ofItemAtPath: AppFolders.support.path)
             } catch {
-                messages.append("ERROR: Could not copy earlier pen backups: \(error.localizedDescription)")
-                break
+                messages.append("ERROR: Could not prepare the app folder: \(error.localizedDescription)")
+            }
+            for source in [AppFolders.previousBackups, AppFolders.inkfolioBackups, AppFolders.legacyBackups] {
+                do {
+                    if try AppFolders.copyOnce(from: source, to: AppFolders.backups) {
+                        messages.append("Copied pen backups from \(source.path).")
+                    }
+                } catch {
+                    messages.append("ERROR: Could not copy earlier pen backups: \(error.localizedDescription)")
+                    break
+                }
             }
         }
         guard !defaults.bool(forKey: "inkStudioMigratedPINs") else { return }
