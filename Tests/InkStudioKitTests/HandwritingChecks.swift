@@ -694,6 +694,14 @@ enum HandwritingChecks {
                     "Notebook grouping lost owner or merged unrelated products")
         try require(first.notebook.title == "Pocket Note" && college.notebook.title == "College Note 1" &&
                     otherOwner.notebook.title == "Notebook 601", "Artwork mapping ignored section/owner identity")
+        let suite = "name-check-\(UUID().uuidString)"
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        college.notebook.rename("  Lecture Notes ", in: defaults)
+        try require(college.notebook.title(in: defaults) == "Lecture Notes"
+                    && first.notebook.title(in: defaults) == "Pocket Note", "Notebook name is not kept per notebook")
+        college.notebook.rename(" ", in: defaults)
+        try require(college.notebook.title(in: defaults) == "College Note 1", "A blank name did not restore the original")
         let groups = Dictionary(grouping: [second, college, first, otherOwner], by: \.notebook)
         try require(groups.count == 3 && groups[first.notebook]?.sorted().map(\.page) == [14, 15],
                     "Page tabs lost pages or numeric ordering")

@@ -9,6 +9,9 @@ struct LibraryPanel: View {
     @AppStorage("neoLegacyTextMode") private var textMode = false
     @AppStorage(TextScope.key) private var textScope = TextScope.page
     @State private var anchor: PageIdentity?
+    @State private var renaming: NotebookIdentity?
+    @State private var newName = ""
+    @FocusState private var nameFocused: Bool
 
     private var notebooks: [NotebookIdentity] { Set(model.pages.map { $0.identity.notebook }).sorted() }
 
@@ -68,27 +71,65 @@ struct LibraryPanel: View {
         if textMode { textScope = .chosen }
     }
 
+    @ViewBuilder
     private func notebookRow(_ notebook: NotebookIdentity) -> some View {
-        let selected = model.selectedPage?.notebook == notebook
-        return Button {
-            model.open(notebook)
-        } label: {
-            HStack(spacing: 10) {
-                NotebookCover(image: model.notebookCovers[notebook.key])
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(notebook.title).font(.headline)
-                    Text("\(model.pages.filter { $0.identity.notebook == notebook && model.hasInk($0) }.count) page(s) with ink")
-                        .font(.caption).foregroundColor(.secondary)
-                }
-                Spacer(minLength: 0)
+        if renaming == notebook {
+            notebookLabel(notebook)
+        } else {
+            Button {
+                model.open(notebook)
+            } label: {
+                notebookLabel(notebook)
             }
-            .padding(6)
-            .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.accentColor.opacity(0.3) : .clear))
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .simultaneousGesture(TapGesture(count: 2).onEnded { startRenaming(notebook) })
+            .contextMenu { Button("Rename") { startRenaming(notebook) } }
+            .help("Double-click to rename. Section \(notebook.section), owner \(notebook.owner), "
+                  + "notebook \(notebook.note)")
+            .accessibilityAddTraits(model.selectedPage?.notebook == notebook ? .isSelected : [])
+            .accessibilityAction(named: "Rename") { startRenaming(notebook) }
         }
-        .buttonStyle(.plain)
-        .help("Section \(notebook.section), owner \(notebook.owner), notebook \(notebook.note)")
-        .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+
+    private func notebookLabel(_ notebook: NotebookIdentity) -> some View {
+        let selected = model.selectedPage?.notebook == notebook
+        return HStack(spacing: 10) {
+            NotebookCover(image: model.notebookCovers[notebook.key])
+            VStack(alignment: .leading, spacing: 2) {
+                if renaming == notebook {
+                    TextField("Notebook name", text: $newName)
+                        .font(.headline)
+                        .focused($nameFocused)
+                        .onAppear { DispatchQueue.main.async { nameFocused = true } }
+                        .onSubmit(finishRenaming)
+                        .onExitCommand { renaming = nil }
+                        .onChange(of: nameFocused) { if !$0 { finishRenaming() } }
+                        .onChange(of: model.selectedPage) { _ in finishRenaming() }
+                } else {
+                    Text(notebook.title).font(.headline)
+                }
+                Text("\(model.pages.filter { $0.identity.notebook == notebook && model.hasInk($0) }.count) page(s) with ink")
+                    .font(.caption).foregroundColor(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(6)
+        .background(RoundedRectangle(cornerRadius: 6).fill(selected ? Color.accentColor.opacity(0.3) : .clear))
+        .contentShape(Rectangle())
+    }
+
+    private func startRenaming(_ notebook: NotebookIdentity) {
+        finishRenaming()
+        newName = notebook.title
+        renaming = notebook
+    }
+
+    private func finishRenaming() {
+        guard let notebook = renaming else { return }
+        renaming = nil
+        notebook.rename(newName)
+        // Names appear outside this panel too.
+        model.objectWillChange.send()
     }
 
     private var thumbnails: some View {

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Notebooks can be renamed: double-click the name.
 - Menus list only real choices and tick the one in use: removed As Notebook, Pen's Own Color,
   Notebook Thickness, Automatic size and binding, and the Unknown and Other pen settings.
 - Removed duplicated power details and internal wording from Pen Settings.

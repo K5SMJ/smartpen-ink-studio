@@ -42,7 +42,23 @@ public struct NotebookIdentity: Hashable, Comparable, Sendable {
         self.note = note
     }
     public var key: String { "\(section)-\(owner)-\(note)" }
-    public var title: String {
+    /// The user's name for the notebook, or its original one.
+    public var title: String { title(in: .standard) }
+
+    public func title(in defaults: UserDefaults) -> String {
+        defaults.string(forKey: nameKey) ?? originalTitle
+    }
+
+    /// A blank name, or the original one, removes the user's name.
+    public func rename(_ name: String, in defaults: UserDefaults = .standard) {
+        let name = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        if name.isEmpty || name == originalTitle { defaults.removeObject(forKey: nameKey) }
+        else { defaults.set(name, forKey: nameKey) }
+    }
+
+    private var nameKey: String { "inkStudioNotebookName.\(key)" }
+
+    private var originalTitle: String {
         switch (section, owner, note) {
         case (3, 27, 601): return "Pocket Note"
         case (3, 27, 617): return "College Note 1"
