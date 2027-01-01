@@ -70,13 +70,13 @@ slightly offset.
 
 ## Presenting
 
-Connect the pen, click **Present**, set up the pages, orientation, background, pen color, thickness
-and screen, then **Start Presentation**. These are saved as your starting settings; ⇧⌘P starts
+Connect the pen, click **Present**, set up the pages, orientation, background, pen color, pen shape
+(Round or Calligraphy), thickness and screen, then **Start Presentation**. These are saved as your starting settings; ⇧⌘P starts
 straight away with them. **As Notebook** follows that notebook's **Paper** settings. The page fills
 the screen at its true proportions with no visible border.
 
 - Writing appears as you draw, and the view follows the pen to another page.
-- Right-click to change the settings for this session only (pen color and thickness apply to new
+- Right-click to change the settings for this session only (pen color, shape and thickness apply to new
   strokes), **Clear Display** (nothing is deleted), turn pages or **Exit Presentation**. ← and →
   turn pages; Esc exits.
 - If the pen disconnects, the app reconnects automatically. Writing the pen stored meanwhile is

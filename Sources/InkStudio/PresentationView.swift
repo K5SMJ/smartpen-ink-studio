@@ -11,6 +11,7 @@ struct PresentOptions: Equatable {
         static let turn = "inkStudioPresentTurn"
         static let background = "inkStudioPresentBackground"
         static let color = "inkStudioPresentColor"
+        static let shape = "inkStudioPresentShape"
         static let thickness = "inkStudioPresentThickness"
     }
 
@@ -20,6 +21,8 @@ struct PresentOptions: Equatable {
     var background: PaperBackground?
     /// ARGB, or zero for the pen's own color.
     var color: Int
+    /// Nil uses the notebook's pen shape.
+    var shape: InkLineStyle?
     /// Points, or zero for the notebook's thickness.
     var thickness: Double
 
@@ -28,6 +31,7 @@ struct PresentOptions: Equatable {
         turn = defaults.string(forKey: Key.turn).flatMap(PageTurn.init)
         background = defaults.string(forKey: Key.background).flatMap(PaperBackground.init)
         color = defaults.integer(forKey: Key.color)
+        shape = defaults.string(forKey: Key.shape).flatMap(InkLineStyle.init)
         thickness = defaults.double(forKey: Key.thickness)
     }
 
@@ -36,6 +40,7 @@ struct PresentOptions: Equatable {
         defaults.set(turn?.rawValue, forKey: Key.turn)
         defaults.set(background?.rawValue, forKey: Key.background)
         defaults.set(color, forKey: Key.color)
+        defaults.set(shape?.rawValue, forKey: Key.shape)
         defaults.set(thickness, forKey: Key.thickness)
     }
 }
@@ -91,6 +96,10 @@ private struct PresentPickers: View {
             if options.color != 0, !palette.contains(UInt32(truncatingIfNeeded: options.color)) {
                 Text("Saved Color").tag(options.color)
             }
+        }
+        Picker("Pen Shape", selection: $options.shape) {
+            Text("As Notebook").tag(InkLineStyle?.none)
+            ForEach(InkLineStyle.allCases, id: \.self) { Text($0.rawValue).tag(Optional($0)) }
         }
         Picker("Thickness", selection: $options.thickness) {
             Text("Notebook Thickness").tag(0.0)
@@ -253,7 +262,7 @@ struct PresentationView: View {
     private var style: InkStyle {
         let options = session.options
         return InkStyle(color: options.color == 0 ? nil : UInt32(truncatingIfNeeded: options.color),
-                        thickness: options.thickness > 0 ? options.thickness : nil)
+                        shape: options.shape, thickness: options.thickness > 0 ? options.thickness : nil)
     }
 
     /// The pages on screen, left to right; nil holds the empty side of a spread.
