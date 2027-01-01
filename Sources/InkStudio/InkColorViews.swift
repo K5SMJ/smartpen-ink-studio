@@ -306,9 +306,25 @@ struct InkControls: View {
                 .accessibilityLabel("Ink thickness")
                 .help("Maximum nib width at 100%; scales with zoom and responds to pressure.")
             Text("Color")
+            // One box: a narrow strip of fixed black over red, then two editable rows of eight.
             HStack(spacing: 6) {
-                ForEach(palette.indices, id: \.self) { swatch(palette[$0], index: $0) }
+                VStack(spacing: 1) {
+                    ForEach(palette.indices.prefix(2), id: \.self) { swatch(palette[$0], index: $0) }
+                }
+                .frame(width: 16)
+                VStack(spacing: 1) {
+                    ForEach(Array(stride(from: 2, to: palette.count, by: 8)), id: \.self) { start in
+                        HStack(spacing: 1) {
+                            ForEach(start..<min(start + 8, palette.count), id: \.self) {
+                                swatch(palette[$0], index: $0)
+                            }
+                        }
+                    }
+                }
             }
+            .padding(2)
+            .background(RoundedRectangle(cornerRadius: 5).fill(Color.primary.opacity(0.15)))
+            .frame(height: 41)
         }
         .disabled(!canStyle)
         HStack {
@@ -352,24 +368,30 @@ struct InkControls: View {
     }
 
     private func swatch(_ color: UInt32, index: Int) -> some View {
+        let locked = InkColors.lockedSwatches.contains(index)
         let edit = {
-            let target = target, identity = page.identity, group = UUID().uuidString
-            SwatchEditor.shared.edit(color) { chosen in
-                model.setSwatch(chosen, at: index, target: target, page: identity, group: group)
-            }
+            let notebook = page.identity.notebook
+            SwatchEditor.shared.edit(color) { model.setSwatch($0, at: index, notebook: notebook) }
         }
-        let apply = { model.setStyle(target, page: page.identity) { $0.color = color } }
+        let click = "swatch click \(page.identity.key) \(index)"
         return Button {
-            // The first click of a double-click applies; the second opens the color wheel.
-            if NSApp.currentEvent?.clickCount == 2 { edit() } else { apply() }
+            // The first click of a double-click applies; the second takes that back and opens the color
+            // wheel, so that editing a swatch never repaints anything by itself.
+            if !locked, NSApp.currentEvent?.clickCount == 2 {
+                if model.history.lastGroup?.hasPrefix(click) == true { model.undo() }
+                edit()
+            } else {
+                model.setStyle(target, page: page.identity, group: "\(click) \(UUID())") { $0.color = color }
+            }
         } label: {
-            RoundedRectangle(cornerRadius: 4).fill(Color(argb: color))
-                .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.primary.opacity(0.4), lineWidth: 1))
-                .frame(width: 24, height: 24)
+            Rectangle().fill(Color(argb: color))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .contextMenu { Button("Change Color…", action: edit) }
-        .accessibilityLabel("Color swatch \(index + 1)")
+        .contextMenu { if !locked { Button("Change Color…", action: edit) } }
+        .help(locked ? "Fixed color. Click to apply." : "Click to apply. Double-click to change this color everywhere in the notebook.")
+        .accessibilityLabel("Color swatch \(index + 1)\(locked ? ", fixed" : "")")
     }
 }
 

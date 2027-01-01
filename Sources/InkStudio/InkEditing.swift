@@ -17,6 +17,15 @@ enum InkEdit: Equatable {
     case sequence(PageIdentity, InkSequence)
 }
 
+/// The ink that follows the swatch now being edited.
+struct SwatchEdit {
+    let notebook: NotebookIdentity
+    let index: Int
+    let group: String
+    let book: Bool
+    let pages: [PageIdentity: InkColorUse]
+}
+
 /// What the controls show for a target; `nil` shape or thickness means the selection is mixed.
 struct ShownInkStyle {
     var shape: InkLineStyle?
@@ -112,12 +121,44 @@ extension HandwritingModel {
         }
     }
 
-    func setSwatch(_ color: UInt32, at index: Int, target: InkTarget, page: PageIdentity, group: String) {
-        guard var palette = palettes[page.notebook], palette.indices.contains(index) else { return }
+    /// Changes a swatch and all the ink in its notebook that has that color, as one undo step.
+    func setSwatch(_ color: UInt32, at index: Int, notebook: NotebookIdentity) {
+        guard var palette = palettes[notebook], palette.indices.contains(index),
+              !InkColors.lockedSwatches.contains(index) else { return }
+        // Found once per edit, so dragging across another color does not take its ink along.
+        if swatchEdit?.notebook != notebook || swatchEdit?.index != index || swatchEdit?.group != history.lastGroup {
+            swatchEdit = startSwatchEdit(palette[index], at: index, notebook: notebook)
+        }
+        guard let swatchEdit else { return }
         palette[index] = color
-        var edits = [InkEdit.palette(page.notebook, palette)]
-        if target != .selection([]), let style = edit(target, page: page, { $0.color = color }) { edits.append(style) }
-        perform(edits, group: group)
+        var edits = [InkEdit.palette(notebook, palette)]
+        if swatchEdit.book {
+            var style = bookStyle(notebook)
+            style.color = color
+            edits.append(.book(notebook, style))
+        }
+        for (page, use) in swatchEdit.pages {
+            guard var styles = inkStyles[page] else { continue }
+            styles.recolor(use, to: color)
+            edits.append(.page(page, styles))
+        }
+        perform(edits, group: swatchEdit.group)
+    }
+
+    private func startSwatchEdit(_ old: UInt32, at index: Int, notebook: NotebookIdentity) -> SwatchEdit {
+        let book = bookStyle(notebook).color
+        var uses: [PageIdentity: InkColorUse] = [:]
+        // A swatch made to match a locked one moves no ink, so black and red writing stays put.
+        if !InkColors.lockedSwatches.contains(where: { InkColors.defaultPalette[$0] == old }) {
+            for page in pages where page.identity.notebook == notebook {
+                guard let styles = inkStyles[page.identity] else { continue }
+                let use = page.uses(of: old, styles: styles, book: book)
+                if !use.isEmpty { uses[page.identity] = use }
+            }
+        }
+        return SwatchEdit(notebook: notebook, index: index, group: UUID().uuidString,
+                          book: book == old && !InkColors.lockedSwatches.contains { InkColors.defaultPalette[$0] == old },
+                          pages: uses)
     }
 
     func setCorrection(_ correction: String?, for word: RecognizedWord, page: PageIdentity, group: String? = nil) {
@@ -130,8 +171,10 @@ extension HandwritingModel {
     private func restore(_ edits: [InkEdit]?) {
         guard let edits else { return }
         edits.forEach(apply)
-        // Shows the page or book that changed.
+        // Shows the page or book that changed. A swatch change spans pages, so only its book is shown.
+        let swatch = edits.contains { if case .palette = $0 { return true } else { return false } }
         for edit in edits {
+            if swatch, case .page = edit { continue }
             switch edit {
             case .page(let identity, _), .correction(let identity, _, _), .deletion(let identity, _),
                  .sequence(let identity, _):

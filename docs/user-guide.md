@@ -143,8 +143,9 @@ pages and strokes as they are.
   page. The controls switch to **Selection**, and back again when the selection is cleared.
 - **Reset** returns the chosen level to the one above: a selection to the page style, a page (and its
   selections) to the book style, and the book to recorded color, round shape and 2.2 pt.
-- Double-click a swatch (or right-click it) to change it with the macOS color wheel. Each notebook has
-  its own swatches.
+- Black and red, set apart on the left, are fixed. The sixteen swatches to their right can be changed:
+  double-click (or right-click) one to open the macOS color wheel. All ink in the notebook that has
+  that swatch's color changes with it, as one undo step. Each notebook has its own swatches.
 - **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, deletion, segment, swatch and text correction
   changes, until you quit.
 

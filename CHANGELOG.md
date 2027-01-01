@@ -23,6 +23,7 @@
 - A segment now runs exactly from bracket to bracket, and other writing is unassigned. New Segment
   makes only one segment, brackets move both ways, and selected ink shows while paused.
 - Collapsible sections open and close only from the arrow and title. Restart and Show all removed.
+- Half-size swatches: fixed black and red, plus 16 editable ones whose ink follows a color change.
 - Timeline shortcuts follow current panel and playhead state rather than the initial window state.
 - Sequencer playback and scrubbing retain unassigned and export-excluded notebook ink at reduced
   opacity; export inclusion remains separate.

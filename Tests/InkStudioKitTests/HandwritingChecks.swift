@@ -486,6 +486,28 @@ enum HandwritingChecks {
         try require(steps == 50, "Undo did not keep 50 steps")
         try require(try archive.palette(for: page.identity.notebook) == InkColors.defaultPalette,
                     "Missing palette did not use the default")
+
+        // A one-row palette keeps its colors, except that black and red stay fixed.
+        let notebook = page.identity.notebook
+        try archive.savePalette([1, 2, 3, 4, 5, 6, 7, 8], for: notebook)
+        try require(try archive.palette(for: notebook)
+                        == Array(InkColors.defaultPalette[0...1]) + [2, 4, 5, 6, 7, 8]
+                        + Array(InkColors.defaultPalette[8...]),
+                    "Earlier palette was not carried over")
+
+        // A swatch change finds its own color: chosen on strokes or the page, or never replaced.
+        let recorded = page.strokes[0].color
+        var chosen = PageInkStyle(strokes: [keys[1]: InkStyle(color: 5)])
+        try require(page.uses(of: recorded, styles: chosen, book: nil)
+                        == InkColorUse(page: false, strokes: [keys[0], keys[2]])
+                        && page.uses(of: recorded, styles: chosen, book: 9).isEmpty,
+                    "Pen color was matched wrongly")
+        chosen.page.color = 5
+        let use = page.uses(of: 5, styles: chosen, book: nil)
+        chosen.recolor(use, to: 6)
+        try require(use == InkColorUse(page: true, strokes: [keys[1]])
+                        && page.colored(chosen).strokes.map(\.color) == [6, 6, 6],
+                    "Ink did not follow its color")
     }
 
     static func bookFrames() throws {

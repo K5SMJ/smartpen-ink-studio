@@ -58,6 +58,7 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
     /// Lasts until the app quits.
     @Published var history = EditHistory<InkEdit>()
+    var swatchEdit: SwatchEdit?
     private var readTask: Task<Void, Never>?
     private var lineStylePreferences: NotebookLineStylePreferences?
     var onLog: ((String) -> Void)?

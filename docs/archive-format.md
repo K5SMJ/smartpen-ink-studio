@@ -11,7 +11,7 @@ records/<sha256>.json  provenance of each import
 pages/<section>-<owner>-<note>-<page>.json   merged, decoded handwriting
 text/<section>-<owner>-<note>-<page>.json    recognized text and your corrections
 colors/<section>-<owner>-<note>-<page>.json  stroke colors from earlier builds
-colors/palette-<section>-<owner>-<note>.json  a notebook's eight swatches
+colors/palette-<section>-<owner>-<note>.json  a notebook's swatches
 styles/<section>-<owner>-<note>-<page>.json  page and stroke ink styles
 deleted/<section>-<owner>-<note>-<page>.json  strokes deleted from the notebook
 sequences/<section>-<owner>-<note>-<page>.json  segments and export settings
@@ -75,7 +75,8 @@ Some `raw/` files are ZIP containers as sent by the pen; `records/` links them t
 `styles/`: `{ page, strokes }`. `page` is a style for the whole page and `strokes` maps
 `"start end pointCount firstX firstY"` of a stroke to a style. A style has optional `color` (ARGB),
 `shape` (`Round` or `Calligraphy`) and `thickness` (points); stroke overrides page, which overrides the
-book. `colors/`: a palette file is an array of eight ARGB integers; page files there (stroke to ARGB)
+book. `colors/`: a palette file is an array of 18 ARGB integers, the first two the fixed black and red
+(earlier builds wrote eight: black, blue, red, then the rest); page files there (stroke to ARGB)
 were written by earlier builds and are read when no `styles/` file exists. All are optional.
 
 `deleted/`: an array of `"start end pointCount firstX firstY"` stroke keys. Readers should hide these

@@ -14,6 +14,8 @@ public struct EditHistory<Edit> {
 
     public var canUndo: Bool { !done.isEmpty }
     public var canRedo: Bool { !undone.isEmpty }
+    /// The group of the latest change, if it had one.
+    public var lastGroup: String? { done.last?.group }
 
     /// Changes sharing a `group` with the previous one, such as one slider drag, undo together.
     public mutating func record(before: [Edit], after: [Edit], group: String? = nil) {
