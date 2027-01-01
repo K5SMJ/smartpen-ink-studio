@@ -81,7 +81,7 @@ presentation and export. It never changes the recorded handwriting.
 - **Size**: **Automatic**, US Letter, A4, A5, Pocket / Memo, Handy, Professional, LAMY Digital,
   College Note 1 or **Custom**. Automatic uses the measured size for the Pocket Note and College
   Note 1; for other notebooks it uses the College Note 1 size, so choose yours.
-- **Background**: original artwork (if imported), plain, lined, grid or dotted.
+- **Background**: printed layout, plain, lined, grid or dotted.
 - **Binding**: automatic, spiral, sewn or none.
 - **Orientation**: portrait, or landscape with the page top to the left or right.
 
@@ -232,7 +232,8 @@ page** is still available. It appears only as a button: new writing is never rea
 
 ## Paper artwork (optional)
 
-Without artwork, pages are drawn plain. If you have your own copy of the Neo Notes
+Without artwork, Pocket Note and College Note 1 pages show the app's own drawing of their layout
+(rules, holes and envelope box); other notebooks are plain. If you have your own copy of the Neo Notes
 Android package, you can import its ruled backgrounds for personal use:
 
 ```sh

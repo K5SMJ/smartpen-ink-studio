@@ -56,6 +56,8 @@ extension HandwritingModel {
                   abs(known.geometry.widthPoints - geometry.widthPoints) < 2,
                   abs(known.geometry.heightPoints - geometry.heightPoints) < 2 else { return nil }
             return known.backgroundFileName.flatMap { paperBackgrounds[$0] }
+                ?? PrintedPaper.image(notebook: identity.notebook.key, page: identity.page,
+                                      width: geometry.widthPoints, height: geometry.heightPoints)
         case .lined, .grid, .dotted:
             return PaperPattern.image(chosen, width: geometry.widthPoints, height: geometry.heightPoints)
         }
@@ -108,7 +110,7 @@ enum PaperPattern {
 }
 
 extension PaperBackground {
-    var title: String { self == .printed ? "Original artwork" : rawValue.capitalized }
+    var title: String { self == .printed ? "Printed layout" : rawValue.capitalized }
 }
 
 extension PaperBinding {
