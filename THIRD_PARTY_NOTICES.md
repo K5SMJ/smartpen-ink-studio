@@ -6,10 +6,15 @@ No third-party packages or binaries are included.
   out of the [K5SMJ fork](https://github.com/K5SMJ/NeoSmartpenMac), and its history here starts
   there. Protocol behavior was developed with reference to its PenLib, which attributes the original
   code to NeoLAB. Retain upstream copyright and licensing notices.
-- [NeoLAB Windows SDK 2.0](https://github.com/NeoSmartpen/Windows-SDK2.0/tree/d1fb24d34bf6aea711c3d2bbb4c6816da47df42c)
-  and [iOS SDK 2.0](https://github.com/NeoSmartpen/IOS-SDK2.0/tree/b745657e59faa11a930329f8189e0b03b9a700be):
-  protocol and format references.
-- Open Smart Pen: studied only; no code is included.
+- [NeoLAB Windows SDK 2.0](https://github.com/NeoSmartpen/Windows-SDK2.0/tree/d1fb24d34bf6aea711c3d2bbb4c6816da47df42c),
+  [iOS SDK 2.0](https://github.com/NeoSmartpen/IOS-SDK2.0/tree/b745657e59faa11a930329f8189e0b03b9a700be)
+  ([also consulted](https://github.com/NeoSmartpen/IOS-SDK2.0/tree/c595710361c4627881a8fc0d6435a67a148c52a6))
+  and [Android SDK 2.0](https://github.com/NeoSmartpen/Android-SDK2.0/tree/1aec3a620620079bb319066619a5d0f1e0fff15d)
+  (iOS and Android: GPL-3.0): protocol and format references.
+- [Windows interface for the NWP-F110](https://github.com/Chinmayrane16/Windows-Interface-for-Interacting-with-Neo-SmartPen-NWP-F110/tree/366577f360eefb81a87ecc5fdc56ddbb84ddfc08)
+  by Chinmayrane16 (no license file found): consulted for F110 protocol behavior.
+- [Open Smart Pen](https://github.com/opensmartpen/opensmartpen/tree/f7310dae2e6bd2002eb1762bfacfad21d157c870)
+  (Apache-2.0): the starting point of this project's research; studied only, no code is included.
 - Cover thumbnails and book framing are drawn by this project. The cover patterns imitate NeoLAB's
   designs and need a rights review before public release.
 - Notebook names and page dimensions for two NeoLAB products are factual references. NeoLAB page
