@@ -267,8 +267,6 @@ struct InkControls: View {
     let page: InkPage
     @Binding var scope: InkScope
     @Binding var selection: Set<String>
-    /// False while Text takes the clicks on the page.
-    let selectable: Bool
     /// Counts slider drags so that each one undoes as a single step.
     @State private var drag = 0
     @AppStorage("inkStudioLasso") private var lasso = false
@@ -339,7 +337,7 @@ struct InkControls: View {
         .disabled(!canStyle)
         HStack {
             Button("Select All") { selection = Set(page.strokes.map(\.contentKey)) }
-                .disabled(!selectable || page.strokes.isEmpty)
+                .disabled(page.strokes.isEmpty)
             Button("Clear") { selection = [] }.disabled(selection.isEmpty)
             Button("Reset") { model.resetStyle(target, page: page.identity) }
                 .disabled(!canStyle)
@@ -353,15 +351,9 @@ struct InkControls: View {
                 Text("Lasso").tag(true)
             }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
         }
-        .disabled(!selectable)
-        if let caption {
-            Text(caption).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+        if !selection.isEmpty {
+            Text("\(selection.count) stroke(s) selected").font(.caption).foregroundColor(.secondary)
         }
-    }
-
-    private var caption: String? {
-        if !selectable { return "Close Text to select ink." }
-        return selection.isEmpty ? nil : "\(selection.count) stroke(s) selected"
     }
 
     private var resetHelp: String {

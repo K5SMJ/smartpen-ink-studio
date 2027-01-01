@@ -220,7 +220,7 @@ ink's color.
   and nothing selected, **I** and **O** use the last stroke.
 - While you type in a field, keys go to the field. Press Return or Esc, or click elsewhere, to get the
   shortcuts back.
-- The **Sequences** section of the right-hand panel, below **Text**, lists them. Each row has
+- The **Sequences** section of the right-hand panel (Ink mode) lists them. Each row has
   include, a name, the duration and **Export Sequence**; **✕** removes a sequence and leaves its
   writing unassigned. The selected row opens to show In and Out. **Clear** moves its brackets out over
   the unassigned writing beside it. The total duration of the included sequences is shown below.
@@ -243,13 +243,18 @@ ink's color.
 **Pictures and text.** The toolbar button reads **Export Page**, **Export Pages** or **Export
 Selection** (⌘E). It shows a preview and saves a copy.
 
-- Content: the full page, selected ink, the included sequences or pages chosen in the page list;
-  optionally one file per sequence. Sequence names become part of the file names.
-- Formats: PNG, PDF, SVG and TXT (recognized text; read the page under **Text** first).
+- Content: the full page, selected ink, the included sequences, pages chosen in the page list or the
+  whole notebook; optionally one file per sequence. Sequence names become part of the file names.
+- Formats: PNG, PDF, SVG, RTF (a Word-compatible document) and TXT.
 - Area: the page, cropped to the ink or custom; aspect ratio and, for PNG, size.
 - Background: paper, white, a color or transparent. Selected ink starts cropped and transparent.
+- **Searchable text** (PDF) lays the recognized text invisibly over the handwriting, so the PDF looks
+  like your writing and can be searched and copied.
+- With several pages, PDF, RTF and TXT make one file unless you tick **One file per page**. In a
+  combined RTF each notebook page starts on a new page.
 
-Several files go into a folder without replacing anything already there.
+Text comes from pages you have read in Text mode, with your corrections; the sheet lists any page not
+fully read. Several files go into a folder without replacing anything already there.
 
 **Animation.** Use **Export Sequence** on a row, or **Export All Sequences** when there are several, to
 save an MP4 video (H.264, 1920 pixels on the longer side, 30 fps). It follows the playback speed,
@@ -261,7 +266,7 @@ In **Ink**, choose **Apply to: Book, Page or Selection**, then pick Round or Cal
 or a color swatch. Selection overrides Page, which overrides Book, so changing the book leaves custom
 pages and strokes as they are.
 
-- To select, leave **Text** off and click a stroke, double-click a word or drag a box on the finished
+- To select, use **Ink** mode and click a stroke, double-click a word or drag a box on the finished
   page. The controls switch to **Selection**, and back again when the selection is cleared.
 - **Reset** returns the chosen level to the one above: a selection to the page style, a page (and its
   selections) to the book style, and the book to recorded color, round shape and 2.2 pt.
@@ -276,10 +281,11 @@ headings.
 
 ## Text recognition
 
-**Text**, above **Sequences** in the right-hand panel (⇧⌘T), shows recognized words. Nothing is read
-until you click **Read** (this page, a drawn area, chosen pages or the whole book). Select or copy
-text, double-click to correct a word, or hide a false detection. To save a text file, use **Export**
-and choose **TXT**. Recognition runs on the Mac and makes mistakes. Close **Text** to select ink.
+The **Ink | Text** switch in the toolbar (⇧⌘T) chooses what you are working with. In **Text** mode the
+right-hand panel shows recognized words in place of **Ink** and **Sequences**. Nothing is read until
+you click **Read** (this page, a drawn area, chosen pages or the whole book). Select or copy text,
+double-click to correct a word, or hide a false detection. **Export Text…** saves it as RTF, TXT or a
+searchable PDF. Recognition runs on the Mac and makes mistakes. Switch to **Ink** to select ink.
 
 After you add writing to a page you have read, **Read new writing** reads only the lines that changed
 and leaves other text and corrections alone; adding to a line reads that whole line. **Reread whole

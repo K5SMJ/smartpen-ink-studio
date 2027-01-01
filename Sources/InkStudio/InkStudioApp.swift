@@ -67,7 +67,7 @@ struct InkStudioApp: App {
                     if $0 { showPlaybackBar = true }
                 }))
                 .keyboardShortcut("t", modifiers: [.command, .option])
-                Toggle("Recognized Text", isOn: $textMode)
+                Toggle("Text Mode", isOn: $textMode)
                     .keyboardShortcut("t", modifiers: [.command, .shift])
             }
         }

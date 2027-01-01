@@ -9,6 +9,7 @@ enum ExportContent: String {
     case ink = "Selected ink"
     case sequences = "Included sequences"
     case chosen = "Chosen pages"
+    case book = "Whole notebook"
 }
 
 /// What the export sheet was opened on.
@@ -17,18 +18,20 @@ struct ExportRequest: Identifiable {
     let page: PageIdentity
     let selection: Set<String>
     let content: ExportContent
+    /// Opened from Text mode, so a text document is offered first.
+    var asText = false
 }
 
 /// Still pictures and text; animation is exported from the sequences.
 private enum StillFormat: String, CaseIterable {
-    case png = "PNG", pdf = "PDF", svg = "SVG", txt = "TXT"
+    case png = "PNG", pdf = "PDF", svg = "SVG", rtf = "RTF (Word)", txt = "TXT"
 
     var drawing: InkExportSettings.Format? {
         switch self {
         case .png: return .png
         case .pdf: return .pdf
         case .svg: return .svg
-        case .txt: return nil
+        case .rtf, .txt: return nil
         }
     }
 }
@@ -146,6 +149,8 @@ struct ExportSheet: View {
     @State private var format = StillFormat.png
     @State private var settings = InkExportSettings()
     @State private var separateSequences = false
+    @State private var separatePages = false
+    @State private var searchable = true
     @State private var message = ""
 
     init(model: HandwritingModel, request: ExportRequest) {
@@ -167,20 +172,38 @@ struct ExportSheet: View {
         if !request.selection.isEmpty { result.append(.ink) }
         if sequence(request.page).parts != InkSequence().parts { result.append(.sequences) }
         if !chosenPages.isEmpty { result.append(.chosen) }
+        if bookPages.count > 1 || request.content == .book { result.append(.book) }
         return result
     }
-    private var identities: [PageIdentity] { content == .chosen ? chosenPages : [request.page] }
+    private var bookPages: [PageIdentity] {
+        model.pages.filter { $0.identity.notebook == request.page.notebook && model.hasInk($0) }
+            .map(\.identity).sorted()
+    }
+    private var identities: [PageIdentity] {
+        switch content {
+        case .chosen: return chosenPages
+        case .book: return bookPages
+        case .page, .ink, .sequences: return [request.page]
+        }
+    }
+    private var severalPages: Bool { content == .chosen || content == .book }
 
     var body: some View {
-        let jobs = format == .txt ? [] : makeJobs()
-        let text = format == .txt ? recognizedText() : ""
-        let empty = format == .txt ? text.isEmpty : jobs.isEmpty
+        let isText = format.drawing == nil
+        let jobs = isText ? [] : makeJobs()
+        let pages = isText ? textPages() : []
+        let text = combined(pages)
+        let empty = isText ? pages.isEmpty : jobs.isEmpty
         HStack(alignment: .top, spacing: 16) {
             preview(jobs, text)
             VStack(alignment: .leading, spacing: 10) {
                 Form { options }
                 Text(summary(jobs, text)).font(.caption).foregroundColor(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                if let unread = unreadNote {
+                    Text(unread).font(.caption).foregroundColor(.orange)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 if !message.isEmpty {
                     Text(message).font(.caption).textSelection(.enabled)
                         .fixedSize(horizontal: false, vertical: true)
@@ -189,7 +212,7 @@ struct ExportSheet: View {
                     Spacer()
                     Button("Close") { dismiss() }.keyboardShortcut(.cancelAction)
                     Button("Export…") {
-                        if format == .txt { exportText(text) } else { export(jobs) }
+                        if isText { exportText(pages) } else { export(jobs) }
                     }
                     .keyboardShortcut(.defaultAction)
                     .disabled(empty)
@@ -200,7 +223,7 @@ struct ExportSheet: View {
         .padding(16)
         .onAppear {
             let saved = sequence(request.page).output.format
-            format = StillFormat.allCases.first { $0.drawing == saved } ?? .png
+            format = request.asText ? .rtf : StillFormat.allCases.first { $0.drawing == saved } ?? .png
             loadSettings()
             loadText()
         }
@@ -228,13 +251,20 @@ struct ExportSheet: View {
                 Text($0 == .chosen ? "Chosen pages (\(chosenPages.count))" : $0.rawValue).tag($0)
             }
         }
-        if content == .sequences, format != .txt {
+        if content == .sequences, format.drawing != nil {
             Toggle("One file per sequence", isOn: $separateSequences)
         }
         Picker("Format", selection: $format) {
             ForEach(StillFormat.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }
-        if format != .txt {
+        if format == .pdf {
+            Toggle("Searchable text", isOn: $searchable)
+                .help("Lays the recognized text invisibly over the handwriting, so it can be searched and copied")
+        }
+        if severalPages, format == .pdf || format.drawing == nil {
+            Toggle("One file per page", isOn: $separatePages)
+        }
+        if format.drawing != nil {
             Picker("Area", selection: $settings.bounds) {
                 ForEach(InkExportSettings.Bounds.allCases, id: \.self) { Text($0.rawValue).tag($0) }
             }
@@ -283,7 +313,7 @@ struct ExportSheet: View {
     private func preview(_ jobs: [Job], _ text: String) -> some View {
         ZStack {
             Color.gray.opacity(0.15)
-            if format == .txt, !text.isEmpty {
+            if format.drawing == nil, !text.isEmpty {
                 ScrollView {
                     Text(text).textSelection(.enabled)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(12)
@@ -301,10 +331,11 @@ struct ExportSheet: View {
     }
 
     private func summary(_ jobs: [Job], _ text: String) -> String {
-        if format == .txt {
+        if format.drawing == nil {
             return text.isEmpty
-                ? "No recognized text. Close this, open Text in the right panel and read the page first."
+                ? "No recognized text. Close this, switch to Text at the top and read the page first."
                 : "Recognized text, with your corrections."
+                    + (format == .rtf && severalPages && !separatePages ? " Each page starts a new sheet." : "")
         }
         guard let renderer = jobs.first?.renderer else { return "No ink matches this content." }
         var parts: [String] = []
@@ -314,9 +345,26 @@ struct ExportSheet: View {
         } else {
             parts.append(String(format: "%.0f × %.0f mm", size.width * 25.4 / 72, size.height * 25.4 / 72))
         }
-        if format == .pdf, content == .chosen { parts.append("one PDF, \(jobs.count) pages") }
+        if onePDF(jobs) { parts.append("one PDF, \(jobs.count) pages") }
         else if jobs.count > 1 { parts.append("\(jobs.count) files; preview shows the first") }
         return parts.joined(separator: " · ")
+    }
+
+    private func onePDF(_ jobs: [Job]) -> Bool {
+        format == .pdf && severalPages && !separatePages && jobs.count > 1
+    }
+
+    /// Pages whose text would be missing or incomplete.
+    private var unreadNote: String? {
+        guard format.drawing == nil || (format == .pdf && searchable) else { return nil }
+        let unread = identities.filter { identity in
+            guard let recorded = model.pages.first(where: { $0.identity == identity }) else { return false }
+            guard let text = model.pageTexts[identity] else { return true }
+            return !(text.unreadStrokes(of: model.visible(recorded))?.isEmpty ?? true)
+        }
+        guard !unread.isEmpty else { return nil }
+        let numbers = unread.map { String($0.page) }.joined(separator: ", ")
+        return "Not fully read: page \(numbers). To include all the text, read these in Text mode first."
     }
 
     private static func argb(_ color: CGColor) -> UInt32 {
@@ -340,7 +388,7 @@ struct ExportSheet: View {
 
     private func wants(_ stroke: InkStroke, on identity: PageIdentity) -> Bool {
         switch content {
-        case .page, .chosen: return true
+        case .page, .chosen, .book: return true
         case .ink: return request.selection.contains(stroke.contentKey)
         case .sequences: return sequence(identity).includes(stroke)
         }
@@ -353,8 +401,13 @@ struct ExportSheet: View {
     private func makeJobs() -> [Job] {
         identities.flatMap { identity -> [Job] in
             func job(_ suffix: String, _ including: (InkStroke) -> Bool) -> Job? {
-                model.renderer(for: identity, settings: settings, including: including)
-                    .map { Job(name: pageName(identity) + suffix, renderer: $0) }
+                model.renderer(for: identity, settings: settings, including: including).map { made in
+                    var renderer = made
+                    if format == .pdf, searchable, let text = keptText(identity, including: including) {
+                        renderer.words = text.words
+                    }
+                    return Job(name: pageName(identity) + suffix, renderer: renderer)
+                }
             }
             guard content == .sequences, separateSequences else {
                 return [job("") { wants($0, on: identity) }].compactMap { $0 }
@@ -372,7 +425,7 @@ struct ExportSheet: View {
     /// The page's usual choices; selected ink starts as a transparent cut-out.
     private func loadSettings() {
         var loaded = sequence(request.page).output
-        loaded.format = format.drawing ?? .png
+        if let drawing = format.drawing { loaded.format = drawing }
         if content == .ink {
             loaded.bounds = .content
             loaded.background = .clear
@@ -386,18 +439,33 @@ struct ExportSheet: View {
         for identity in identities { _ = model.loadSavedText(identity) }
     }
 
-    private func recognizedText() -> String {
-        identities.compactMap { identity -> String? in
-            guard let recorded = model.pages.first(where: { $0.identity == identity }),
-                  let text = model.shownText(identity) else { return nil }
-            let page = model.visible(recorded)
-            let unwanted = Set(page.strokes.filter { !wants($0, on: identity) }.map(\.contentKey))
-            let shown = text.hiding(unwanted, of: page)
-            let string = shown.string(for: Set(shown.words.indices))
+    /// A page's recognized words, limited to the ink being exported.
+    private func keptText(_ identity: PageIdentity, including: (InkStroke) -> Bool) -> PageText? {
+        guard let recorded = model.pages.first(where: { $0.identity == identity }),
+              let text = model.shownText(identity) else { return nil }
+        let page = model.visible(recorded)
+        let unwanted = Set(page.strokes.filter { !including($0) }.map(\.contentKey))
+        return text.hiding(unwanted, of: page)
+    }
+
+    private struct TextPage {
+        let name: String
+        let title: String
+        let body: String
+    }
+
+    private func textPages() -> [TextPage] {
+        identities.compactMap { identity in
+            guard let text = keptText(identity, including: { wants($0, on: identity) }) else { return nil }
+            let string = text.string(for: Set(text.words.indices))
             guard !string.isEmpty else { return nil }
-            return content == .chosen ? "\(identity.notebook.title) · page \(identity.page)\n\(string)" : string
+            return TextPage(name: pageName(identity),
+                            title: "\(identity.notebook.title) · page \(identity.page)", body: string)
         }
-        .joined(separator: "\n\n")
+    }
+
+    private func combined(_ pages: [TextPage]) -> String {
+        pages.map { severalPages ? "\($0.title)\n\($0.body)" : $0.body }.joined(separator: "\n\n")
     }
 
     // MARK: Writing
@@ -410,18 +478,32 @@ struct ExportSheet: View {
     }
 
     private var combinedName: String {
-        content == .chosen && chosenPages.count > 1
+        severalPages && identities.count > 1
             ? "\(request.page.notebook.title) pages" : pageName(identities.first ?? request.page)
     }
 
-    private func exportText(_ text: String) {
-        guard let url = savePanel(combinedName, "txt") else { return }
-        write { try Data((text + "\n").utf8).write(to: url, options: .atomic); return "Saved \(url.lastPathComponent)" }
+    private func textData(_ pages: [TextPage]) -> Data {
+        format == .rtf
+            ? TextExport.rtf(pages.map { (title: severalPages ? $0.title : nil, body: $0.body) })
+            : Data((combined(pages) + "\n").utf8)
+    }
+
+    private func exportText(_ pages: [TextPage]) {
+        let fileExtension = format == .rtf ? "rtf" : "txt"
+        if separatePages, pages.count > 1 {
+            writeFiles(pages.map { page in (page.name, { textData([page]) }) }, fileExtension)
+        } else {
+            guard let url = savePanel(combinedName, fileExtension) else { return }
+            write {
+                try textData(pages).write(to: url, options: .atomic)
+                return "Saved \(url.lastPathComponent)"
+            }
+        }
     }
 
     private func export(_ jobs: [Job]) {
         guard let drawing = format.drawing else { return }
-        let onePDF = drawing == .pdf && content == .chosen
+        let onePDF = onePDF(jobs)
         if jobs.count == 1 || onePDF {
             guard let url = savePanel(jobs.count > 1 ? combinedName : jobs[0].name, drawing.fileExtension)
             else { return }
@@ -430,26 +512,30 @@ struct ExportSheet: View {
                 return "Saved \(url.lastPathComponent)"
             }
         } else {
-            let panel = NSOpenPanel()
-            panel.canChooseFiles = false
-            panel.canChooseDirectories = true
-            panel.canCreateDirectories = true
-            panel.prompt = "Export \(jobs.count) Files"
-            guard panel.runModal() == .OK, let folder = panel.url else { return }
-            write {
-                // Nothing already in the folder is replaced.
-                for job in jobs {
-                    var number = 1
-                    var url = folder.appendingPathComponent(safeFileName(job.name) + "." + drawing.fileExtension)
-                    while FileManager.default.fileExists(atPath: url.path) {
-                        number += 1
-                        url = folder.appendingPathComponent(
-                            "\(safeFileName(job.name)) \(number).\(drawing.fileExtension)")
-                    }
-                    try data(for: [job.renderer], drawing).write(to: url, options: .atomic)
+            writeFiles(jobs.map { job in (job.name, { try data(for: [job.renderer], drawing) }) },
+                       drawing.fileExtension)
+        }
+    }
+
+    private func writeFiles(_ files: [(name: String, data: () throws -> Data)], _ fileExtension: String) {
+        let panel = NSOpenPanel()
+        panel.canChooseFiles = false
+        panel.canChooseDirectories = true
+        panel.canCreateDirectories = true
+        panel.prompt = "Export \(files.count) Files"
+        guard panel.runModal() == .OK, let folder = panel.url else { return }
+        write {
+            // Nothing already in the folder is replaced.
+            for file in files {
+                var number = 1
+                var url = folder.appendingPathComponent(safeFileName(file.name) + "." + fileExtension)
+                while FileManager.default.fileExists(atPath: url.path) {
+                    number += 1
+                    url = folder.appendingPathComponent("\(safeFileName(file.name)) \(number).\(fileExtension)")
                 }
-                return "Saved \(jobs.count) files"
+                try file.data().write(to: url, options: .atomic)
             }
+            return "Saved \(files.count) files"
         }
     }
 

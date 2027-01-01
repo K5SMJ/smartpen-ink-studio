@@ -1,5 +1,7 @@
 import AVFoundation
+import AppKit
 import Foundation
+import PDFKit
 #if SWIFT_PACKAGE
 @testable import InkStudioKit
 #endif
@@ -396,6 +398,26 @@ enum HandwritingChecks {
                                      lineStyle: .round, settings: still.settings, turn: .topRight).image()
         try require(turned.width == 100 && turned.height == 200, "Page did not turn")
         try require(pixel(turned, 32, 134)[3] == 255, "Ink did not turn with the page")
+
+        // Recognized words are searchable in a PDF and sit over their ink, turned or not.
+        for turn in [PageTurn.portrait, .topRight] {
+            var searchable = InkRenderer(page: page, geometry: geometry, style: PageInkStyle(), thickness: 4,
+                                         lineStyle: .round, settings: still.settings, turn: turn)
+            searchable.words = [RecognizedWord(line: 0, recognized: "hollo", correction: "hello",
+                                               box: CGRect(x: 10, y: 8, width: 20, height: 4))]
+            let document = PDFDocument(data: try InkRenderer.pdf([searchable]))
+            let found = document?.findString("hello", withOptions: []).first
+            guard let found, let first = document?.page(at: 0) else { throw LegacyError.invalidData("Word not found") }
+            let box = found.bounds(for: first)
+            // PDF space starts at the bottom left. The word spans x 67...201, y 54...81 on the upright page.
+            let expected = turn == .portrait ? CGPoint(x: 134, y: 100 - 67) : CGPoint(x: 100 - 67, y: 200 - 134)
+            try require(box.insetBy(dx: -8, dy: -8).contains(expected), "Word is not over its ink: \(box)")
+        }
+
+        let rtf = TextExport.rtf([("Page 1", "a{b}\\c é 😀\nsecond"), (nil, "next")])
+        let read = NSAttributedString(rtf: rtf, documentAttributes: nil)?.string ?? ""
+        try require(read.hasPrefix("Page 1\n\na{b}\\c é 😀\nsecond\n") && read.contains("\u{0C}next"),
+                    "RTF text or page break lost: \(read.debugDescription)")
 
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)

@@ -1,5 +1,6 @@
 import AVFoundation
 import CoreGraphics
+import CoreText
 import Foundation
 import ImageIO
 
@@ -71,6 +72,10 @@ public struct InkRenderer {
     private let pageSize: CGSize
     private let paper: CGImage?
     private let paperOpacity: Double
+    private let geometry: PaperGeometry
+    private let turn: PageTurn
+    /// Recognized words laid invisibly over the ink in PDFs, so the handwriting can be searched and copied.
+    public var words: [RecognizedWord] = []
 
     /// `omitted` is writing left out of this export; the pauses it leaves are shortened.
     /// `turn` turns the output; `paper` is then supplied already turned, and `custom` is in turned points.
@@ -80,6 +85,8 @@ public struct InkRenderer {
         self.settings = settings
         self.paper = paper
         self.paperOpacity = paperOpacity
+        self.geometry = geometry
+        self.turn = turn
         let upright = CGSize(width: geometry.widthPoints, height: geometry.heightPoints)
         pageSize = turn.size(upright)
         func place(_ point: InkPoint) -> CGPoint {
@@ -284,10 +291,39 @@ public struct InkRenderer {
             context.scaleBy(x: 1, y: -1)
             page.drawBackground(in: context)
             page.draw(page.shapes, in: context)
+            page.drawWords(in: context)
             context.endPage()
         }
         context.closePDF()
         return data as Data
+    }
+
+    private func drawWords(in context: CGContext) {
+        let upright = CGSize(width: geometry.widthPoints, height: geometry.heightPoints)
+        let origin = turn.point(.zero, in: upright)
+        let across = turn.point(CGPoint(x: 1, y: 0), in: upright), down = turn.point(CGPoint(x: 0, y: 1), in: upright)
+        context.saveGState()
+        context.clip(to: window)
+        context.translateBy(x: window.minX - crop.minX * scale, y: window.minY - crop.minY * scale)
+        context.scaleBy(x: scale, y: scale)
+        // From here words are placed on the page as written; this turns them with the ink.
+        context.concatenate(CGAffineTransform(a: across.x - origin.x, b: across.y - origin.y,
+                                              c: down.x - origin.x, d: down.y - origin.y,
+                                              tx: origin.x, ty: origin.y))
+        context.setTextDrawingMode(.invisible)
+        for word in words where !word.text.isEmpty {
+            let from = geometry.location(dotX: word.box.minX, dotY: word.box.minY, zoom: 1)
+            let to = geometry.location(dotX: word.box.maxX, dotY: word.box.maxY, zoom: 1)
+            let font = CTFontCreateWithName("Helvetica" as CFString, max(1, to.y - from.y), nil)
+            let line = CTLineCreateWithAttributedString(NSAttributedString(
+                string: word.text, attributes: [NSAttributedString.Key(kCTFontAttributeName as String): font]))
+            let width = CTLineGetTypographicBounds(line, nil, nil, nil)
+            guard width > 0 else { continue }
+            context.textMatrix = CGAffineTransform(scaleX: max(0.1, (to.x - from.x) / width), y: -1)
+            context.textPosition = CGPoint(x: from.x, y: to.y - CTFontGetDescent(font))
+            CTLineDraw(line, context)
+        }
+        context.restoreGState()
     }
 
     // MARK: SVG

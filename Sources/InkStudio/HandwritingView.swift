@@ -162,10 +162,16 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
         }
     }
 
-    private func openExport() {
+    private func openExport(asText: Bool = false) {
         guard let identity = model.selectedPage else { return }
         playing = false
-        export = ExportRequest(page: identity, selection: inkSelection.subtracting(deleted), content: exportContent)
+        var content = exportContent
+        // From Text mode, the export covers what the Text panel is reading.
+        if asText {
+            content = textScope == .book ? .book : textScope == .chosen && chosenHere > 0 ? .chosen : .page
+        }
+        export = ExportRequest(page: identity, selection: inkSelection.subtracting(deleted), content: content,
+                               asText: asText)
     }
 
     private func exportSequences(_ segments: [PlacedSegment]) {
@@ -546,6 +552,19 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
         ToolbarItem(placement: .navigation) { connectionControls.padding(.horizontal, 6) }
         separator
         ToolbarItem(placement: .navigation) { present.padding(.horizontal, 6) }
+        if hasContent {
+            separator
+            ToolbarItem(placement: .navigation) {
+                Picker("Mode", selection: $textMode) {
+                    Text("Ink").tag(false)
+                    Text("Text").tag(true)
+                }
+                .pickerStyle(.segmented)
+                .labelsHidden()
+                .disabled(page == nil)
+                .help("Work with the ink, or with its recognized text (⇧⌘T)")
+            }
+        }
         flexibleSpace
         ToolbarItemGroup(placement: .primaryAction) {
             if hasContent {
@@ -724,27 +743,30 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 InspectorSection("Display") { displayControls }
                 Divider()
                 InspectorSection("Paper") { paperControls }
-                Divider()
-                InspectorSection("Ink") {
-                    if let page {
-                        InkControls(model: model, page: page, scope: $inkScope, selection: $inkSelection,
-                                    selectable: !textMode)
+                // The mode chosen in the toolbar decides which sections follow.
+                if !textMode {
+                    Divider()
+                    InspectorSection("Ink") {
+                        if let page {
+                            InkControls(model: model, page: page, scope: $inkScope, selection: $inkSelection)
+                        }
                     }
                 }
                 if let page {
                     Divider()
-                    // Text takes over the clicks on the page, so its section is closed until wanted.
-                    TonedSection(open: textMode) {
-                        DisclosureHeader(title: "Text", open: $textMode)
-                    } content: {
-                        TextPanel(model: model, page: page, selection: $textSelection, area: $textArea,
-                                  correctionFocused: $correctionFocused) { playing = false; elapsed = duration }
-                    }
-                    Divider()
-                    InspectorSection("Sequences") {
-                        SegmentPanel(model: model, page: model.inked(page), segments: placedSegments,
-                                     current: currentSegments, selection: inkSelection, editing: sequenceEditing,
-                                     export: exportSequences)
+                    if textMode {
+                        InspectorSection("Text") {
+                            TextPanel(model: model, page: page, selection: $textSelection, area: $textArea,
+                                      correctionFocused: $correctionFocused,
+                                      showComplete: { playing = false; elapsed = duration },
+                                      export: { openExport(asText: true) })
+                        }
+                    } else {
+                        InspectorSection("Sequences") {
+                            SegmentPanel(model: model, page: model.inked(page), segments: placedSegments,
+                                         current: currentSegments, selection: inkSelection,
+                                         editing: sequenceEditing, export: exportSequences)
+                        }
                     }
                     Divider()
                     InspectorSection("Page Info") { pageInfo }

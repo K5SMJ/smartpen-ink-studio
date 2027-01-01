@@ -121,6 +121,7 @@ struct TextPanel: View {
     var correctionFocused: FocusState<Bool>.Binding
     /// Brings the page to its fully drawn state so the results can be highlighted.
     let showComplete: () -> Void
+    let export: () -> Void
     @AppStorage(TextScope.key) private var scope = TextScope.page
 
     private var text: PageText? { model.shownText(page.identity) }
@@ -156,6 +157,8 @@ struct TextPanel: View {
         }
         readControls
         if multiplePages { multiPageActions } else { selectionActions }
+        Button("Export Text…", action: export)
+            .help("Save as a Word-compatible document, text file or searchable PDF")
     }
 
     @ViewBuilder
@@ -223,8 +226,7 @@ struct TextPanel: View {
                 .keyboardShortcut("c", modifiers: .command)
                 .disabled(selectedString.isEmpty || correctionFocused.wrappedValue)
             Spacer()
-            InfoButton("Drag to select words; Shift or ⌘-click to adjust. Double-click a word to correct it. "
-                       + "To save a text file, use Export and choose TXT.")
+            InfoButton("Drag to select words; Shift or ⌘-click to adjust. Double-click a word to correct it.")
         }
         preview(selectedString)
         if selection.count == 1, let index = selection.first, words.indices.contains(index) {
