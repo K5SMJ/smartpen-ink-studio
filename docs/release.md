@@ -7,9 +7,13 @@ no proprietary files.
 
 ```sh
 scripts/check.sh      # regression checks (also: swift test, with full Xcode)
-scripts/build-app.sh  # .build/SmartPen Ink Studio.app, signed ad hoc
+scripts/build-app.sh  # .build/SmartPen Ink Studio.app, signed for this Mac
 open ".build/SmartPen Ink Studio.app"
 ```
+
+An ad hoc signature changes with every build, so macOS asks again for access to the saved pen PIN.
+To avoid that, create a certificate named `Ink Studio Dev` once (Keychain Access → Certificate
+Assistant → Create a Certificate: Self Signed Root, Code Signing); `build-app.sh` then uses it.
 
 ## Package
 
