@@ -598,37 +598,42 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
 
     /// Playback twirls down, and the sequencer twirls down beneath it; both are remembered.
     private var playbackBar: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            DisclosureHeader(title: "Playback", open: $showPlaybackBar)
-            if showPlaybackBar {
+        VStack(spacing: 0) {
+            TonedSection(open: showPlaybackBar, inset: 8) {
+                DisclosureHeader(title: "Playback", open: $showPlaybackBar)
+            } content: {
                 transport
                 playbackControls
-                HStack(spacing: 4) {
-                    DisclosureHeader(title: "Sequencer", open: $sequencing)
-                    if sequencing {
-                        Button { zoomTimeline(1 / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
-                            .disabled(timelineZoom <= 1)
-                            .help("Zoom the timeline out (−)").accessibilityLabel("Zoom timeline out")
-                        Button { zoomTimeline(1.5) } label: { Image(systemName: "plus.magnifyingglass") }
-                            .disabled(timelineZoom >= 40)
-                            .help("Zoom the timeline in (+)").accessibilityLabel("Zoom timeline in")
+            }
+            if showPlaybackBar {
+                TonedSection(open: sequencing && page != nil, inset: 8) {
+                    HStack(spacing: 4) {
+                        DisclosureHeader(title: "Sequencer", open: $sequencing)
+                        if sequencing {
+                            Button { zoomTimeline(1 / 1.5) } label: { Image(systemName: "minus.magnifyingglass") }
+                                .disabled(timelineZoom <= 1)
+                                .help("Zoom the timeline out (−)").accessibilityLabel("Zoom timeline out")
+                            Button { zoomTimeline(1.5) } label: { Image(systemName: "plus.magnifyingglass") }
+                                .disabled(timelineZoom >= 40)
+                                .help("Zoom the timeline in (+)").accessibilityLabel("Zoom timeline in")
+                        }
                     }
-                }
-                .controlSize(.small)
-                if sequencing, let page, let timeline, let selectionLayer {
-                    SequenceTrack(timeline: timeline, sequence: sequence, segments: placedSegments,
-                                  current: Set(currentSegments.map(\.segment.part)),
-                                  hidden: showDeleted ? [] : deleted, playhead: playhead,
-                                  scrub: { move(to: $0) },
-                                  trim: { sequenceEditing.trim($0, $1, $2, nil) },
-                                  layer: selectionLayer, zoom: $timelineZoom)
-                        .id(page.identity)
-                        .modifier(ActivePane { model.pageListFocused = false })
+                    .controlSize(.small)
+                } content: {
+                    if let page, let timeline, let selectionLayer {
+                        SequenceTrack(timeline: timeline, sequence: sequence, segments: placedSegments,
+                                      current: Set(currentSegments.map(\.segment.part)),
+                                      hidden: showDeleted ? [] : deleted, playhead: playhead,
+                                      scrub: { move(to: $0) },
+                                      trim: { sequenceEditing.trim($0, $1, $2, nil) },
+                                      layer: selectionLayer, zoom: $timelineZoom)
+                            .id(page.identity)
+                            .modifier(ActivePane { model.pageListFocused = false })
+                    }
                 }
             }
         }
         .toggleStyle(.checkbox)
-        .padding(8)
     }
 
     private var transport: some View {
@@ -672,7 +677,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
 
     private var inspector: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 0) {
                 InspectorSection("Theme") { themeControls }
                 Divider()
                 InspectorSection("Display") { displayControls }
@@ -688,8 +693,9 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 if let page {
                     Divider()
                     // Text takes over the clicks on the page, so its section is closed until wanted.
-                    DisclosureHeader(title: "Text", open: $textMode)
-                    if textMode {
+                    TonedSection(open: textMode) {
+                        DisclosureHeader(title: "Text", open: $textMode)
+                    } content: {
                         TextPanel(model: model, page: page, selection: $textSelection, area: $textArea,
                                   correctionFocused: $correctionFocused) { playing = false; elapsed = duration }
                     }
@@ -705,7 +711,6 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
             }
             .toggleStyle(.checkbox)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .padding(12)
         }
     }
 

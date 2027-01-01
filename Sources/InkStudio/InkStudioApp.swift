@@ -90,7 +90,7 @@ struct MainView: View {
         }
         .background(theme.panel)
         // Solid, or the columns underneath show through as bands of different colors.
-        .toolbarBackground(theme.panel, for: .windowToolbar)
+        .toolbarBackground(theme.header, for: .windowToolbar)
         .toolbarBackground(.visible, for: .windowToolbar)
         .sheet(isPresented: $model.showingConnectSheet) { ConnectSheet(model: model) }
         .background(penShortcuts)

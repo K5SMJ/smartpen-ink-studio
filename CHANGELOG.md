@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- Subtle panel toning that follows the darkness setting: darker section headers and toolbar, lighter
+  open sections, in the inspector, Playback and Sequencer (build 46).
 - Notebooks is the only workspace. The toolbar, on the same row as the window buttons, is the sidebar
   toggle, the pen status (model, battery and warnings, with the pen actions) and **Present**; **Pen
   Settings** opens as a resizable sheet (build 45).

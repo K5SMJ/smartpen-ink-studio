@@ -204,6 +204,6 @@ struct PanelHeader: View {
     init(_ title: String) { self.title = title }
 
     var body: some View {
-        Text(title.uppercased()).font(.caption.bold()).foregroundColor(.secondary)
+        Text(title.uppercased()).font(.caption.bold()).foregroundColor(.primary.opacity(0.75))
     }
 }

@@ -413,9 +413,31 @@ struct InspectorSection<Content: View>: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            DisclosureHeader(title: title, open: $open)
-            if open { content }
+        TonedSection(open: open) { DisclosureHeader(title: title, open: $open) } content: { content }
+    }
+}
+
+/// A header band over a slightly lighter body, both shaded from the theme's darkness.
+struct TonedSection<Header: View, Content: View>: View {
+    let open: Bool
+    var inset: CGFloat = 12
+    @ViewBuilder let header: Header
+    @ViewBuilder let content: Content
+    @AppStorage(AppTheme.darknessKey) private var darkness = AppTheme.defaultDarkness
+
+    var body: some View {
+        let theme = AppTheme(darkness: darkness)
+        VStack(spacing: 0) {
+            header
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, inset).padding(.vertical, 6)
+                .background(theme.header)
+            if open {
+                VStack(alignment: .leading, spacing: 10) { content }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, inset).padding(.vertical, 8)
+                    .background(theme.content)
+            }
         }
     }
 }
