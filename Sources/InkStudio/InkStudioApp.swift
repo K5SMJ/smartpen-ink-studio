@@ -27,12 +27,12 @@ struct InkStudioApp: App {
         .defaultSize(width: 1400, height: 900)
         .commands {
             CommandGroup(replacing: .importExport) {
-                Button("Import Backup Folder…") { model.handwriting.chooseFolder() }
+                Button("Save Backup…") { model.handwriting.saveBackup() }
+                    .keyboardShortcut("s", modifiers: [.command, .shift])
+                Button("Open Backup…") { model.handwriting.openBackup() }
                     .keyboardShortcut("o", modifiers: [.command, .shift])
-                Button("Show Archive in Finder") { model.handwriting.revealArchive() }
-                Button("Show Backups in Finder") { model.handwriting.revealBackups() }
                 Divider()
-                Button("Export Ink…") { model.handwriting.exportRequested = true }
+                Button("Export…") { model.handwriting.exportRequested = true }
                     .keyboardShortcut("e")
             }
             CommandGroup(replacing: .undoRedo) {
@@ -248,15 +248,18 @@ struct MainView: View {
     }
 
     private var settings: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Settings · Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") "
-                 + "(build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
-                .font(.headline)
-            notebookSettings
-            penSettings
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                Text("Settings · Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") "
+                     + "(build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
+                    .font(.headline)
+                notebookSettings
+                penSettings
+                StorageSettings(model: model.handwriting)
+            }
+            .padding()
+            .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 
     private var notebookSettings: some View {

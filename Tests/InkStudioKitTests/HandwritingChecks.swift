@@ -316,7 +316,7 @@ enum HandwritingChecks {
         try require(counts(sequence) == [2, 1], "Neighbor was emptied")
         sequence.trim(sequence.segments(of: page)[1], on: all, inEnd: true, near: 0, of: page)
         try require(counts(sequence) == [1, 2]
-                    && sequence.segments(of: page).map(\.title) == ["Segment 1", "Second"], "In bracket lost a name")
+                    && sequence.segments(of: page).map(\.title) == ["Sequence 1", "Second"], "In bracket lost a name")
 
         sequence.remove(part: sequence.segments(of: page)[0].part, of: page)
         try require(counts(sequence) == [2] && sequence.apply(to: page).strokes == [strokes[2], strokes[3]],
@@ -802,6 +802,56 @@ enum HandwritingChecks {
         do {
             _ = try PaperCatalog.imported(from: folder)
             try require(false, "Unsafe background path accepted")
+        } catch is LegacyError {}
+    }
+
+    static func backup() throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let identity = PageIdentity(section: 3, owner: 27, note: 601, page: 1)
+        func page(_ time: UInt64) -> InkPage {
+            InkPage(identity: identity, strokes: [InkStroke(
+                startMilliseconds: time, endMilliseconds: time + 10, color: 0xFF000000,
+                points: [InkPoint(x: 1, y: 1, fractionX: 0, fractionY: 0, pressure: 100, deltaMilliseconds: 0,
+                                  timestampMilliseconds: time, cumulativeTimestampMilliseconds: time)])])
+        }
+        let source = try InkArchive(root: folder.appendingPathComponent("source"))
+        try source.importLive(page(1000), packets: Data([1]))
+        try source.saveDeletions(["a"], for: identity)
+        try source.saveStyles(PageInkStyle(page: InkStyle(thickness: 3)), for: identity)
+        let file = folder.appendingPathComponent("backup.zip")
+        let book = NotebookBackup.Book(identity.notebook, style: InkStyle(thickness: 4))
+        try NotebookBackup.save(archive: source.root, books: [book], to: file)
+        // Saving over an earlier backup replaces it.
+        try NotebookBackup.save(archive: source.root, books: [book], to: file)
+
+        let opened = try NotebookBackup.Opened(file)
+        try require(opened.books == [book], "Book style lost")
+        let empty = try InkArchive(root: folder.appendingPathComponent("empty"))
+        try require(try opened.conflicts(with: empty.root).isEmpty, "Conflict with nothing")
+        try opened.restore(into: empty, replacingEdits: false)
+        try require(try empty.pages() == source.pages(), "Pages not restored")
+        try require(try empty.deletions(for: identity) == ["a"], "Deletions not restored")
+        try require(try empty.styles(for: identity) == source.styles(for: identity), "Styles not restored")
+        try require(FileManager.default.fileExists(
+            atPath: empty.root.appendingPathComponent("live/\(InkArchive.digest(Data([1]))).bin").path),
+            "Original bytes not restored")
+
+        let used = try InkArchive(root: folder.appendingPathComponent("used"))
+        try used.importLive(page(2000), packets: Data([2]))
+        try used.saveDeletions(["b"], for: identity)
+        try require(try opened.conflicts(with: used.root) == ["deleted/\(identity.key).json"], "Wrong conflicts")
+        try opened.restore(into: used, replacingEdits: false)
+        try require(try used.pages()[0].strokes.count == 2, "Writing was not merged")
+        try require(try used.deletions(for: identity) == ["b"], "Kept edits were replaced")
+        try opened.restore(into: used, replacingEdits: true)
+        try require(try used.deletions(for: identity) == ["a"], "Edits not replaced")
+
+        let other = folder.appendingPathComponent("other.zip")
+        try Data("no".utf8).write(to: other)
+        do {
+            _ = try NotebookBackup.Opened(other)
+            try require(false, "Opened a file that is not a backup")
         } catch is LegacyError {}
     }
 

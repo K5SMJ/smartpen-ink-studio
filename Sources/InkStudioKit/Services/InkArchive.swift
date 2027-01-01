@@ -105,7 +105,7 @@ public final class InkArchive {
         }
     }
 
-    private func merge(_ incoming: InkPage) throws {
+    func merge(_ incoming: InkPage) throws {
         let url = root.appendingPathComponent("pages/\(incoming.identity.key).json")
         var page = InkPage(identity: incoming.identity, strokes: [])
         if manager.fileExists(atPath: url.path) {

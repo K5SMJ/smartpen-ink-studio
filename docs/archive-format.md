@@ -90,6 +90,18 @@ trim times instead of `assigned`; these are converted when read.
 Not in the archive: the book's shape, thickness and color, view preferences (macOS user defaults),
 and PINs (Keychain).
 
+## Backup file
+
+**Save Backup…** writes a ZIP with one folder:
+
+```
+SmartPen Ink Studio Backup/
+  Handwriting/   the archive above
+  books.json     [{ section, owner, note, style }] each notebook's shape, thickness and color
+```
+
+Imported paper artwork, view preferences and PINs are not included.
+
 ## Test fixture
 
 `Tests/Fixtures/synthetic-page.pen` and `.json` (made by `scripts/make-fixture.py`) let another

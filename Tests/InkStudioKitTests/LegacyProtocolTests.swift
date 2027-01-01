@@ -88,6 +88,10 @@ import Testing
     try HandwritingChecks.inkSequence()
 }
 
+@Test func backup() throws {
+    try HandwritingChecks.backup()
+}
+
 @Test func export() throws {
     try HandwritingChecks.export()
 }

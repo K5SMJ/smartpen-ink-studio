@@ -28,6 +28,11 @@
 - Sequencer playback and scrubbing retain unassigned and export-excluded notebook ink at reduced
   opacity; export inclusion remains separate.
 - Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
+- Simpler everyday use: a contextual Export Page / Pages / Selection button for PNG, PDF, SVG and TXT;
+  Export Sequence for MP4 video (ProRes is no longer offered in the window); segments are now called
+  sequences; Text moved into the right-hand panel.
+- Save Backup and Open Backup use one portable file; folders, pen-file import and USB are in Pen &
+  Settings. Deleted ink is previewed before it is restored.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.
 - Renamed to SmartPen Ink Studio (build 35); notebooks, backups and preferences are copied on first

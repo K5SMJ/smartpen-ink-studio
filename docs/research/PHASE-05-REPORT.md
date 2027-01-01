@@ -18,7 +18,9 @@ over from Phase 04 remains open.
 | Segments | A segment runs bracket to bracket; other writing is unassigned and shown dimmed |
 | Playback | Collapsible Playback and Sequencer sections; draggable In and Out |
 | Color | Fixed black and red plus 16 editable swatches; a color change follows the ink, per notebook |
-| Export | SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444; segment names kept |
+| Export | Contextual Export button for PNG, PDF, SVG and TXT; MP4 per sequence; ProRes kept internally |
+| Usability | Segments renamed Sequences; Text in the inspector; deleted-ink preview; storage in Pen & Settings |
+| Backup | Save Backup and Open Backup with one portable ZIP; existing edits are not replaced without asking |
 | Navigation | Reopens on the notebook and page last viewed |
 | Identity | Renamed to SmartPen Ink Studio (build 35), with first-launch copy of existing data |
 
@@ -37,7 +39,9 @@ Edits are stored apart from the captured writing: see [the design notes](../phas
 
 | Check | Result |
 | --- | --- |
-| Regression checks (`scripts/check.sh`), including reading back exported video | 42 pass |
+| Regression checks (`scripts/check.sh`), including exported video and backup round trip | Pass |
+| Main window and export sheet rendered from a copy of the author's notebooks | Layout as specified |
+| Backup, export and video dialogs in the refined interface | Not tested |
 | App build (ad hoc signed) | Builds |
 | Timeline and layout used by the author | Faults above reported and fixed; latest fixes not all reconfirmed |
 | Swatch recoloring on a copy of the author's notebooks | Linked ink follows; black unchanged; undo restores |

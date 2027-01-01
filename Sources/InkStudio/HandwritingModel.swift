@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import InkStudioKit
+import UniformTypeIdentifiers
 
 final class HandwritingModel: ObservableObject {
     @Published var usbEnabled = UserDefaults.standard.bool(forKey: "neoLegacyUSBEnabled") {
@@ -53,6 +54,9 @@ final class HandwritingModel: ObservableObject {
     @Published private(set) var deletions: [PageIdentity: Set<String>] = [:]
     /// Set by the menu; the window opens the export sheet and clears it.
     @Published var exportRequested = false
+    @Published var videoProgress: Double?
+    @Published var videoMessage = ""
+    let videoCancellation = Cancellation()
     @Published private(set) var sequences: [PageIdentity: InkSequence] = [:]
     @Published private(set) var notebookColors: [NotebookIdentity: UInt32] = [:]
     @Published private(set) var palettes: [NotebookIdentity: [UInt32]] = [:]
@@ -231,6 +235,104 @@ final class HandwritingModel: ObservableObject {
     }
 
     func revealArchive() { NSWorkspace.shared.open(archiveURL) }
+
+    // MARK: Backup
+
+    func saveBackup() {
+        let panel = NSSavePanel()
+        panel.nameFieldStringValue = "SmartPen Ink Studio Backup \(Self.stamp("yyyy-MM-dd")).zip"
+        panel.allowedContentTypes = [.zip]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            try writeBackup(to: url)
+            importStatus = "Backup saved: \(url.lastPathComponent)"
+        } catch { report(error) }
+    }
+
+    /// Adds a backup's notebooks and edits. Nothing here is replaced without being asked.
+    func openBackup() {
+        guard !importing, reading == nil else {
+            importStatus = "Try Open Backup again when importing or reading has finished."
+            return
+        }
+        let panel = NSOpenPanel()
+        panel.allowedContentTypes = [.zip]
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        do {
+            let opened = try NotebookBackup.Opened(url)
+            let books = opened.books.map { (saved: $0, current: bookChoice($0.notebook)) }
+                .filter { $0.saved.style != $0.current }
+            let conflicts = try opened.conflicts(with: archiveURL).count
+                + books.filter { $0.current != Self.defaultBookStyle }.count
+            var replacing = false
+            if conflicts > 0 {
+                let alert = NSAlert()
+                alert.messageText = "Some edits on this Mac differ from the backup"
+                alert.informativeText = "Writing in the backup is added either way. For the \(conflicts) edit(s) "
+                    + "that differ, such as colors, sequences or deleted ink, which should be used? Using the "
+                    + "backup first saves your current notebooks to the backups folder."
+                alert.addButton(withTitle: "Keep Mine")
+                alert.addButton(withTitle: "Use Backup")
+                alert.addButton(withTitle: "Cancel")
+                switch alert.runModal() {
+                case .alertFirstButtonReturn: break
+                case .alertSecondButtonReturn: replacing = true
+                default: return
+                }
+            }
+            if replacing {
+                try FileManager.default.createDirectory(at: PenBackup.defaultRoot, withIntermediateDirectories: true)
+                try writeBackup(to: PenBackup.defaultRoot
+                    .appendingPathComponent("Before opening backup \(Self.stamp("yyyy-MM-dd HHmmss")).zip"))
+            }
+            let restored: [InkPage] = try queue.sync {
+                guard let archive else { throw LegacyError.invalidData("Local archive unavailable") }
+                try opened.restore(into: archive, replacingEdits: replacing)
+                return try archive.pages()
+            }
+            for book in books where replacing || book.current == Self.defaultBookStyle {
+                saveBookStyle(book.saved.style, for: book.saved.notebook)
+            }
+            // Everything read earlier is read again.
+            inkStyles = [:]
+            deletions = [:]
+            sequences = [:]
+            palettes = [:]
+            pageTexts = [:]
+            notebookLineStyles = [:]
+            history = EditHistory()
+            swatchEdit = nil
+            loadLineStyles(for: restored)
+            loadColors(for: restored)
+            pages = restored
+            restored.forEach { loadSavedText($0.identity) }
+            if selectedPage == nil { selectedPage = restored.first?.identity }
+            importStatus = "Opened backup: \(url.lastPathComponent)"
+        } catch {
+            reload()
+            report(error)
+        }
+    }
+
+    private func writeBackup(to url: URL) throws {
+        let books = Set(pages.map(\.identity.notebook)).sorted()
+            .map { NotebookBackup.Book($0, style: bookChoice($0)) }
+        try queue.sync { try NotebookBackup.save(archive: archiveURL, books: books, to: url) }
+    }
+
+    private func bookChoice(_ notebook: NotebookIdentity) -> InkStyle {
+        guard let lineStylePreferences else { return Self.defaultBookStyle }
+        return InkStyle(color: lineStylePreferences.color(for: notebook),
+                        shape: (try? lineStylePreferences.style(for: notebook)) ?? .round,
+                        thickness: lineStylePreferences.thickness(for: notebook))
+    }
+
+    private static func stamp(_ format: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale(identifier: "en_US_POSIX")
+        formatter.dateFormat = format
+        return formatter.string(from: Date())
+    }
 
     func chooseFolder() {
         let panel = NSOpenPanel()

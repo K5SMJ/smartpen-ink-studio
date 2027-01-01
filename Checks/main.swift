@@ -33,6 +33,7 @@ let checks: [(String, () throws -> Void)] = [
     ("earlier data copied once, source unchanged", HandwritingChecks.folderMigration),
     ("generic and imported paper definitions", HandwritingChecks.paperCatalog),
     ("archive format version", HandwritingChecks.archiveVersion),
+    ("portable backup round trip without overwriting", HandwritingChecks.backup),
     ("automatic PIN never risks a reset", HandwritingChecks.automaticPIN),
     ("playback pause limits preserve writing timing", HandwritingChecks.playback),
     ("line thickness and pressure-scaled chisel geometry", HandwritingChecks.rendering),

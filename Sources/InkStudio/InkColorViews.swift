@@ -286,7 +286,12 @@ struct InkControls: View {
         let notebook = page.identity.notebook
         let palette = model.palettes[notebook] ?? InkColors.defaultPalette
         let shown = model.shownStyle(target, page: page.identity)
-        Text("Apply to")
+        HStack {
+            Text("Apply to")
+            Spacer()
+            InfoButton("Selection overrides Page, which overrides Book. To select ink, click a stroke, "
+                       + "double-click a word or drag on the page. ⌘Z undoes a change.")
+        }
         Picker("Apply to", selection: $scope) {
             ForEach(InkScope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
@@ -348,19 +353,14 @@ struct InkControls: View {
             }.pickerStyle(.radioGroup).horizontalRadioGroupLayout().labelsHidden()
         }
         .disabled(!selectable)
-        HStack {
-            Button("Undo") { model.undo() }.disabled(!model.history.canUndo).help("Undo (⌘Z)")
-            Button("Redo") { model.redo() }.disabled(!model.history.canRedo).help("Redo (⇧⌘Z)")
+        if let caption {
+            Text(caption).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
         }
-        .controlSize(.small)
-        Text(caption).font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
     }
 
-    private var caption: String {
-        if !selectable { return "Turn off Text to select ink." }
-        if !selection.isEmpty { return "\(selection.count) stroke(s) selected" }
-        if scope == .selection { return "Click a stroke, double-click a word or drag a box on the page." }
-        return "Selection overrides Page, which overrides Book."
+    private var caption: String? {
+        if !selectable { return "Close Text to select ink." }
+        return selection.isEmpty ? nil : "\(selection.count) stroke(s) selected"
     }
 
     private var resetHelp: String {

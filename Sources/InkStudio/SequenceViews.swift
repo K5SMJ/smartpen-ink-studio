@@ -107,7 +107,7 @@ struct SequenceTrack: View {
                 .onEnded { _ in pinch = nil })
         }
         .frame(height: Self.ruler + Self.strip + Self.activity)
-        .accessibilityLabel("Sequencing timeline, \(segments.count) segments, \(selection.count) strokes selected")
+        .accessibilityLabel("Sequencing timeline, \(segments.count) sequences, \(selection.count) strokes selected")
     }
 
     private var zoomBar: some View {
@@ -343,7 +343,7 @@ struct SequenceTrack: View {
     }
 }
 
-/// Inspector section listing the page's segments; the selected one opens to show its times.
+/// Inspector section listing the page's sequences; the selected one opens to show its times.
 struct SegmentPanel: View {
     @ObservedObject var model: HandwritingModel
     /// The page without deleted ink.
@@ -353,6 +353,8 @@ struct SegmentPanel: View {
     let current: [PlacedSegment]
     let selection: Set<String>
     let editing: SequenceEditing
+    /// Saves these segments' writing as one video.
+    let export: ([PlacedSegment]) -> Void
 
     var body: some View {
         ScrollViewReader { scroll in
@@ -362,25 +364,51 @@ struct SegmentPanel: View {
                     ForEach(segments, id: \.segment.number) { row($0) }
                 }
             }
-            .frame(maxHeight: 300)
+            .frame(maxHeight: 340)
             .onChange(of: current.first?.segment.number) { number in
                 if let number { scroll.scrollTo(number) }
             }
         }
+        let included = segments.filter(\.segment.included)
+        Text(String(format: "Total included: %.1f s", included.reduce(0) { $0 + max(0, $1.end - $1.start) }))
+            .monospacedDigit()
         HStack {
-            Button("New Segment") { editing.add() }
+            Button("New Sequence") { editing.add() }
                 .disabled(selection.isEmpty || segments.contains {
                     Set($0.segment.strokes.map(\.contentKey)) == selection
                 })
-                .help("Make a segment from the first to the last selected stroke (⌘B)")
+                .help("Make a sequence from the first to the last selected stroke (⌘B)")
             Button("Clear") { editing.clearTrim() }
                 .disabled(!current.contains { editing.canClear($0.segment) })
-                .help("Move the brackets out over the unassigned writing beside the selected segment (X)")
+                .help("Move the brackets out over the unassigned writing beside the selected sequence (X)")
+            Spacer()
+            InfoButton("""
+                Select ink on the page or timeline, then New Sequence (⌘B).
+                With the Sequencer open:
+                I / O  set in and out
+                X  clear
+                ⇧E  include or exclude
+                ← →  one frame
+                ↑ ↓  previous or next sequence
+                K or Space  play
+                + − \\  zoom the timeline
+                """)
         }
         .controlSize(.small)
-        Text("Drag across the timeline, then New Segment (⌘B) · I / O in and out · X clear · ⇧E include"
-             + " · ← → frame · ↑ ↓ segments · K or Space play · + − \\ zoom")
-            .font(.caption).foregroundColor(.secondary).fixedSize(horizontal: false, vertical: true)
+        if included.count > 1 {
+            Button("Export All Sequences") { export(included) }
+                .disabled(model.videoProgress != nil)
+                .help("Save the included sequences as one MP4 video")
+        }
+        if let progress = model.videoProgress {
+            HStack {
+                ProgressView(value: progress)
+                Button("Cancel") { model.videoCancellation.requested = true }.controlSize(.small)
+            }
+        } else if !model.videoMessage.isEmpty {
+            Text(model.videoMessage).font(.caption).foregroundColor(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private func row(_ placed: PlacedSegment) -> some View {
@@ -397,7 +425,7 @@ struct SegmentPanel: View {
                     Text("\(segment.number)").monospacedDigit().frame(minWidth: 16).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .help("Select this segment; Shift-click takes a range, ⌘-click adds or removes")
+                .help("Select this sequence; Shift-click takes a range, ⌘-click adds or removes")
                 .accessibilityLabel("Select \(segment.title)")
                 TextField(segment.title, text: Binding(get: { segment.name }, set: { name in
                     model.setSequence(page: page.identity, group: "name \(page.identity.key) \(segment.start)") {
@@ -405,7 +433,7 @@ struct SegmentPanel: View {
                     }
                 }))
                 .textFieldStyle(.roundedBorder)
-                .accessibilityLabel("Segment \(segment.number) name")
+                .accessibilityLabel("Sequence \(segment.number) name")
                 Text(String(format: "%.1f s", max(0, placed.end - placed.start)))
                     .monospacedDigit().foregroundColor(.secondary).fixedSize()
                 if segments.count > 1 {
@@ -413,7 +441,7 @@ struct SegmentPanel: View {
                         model.setSequence(page: page.identity) { $0.remove(part: segment.part, of: page) }
                     } label: { Image(systemName: "xmark") }
                     .buttonStyle(.plain)
-                    .help("Remove this segment; its writing is kept, unassigned")
+                    .help("Remove this sequence; its writing is kept, unassigned")
                     .accessibilityLabel("Remove \(segment.title)")
                 }
             }
@@ -427,6 +455,12 @@ struct SegmentPanel: View {
                 Text("\(segment.strokes.count) strokes · \(written ?? "")")
                     .font(.caption).foregroundColor(.secondary)
             }
+            Button("Export Sequence") { export([placed]) }
+                .controlSize(.small)
+                .disabled(model.videoProgress != nil)
+                .frame(maxWidth: .infinity, alignment: .trailing)
+                .help("Save this sequence as an MP4 video, with the playback speed and pause settings")
+                .accessibilityLabel("Export \(segment.title) as video")
         }
         .padding(6)
         .background(RoundedRectangle(cornerRadius: 6)
@@ -448,7 +482,7 @@ struct SegmentPanel: View {
                 range: inEnd ? 0...max(0, placed.end) : placed.start...Double.greatestFiniteMagnitude,
                 set: { editing.trim(placed.segment, inEnd, $0, $1) })
                 .id("\(placed.segment.number) \(inEnd)")
-                .accessibilityLabel(inEnd ? "Segment in time" : "Segment out time")
+                .accessibilityLabel(inEnd ? "Sequence in time" : "Sequence out time")
         }
     }
 }

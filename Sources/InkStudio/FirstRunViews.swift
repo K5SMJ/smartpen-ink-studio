@@ -95,7 +95,7 @@ struct PenGuide: View {
             }.controlSize(.large)
             if model.offlineStatus.hasPrefix("Incomplete") { note(model.offlineStatus) }
             warning("Import now. The F110 clears its storage when it connects and syncs, so do not rely on "
-                    + "the pen keeping this writing. This Mac keeps the archive and a backup copy.")
+                    + "the pen keeping this writing. This Mac saves it, with a second copy.")
         } else if inventoryFailed {
             heading("Couldn't check the pen for stored writing", icon: "exclamationmark.triangle")
             Button("Try again") { model.refreshInventory() }

@@ -72,66 +72,69 @@ or **Select This and Everything Later**, which help with writing on top of other
 Select ink on the page or timeline, then press Delete or right-click and choose **Delete Ink**. Deleted
 ink is left out of the page, playback, text and exports; the captured handwriting is kept.
 
-While a page has deleted ink, the toolbar shows **N deleted**. Use it (or right-click) to show the
-deleted ink in red, restore the selected strokes or restore everything, at any time, including after
-quitting. This is separate from Undo.
+While a page has deleted ink, the toolbar shows **N deleted**. Click it to preview that ink, ghosted
+in red, before restoring the selected strokes or all of it from the bar above the page; **Done** hides
+the preview. This works at any time, including after quitting, and is separate from Undo.
 
 ## Sequencing
 
-**Sequencer** is a timeline with a time ruler, segments and one bar per stroke. Bars take the
+**Sequencer** is a timeline with a time ruler, sequences and one bar per stroke. Bars take the
 ink's color.
 
 - Move the marker by clicking or dragging on the **ruler**, or click any **blank space**. Click a stroke,
   or drag across the timeline, to select; Shift and ⌘ work as above. The selection is the same one as
   on the page, so it can be deleted, restyled or exported from either place.
-- Esc moves to the finished page with no stroke or segment selected.
+- Esc moves to the finished page with no stroke or sequence selected.
 - Click a section's arrow or title to open or close it.
 - **Zoom** the timeline with **+** and **−** (keys or the magnifiers beside **Sequencer**) or a trackpad pinch.
   In the zoom bar under the timeline, drag an end to zoom or the middle to move along.
 - Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
-- A page starts as one segment. Drag across the timeline (or select ink on the page), then **New
-  Segment** (⌘B) makes one from the first to the last selected stroke. Writing outside every segment
-  is **unassigned**: it has no segment bar and is left out of the sequence.
+- A page starts as one sequence. Drag across the timeline (or select ink on the page), then **New
+  Sequence** (⌘B) makes one from the first to the last selected stroke. Writing outside every sequence
+  is **unassigned**: it has no bar and is not exported with the sequences.
 - Scrubbing and playback show all undeleted notebook ink up to the marker, including unassigned
-  writing. Unassigned or export-excluded ink is shown at 45% opacity while Sequencer is open;
+  writing. Unassigned or excluded ink is shown at 45% opacity while Sequencer is open;
   selected ink is shown at full opacity. Closing Sequencer restores normal notebook appearance.
-- A segment runs exactly from one orange **bracket** to the other. Drag a bracket in the segment row,
+- A sequence runs exactly from one orange **bracket** to the other. Drag a bracket in the sequence row,
   press **I** or **O** at the marker, or drag the In and Out numbers sideways (double-click one to
   type). Moving outward takes in writing, including from a neighbor, which keeps at least one stroke;
   moving inward leaves writing unassigned. Brackets snap to whole strokes. With the marker at the end
   and nothing selected, **I** and **O** use the last stroke.
 - While you type in a field, keys go to the field. Press Return or Esc, or click elsewhere, to get the
   shortcuts back.
-- The **Segment** section of the right-hand panel, below **Ink**, lists the segments. Each row has
-  include-in-export, a name and the duration; **✕** removes a segment and leaves its writing
-  unassigned. The selected row opens to show In and Out. **Clear** moves its brackets out over the
-  unassigned writing beside it.
-- Segments affect only this page's export sequence, never the notebook. Use the export preview to
-  check the included sequence; selected ink stays visible while paused.
+- The **Sequences** section of the right-hand panel, below **Text**, lists them. Each row has
+  include, a name, the duration and **Export Sequence**; **✕** removes a sequence and leaves its
+  writing unassigned. The selected row opens to show In and Out. **Clear** moves its brackets out over
+  the unassigned writing beside it. The total duration of the included sequences is shown below.
+- Sequences affect only this page's animation, never the notebook. The **ⓘ** button lists the keys.
 
 | Action | Keys |
 | --- | --- |
 | Play / pause | K, or Space (over a zoomed page, Space pans) |
 | Step one frame / five | ← → / Shift-← → |
-| Previous / next segment | ↑ ↓ |
+| Previous / next sequence | ↑ ↓ |
 | Start / end | Home / End |
-| New segment from selection | ⌘B |
+| New sequence from selection | ⌘B |
 | Include or exclude | ⇧E |
 | Set in, set out, clear | I, O, X |
 | Zoom timeline in, out, fit | + (or =) − \ |
 
 ## Exporting
 
-**Export** (⌘E) shows a preview and saves a copy.
+**Pictures and text.** The toolbar button reads **Export Page**, **Export Pages** or **Export
+Selection** (⌘E). It shows a preview and saves a copy.
 
-- Content: the sequence, the full page, selected ink, selected segments or pages chosen in the page
-  list; optionally one file per segment. Segment names become part of the file names.
-- Formats: SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
-- Bounds: the page, cropped to the ink or custom; aspect ratio and, for PNG and video, size.
-- Background: paper, clean, a color or transparent (MP4 uses white instead).
-- Video: frame rate, writing speed, longest pause and holds at the start and end.
+- Content: the full page, selected ink, the included sequences or pages chosen in the page list;
+  optionally one file per sequence. Sequence names become part of the file names.
+- Formats: PNG, PDF, SVG and TXT (recognized text; read the page under **Text** first).
+- Area: the page, cropped to the ink or custom; aspect ratio and, for PNG, size.
+- Background: paper, white, a color or transparent. Selected ink starts cropped and transparent.
 
 Several files go into a folder without replacing anything already there.
+
+**Animation.** Use **Export Sequence** on a row, or **Export All Sequences** when there are several, to
+save an MP4 video (H.264, 1920 pixels on the longer side, 30 fps). It follows the playback speed,
+**Shorten long pauses** and **Clean page** settings.
 
 ## Ink shape, thickness and color
 
@@ -146,7 +149,7 @@ pages and strokes as they are.
 - Black and red, set apart on the left, are fixed. The sixteen swatches to their right can be changed:
   double-click (or right-click) one to open the macOS color wheel. All ink in the notebook that has
   that swatch's color changes with it, as one undo step. Each notebook has its own swatches.
-- **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, deletion, segment, swatch and text correction
+- **⌘Z** and **⇧⌘Z** undo and redo the last 50 ink, deletion, sequence, swatch and text correction
   changes, until you quit.
 
 Recorded handwriting is never altered. Sections of the right-hand panel fold away by clicking their
@@ -154,9 +157,10 @@ headings.
 
 ## Text recognition
 
-**Text** (⇧⌘T) shows recognized words. Nothing is read until you click **Read** (this page, a drawn
-area, chosen pages or the whole book). Select, copy or export text, double-click to correct a word,
-or hide a false detection. Recognition runs on the Mac and makes mistakes.
+**Text**, above **Sequences** in the right-hand panel (⇧⌘T), shows recognized words. Nothing is read
+until you click **Read** (this page, a drawn area, chosen pages or the whole book). Select or copy
+text, double-click to correct a word, or hide a false detection. To save a text file, use **Export**
+and choose **TXT**. Recognition runs on the Mac and makes mistakes. Close **Text** to select ink.
 
 After you add writing to a page you have read, **Read new writing** reads only the lines that changed
 and leaves other text and corrections alone; adding to a line reads that whole line. **Reread whole
@@ -180,12 +184,19 @@ at `~/Library/Application Support/SmartPen Ink Studio/diagnostic.log`.
 
 ## Your files
 
-| What | Where |
-| --- | --- |
-| Handwriting archive | `~/Library/Application Support/SmartPen Ink Studio/Handwriting` |
-| Extra pen copies | `~/SmartPen Ink Studio Backups` (read back with **Import Backup Folder…**, ⇧⌘O) |
+Notebooks and edits are saved automatically.
 
-Back up the archive folder, for example with Time Machine.
+- **Files > Save Backup…** (⇧⌘S) writes one `.zip` holding all notebooks, edits and recognized text,
+  and each book's line style.
+- **Files > Open Backup…** (⇧⌘O) adds its writing to this Mac. If your edits differ from the backup's,
+  you choose which to keep; a safety backup is saved first if you use the backup's.
+
+A backup holds your handwriting, so treat it as private. It does not include imported paper artwork,
+your PIN or view settings.
+
+**Pen & Settings > Storage** shows the notebooks folder
+(`~/Library/Application Support/SmartPen Ink Studio/Handwriting`) and the backups folder
+(`~/SmartPen Ink Studio Backups`), and **Import Pen Files…** reads `.pen` files from a folder.
 
 ## Coming from an earlier version
 
@@ -200,5 +211,5 @@ A locally built app may ask for Keychain access after each rebuild.
 
 ## USB (optional)
 
-**Files > USB import** is off by default. The pen's storage can dismount unexpectedly; Bluetooth is
-the primary transport.
+**Pen & Settings > Storage > Import over USB** is off by default. The pen's storage can dismount
+unexpectedly; Bluetooth is the primary transport.

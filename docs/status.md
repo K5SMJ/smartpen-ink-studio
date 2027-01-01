@@ -15,8 +15,10 @@ Version 0.1.0 (build 35), developer preview.
 
 Phase 05 (deletion, sequencing, export) is covered by regression checks, including reading back
 exported video, and by scripted in-app tests. The timeline has been used by hand and reported faults
-fixed. Still check the save panels, swatch editing, and exported files in the applications you will
-use them in. See the [Phase 05 report](research/PHASE-05-REPORT.md).
+fixed. The later usability refinements (export, backup, Text panel) are built and rendered, but their
+dialogs have not been clicked through. Still check Save Backup and Open Backup, Export Sequence, the
+export save panels, swatch editing, and exported files in the applications you will use them in. See
+the [Phase 05 report](research/PHASE-05-REPORT.md).
 
 The hardware checklist below, with this renamed build:
 

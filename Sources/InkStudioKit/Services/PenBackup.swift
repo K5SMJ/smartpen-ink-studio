@@ -1,7 +1,7 @@
 import Foundation
 
 /// A second copy of each downloaded page, kept apart from the app's archive. A dated folder can be
-/// read back with "Import backup folder…".
+/// read back with "Import Pen Files…".
 public enum PenBackup {
     public static var defaultRoot: URL {
         // Not Documents or Desktop, which would add a macOS permission prompt.

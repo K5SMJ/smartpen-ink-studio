@@ -16,7 +16,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     @State private var fitPage = true
     @State private var zoom = 1.0
     @State private var fittedZoom = 1.0
-    @State private var showingComparison = false
     @AppStorage("neoLegacyTextMode") private var textMode = false
     @State private var textSelection: Set<Int> = []
     @State private var textArea: CGRect?
@@ -146,10 +145,41 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         return Set(timeline.strokes.filter { !sequence.includes($0.stroke) }.map { $0.stroke.contentKey })
     }
 
+    private var chosenHere: Int {
+        model.chosenPages.filter { $0.notebook == model.selectedPage?.notebook }.count
+    }
+
+    /// Selected ink or chosen pages, whichever was clicked last; otherwise the open page.
+    private var exportContent: ExportContent {
+        let selected = !inkSelection.subtracting(deleted).isEmpty
+        if chosenHere > 0, !selected || model.pageListFocused { return .chosen }
+        return selected ? .ink : .page
+    }
+
+    private var exportTitle: String {
+        switch exportContent {
+        case .ink: return "Export Selection"
+        case .chosen where chosenHere > 1: return "Export Pages"
+        default: return "Export Page"
+        }
+    }
+
     private func openExport() {
         guard let identity = model.selectedPage else { return }
         playing = false
-        export = ExportRequest(page: identity, selection: inkSelection.subtracting(deleted))
+        export = ExportRequest(page: identity, selection: inkSelection.subtracting(deleted), content: exportContent)
+    }
+
+    private func exportSequences(_ segments: [PlacedSegment]) {
+        guard let identity = model.selectedPage else { return }
+        playing = false
+        var name = "\(identity.notebook.title) page \(identity.page)"
+        if segments.count == 1, let segment = segments.first?.segment {
+            name += " - \(String(format: "%02d", segment.number)) \(segment.title)"
+        }
+        model.exportVideo(of: Set(segments.flatMap { $0.segment.strokes.map(\.contentKey) }), page: identity,
+                          name: name, speed: speed, maximumPause: limitPauses ? maximumGap : nil,
+                          plainPaper: cleanPage || !showPaperBackground)
     }
 
     /// The stroke an edit applies to: at the playhead, or with the playhead at the end, the selected ink.
@@ -374,6 +404,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             .onChange(of: model.selectedPage) { _ in
                 playing = false; elapsed = duration; textSelection = []; textArea = nil
                 inkSelection = []; inkAnchor = nil; showDeleted = false; parked = nil
+                model.videoMessage = ""
             }
             // Deleted ink leaves the selection unless it is being shown; also covers undo and redo.
             .onChange(of: model.deletions) { _ in
@@ -442,6 +473,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                     Divider()
                 }
                 VStack(spacing: 0) {
+                    if showDeleted, deletedCount > 0 { restoreBar }
                     canvas.frame(maxWidth: .infinity, maxHeight: .infinity)
                         .modifier(ActivePane { model.pageListFocused = false })
                     if hasContent {
@@ -472,22 +504,22 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             connectionControls
             Spacer()
             if hasContent {
-                if deletedCount > 0 { restoreMenu }
-                Button { openExport() } label: { Label("Export", systemImage: "square.and.arrow.up") }
+                if deletedCount > 0 {
+                    Toggle(isOn: $showDeleted) {
+                        Label("\(deletedCount) deleted", systemImage: "arrow.uturn.backward.circle")
+                            .labelStyle(.titleAndIcon)
+                    }
+                    .toggleStyle(.button)
+                    .help("Preview deleted ink on the page before restoring it")
+                }
+                Button { openExport() } label: { Label(exportTitle, systemImage: "square.and.arrow.up") }
                     .labelStyle(.titleAndIcon)
                     .disabled(page == nil)
-                    .help("Export images and video (⌘E)")
-                Toggle(isOn: $textMode) { Label("Text", systemImage: "text.viewfinder") }
-                    .toggleStyle(.button)
-                    .help("Highlight recognized words to select, correct and export them")
+                    .help("Save as PNG, PDF, SVG or text (⌘E)")
             }
             Menu("Files") {
-                Button("Import backup folder…") { model.chooseFolder() }.disabled(model.importing)
-                Button("Show Archive in Finder") { model.revealArchive() }
-                Button("Show Backups in Finder") { model.revealBackups() }
-                Divider()
-                Toggle("USB import (optional)", isOn: $model.usbEnabled).disabled(model.importing)
-                Button("Retry USB") { model.retryUSB() }.disabled(!model.usbEnabled || model.importing)
+                Button("Save Backup…") { model.saveBackup() }.disabled(model.pages.isEmpty)
+                Button("Open Backup…") { model.openBackup() }
             }.fixedSize()
             if hasContent {
                 Button { showPlaybackBar.toggle() } label: { Image(systemName: "rectangle.bottomthird.inset.filled") }
@@ -500,21 +532,20 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         .padding(8)
     }
 
-    /// Shown only while the page has deleted ink.
-    private var restoreMenu: some View {
-        Menu {
-            Toggle("Show Deleted Ink", isOn: $showDeleted)
-            Button("Restore Selected Ink") { restoreSelected() }
+    /// Shown while deleted ink is previewed on the page.
+    private var restoreBar: some View {
+        HStack {
+            Text("Deleted ink is ghosted in red.").font(.callout)
+            Spacer()
+            Button("Restore Selected") { restoreSelected() }
                 .disabled(inkSelection.isDisjoint(with: deleted))
-            Button("Restore All Deleted Ink on This Page") {
+            Button("Restore All") {
                 if let identity = model.selectedPage { model.restoreDeleted(page: identity) }
             }
-        } label: {
-            Label("\(deletedCount) deleted", systemImage: "arrow.uturn.backward.circle")
-                .labelStyle(.titleAndIcon)
+            Button("Done") { showDeleted = false }
         }
-        .fixedSize()
-        .help("Show or restore ink deleted from this page. The captured writing is always kept.")
+        .controlSize(.small)
+        .padding(6)
     }
 
     @ViewBuilder
@@ -618,12 +649,11 @@ struct HandwritingView<Connection: View, Guide: View>: View {
     private var inspector: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 10) {
-                if textMode, let page {
-                    TextPanel(model: model, page: page, selection: $textSelection, area: $textArea,
-                              correctionFocused: $correctionFocused) { playing = false; elapsed = duration }
-                    Divider()
-                }
                 InspectorSection("Theme") { themeControls }
+                Divider()
+                InspectorSection("Display") { displayControls }
+                Divider()
+                InspectorSection("Paper") { paperControls }
                 Divider()
                 InspectorSection("Ink") {
                     if let page {
@@ -631,17 +661,22 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                                     selectable: !textMode)
                     }
                 }
-                if isSequencing, let page {
+                if let page {
                     Divider()
-                    InspectorSection("Segment") {
-                        SegmentPanel(model: model, page: model.inked(page), segments: placedSegments,
-                                     current: currentSegments, selection: inkSelection, editing: sequenceEditing)
-                        Button("Export…") { openExport() }.controlSize(.small)
+                    // Text takes over the clicks on the page, so its section is closed until wanted.
+                    DisclosureHeader(title: "Text", open: $textMode)
+                    if textMode {
+                        TextPanel(model: model, page: page, selection: $textSelection, area: $textArea,
+                                  correctionFocused: $correctionFocused) { playing = false; elapsed = duration }
                     }
-                }
-                if page != nil {
                     Divider()
-                    InspectorSection("Page info") { pageInfo }
+                    InspectorSection("Sequences") {
+                        SegmentPanel(model: model, page: model.inked(page), segments: placedSegments,
+                                     current: currentSegments, selection: inkSelection, editing: sequenceEditing,
+                                     export: exportSequences)
+                    }
+                    Divider()
+                    InspectorSection("Page Info") { pageInfo }
                 }
             }
             .toggleStyle(.checkbox)
@@ -655,8 +690,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         Text("Darkness \(darkness, specifier: "%.0f")%")
         Slider(value: $darkness, in: 0...100)
             .accessibilityLabel("Theme darkness")
-        InspectorSection("Display") { displayControls }
-        InspectorSection("Paper") { paperControls }
     }
 
     @ViewBuilder
@@ -739,16 +772,7 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         HStack(spacing: 14) {
             Text(penStatus)
             Text(model.importStatus)
-            if model.usbEnabled { Text("USB: \(model.usbStatus)") }
             Spacer()
-            if !model.comparison.isEmpty {
-                Button("USB/Bluetooth comparison") { showingComparison = true }
-                    .popover(isPresented: $showingComparison) {
-                        VStack(alignment: .leading) {
-                            ForEach(model.comparison, id: \.self) { Text($0).textSelection(.enabled) }
-                        }.padding()
-                    }
-            }
         }
         .font(.caption)
         .lineLimit(1)

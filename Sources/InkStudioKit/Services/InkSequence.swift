@@ -27,7 +27,7 @@ public struct InkSequence: Codable, Equatable, Sendable {
         public let name: String
         public let included: Bool
         public let strokes: [InkStroke]
-        public var title: String { name.isEmpty ? "Segment \(number)" : name }
+        public var title: String { name.isEmpty ? "Sequence \(number)" : name }
     }
 
     /// In time order; the first starts at zero.

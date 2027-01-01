@@ -1,7 +1,6 @@
 import AppKit
 import InkStudioKit
 import SwiftUI
-import UniformTypeIdentifiers
 
 /// What the selected page needs to show and select its recognised words.
 struct TextLayer {
@@ -123,7 +122,6 @@ struct TextPanel: View {
     /// Brings the page to its fully drawn state so the results can be highlighted.
     let showComplete: () -> Void
     @AppStorage(TextScope.key) private var scope = TextScope.page
-    @State private var exportError: String?
 
     private var text: PageText? { model.shownText(page.identity) }
     private var words: [RecognizedWord] { text?.words ?? [] }
@@ -147,7 +145,6 @@ struct TextPanel: View {
     }
 
     var body: some View {
-        PanelHeader("Text")
         Picker("Read", selection: $scope) {
             ForEach(TextScope.allCases, id: \.self) { Text($0.rawValue).tag($0) }
         }.pickerStyle(.radioGroup).labelsHidden()
@@ -159,7 +156,6 @@ struct TextPanel: View {
         }
         readControls
         if multiplePages { multiPageActions } else { selectionActions }
-        if let exportError { Text(exportError).font(.caption).foregroundColor(.red) }
     }
 
     @ViewBuilder
@@ -226,9 +222,9 @@ struct TextPanel: View {
             Button("Copy") { copy(selectedString) }
                 .keyboardShortcut("c", modifiers: .command)
                 .disabled(selectedString.isEmpty || correctionFocused.wrappedValue)
-            Button("Export .txt…") {
-                export(selectedString, name: "\(page.identity.notebook.title) page \(page.identity.page)")
-            }.disabled(selectedString.isEmpty)
+            Spacer()
+            InfoButton("Drag to select words; Shift or ⌘-click to adjust. Double-click a word to correct it. "
+                       + "To save a text file, use Export and choose TXT.")
         }
         preview(selectedString)
         if selection.count == 1, let index = selection.first, words.indices.contains(index) {
@@ -247,7 +243,6 @@ struct TextPanel: View {
                 hidden.forEach { model.setCorrection(nil, for: $0, page: page.identity, group: group) }
             }
         }
-        caption("Drag to select; Shift or ⌘-click to adjust. Double-click a word to correct it.")
     }
 
     @ViewBuilder
@@ -259,12 +254,7 @@ struct TextPanel: View {
         }
         let combined = sections.joined(separator: "\n\n")
         caption("\(sections.count) of \(targets.count) page(s) have text")
-        HStack {
-            Button("Copy all") { copy(combined) }.disabled(combined.isEmpty)
-            Button("Export .txt…") {
-                export(combined, name: scope == .book ? page.identity.notebook.title : "Chosen pages")
-            }.disabled(combined.isEmpty)
-        }
+        Button("Copy all") { copy(combined) }.disabled(combined.isEmpty)
         preview(combined)
     }
 
@@ -284,21 +274,6 @@ struct TextPanel: View {
     private func copy(_ string: String) {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(string, forType: .string)
-    }
-
-    private func export(_ string: String, name: String) {
-        let panel = NSSavePanel()
-        panel.allowedContentTypes = [.plainText]
-        panel.nameFieldStringValue = "\(name).txt"
-        panel.begin { response in
-            guard response == .OK, let url = panel.url else { return }
-            do {
-                try string.write(to: url, atomically: true, encoding: .utf8)
-                exportError = nil
-            } catch {
-                exportError = "Export failed: \(error.localizedDescription)"
-            }
-        }
     }
 }
 
