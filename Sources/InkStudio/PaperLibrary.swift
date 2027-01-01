@@ -167,19 +167,15 @@ struct PaperControls: View {
         let verified = model.selectedPage.flatMap { $0.notebook == notebook ? model.paperDefinitions[$0]?.geometry : nil }
         let ownSize = PaperSize.own(notebook: notebook, verified: verified)
         let ownBinding: PaperBinding = BookBinding(notebook: notebook) == .spiral ? .spiral : .sewn
-        // US Letter and College Note 1 are one sheet: the notebook's own name stands for both.
-        let isOwn = { (size: PaperSize) in
-            size == .automatic || size.millimetres.map { $0 == ownSize?.millimetres ?? (0, 0) } == true
-        }
         // The notebook's own size and binding are stored as "automatic", which keeps its measured sheet.
         Picker("Size", selection: Binding(
-            get: { isOwn(paper.size) ? ownSize ?? .automatic : paper.size },
+            get: { paper.size == .automatic ? ownSize ?? .automatic : paper.size },
             set: { setting(\.size).wrappedValue = $0 == ownSize ? .automatic : $0 })) {
             if ownSize == nil, let verified {
                 Text(String(format: "%.0f × %.0f mm", verified.widthPoints * 25.4 / 72,
                             verified.heightPoints * 25.4 / 72)).tag(PaperSize.automatic)
             }
-            ForEach(PaperSize.allCases.filter { $0 == ownSize || !isOwn($0) }, id: \.self) { Text($0.title).tag($0) }
+            ForEach(PaperSize.allCases.filter { $0 != .automatic }, id: \.self) { Text($0.title).tag($0) }
         }
         if paper.size == .custom {
             HStack {
@@ -208,8 +204,8 @@ struct PaperControls: View {
             Link("Get Printable Paper", destination: Self.printables)
             InfoButton("Neo's free Ncode PDFs. Print at Actual Size (100%), not Fit to Page; "
                        + "a color laser printer is recommended, so test one page first. "
-                       + "Then choose the matching size here. Ink position on paper other than "
-                       + "Pocket Note and College Note 1 may be slightly offset. "
+                       + "Then choose the matching size here. Ink position is exact only on the supplied "
+                       + "83 × 148 mm and 8.5 × 11 in notebooks and may be slightly offset on other paper. "
                        + "These settings are remembered for this notebook.")
         }
     }

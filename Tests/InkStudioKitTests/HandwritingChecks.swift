@@ -634,11 +634,13 @@ enum HandwritingChecks {
         let trimmed = PaperSettings().geometry(verified: college)
         try require(trimmed.widthPoints == 612 && trimmed.heightPoints == 792 && trimmed.originDotX == 5,
                     "College Note 1 is not US Letter with its verified origin")
-        try require(PaperSize.own(notebook: NotebookIdentity(section: 3, owner: 27, note: 617), verified: nil) == .college
-                    && PaperSize.own(notebook: NotebookIdentity(section: 3, owner: 27, note: 1), verified: college) == .college
+        try require(PaperSize.own(notebook: NotebookIdentity(section: 3, owner: 27, note: 617), verified: nil) == .letter
+                    && PaperSize.own(notebook: NotebookIdentity(section: 3, owner: 27, note: 1), verified: college) == .letter
                     && PaperSize.own(notebook: NotebookIdentity(section: 3, owner: 27, note: 1), verified:
                         PaperGeometry(widthPoints: 300, heightPoints: 300, originDotX: 0, originDotY: 0)) == nil,
-                    "Notebook's own size is not named correctly")
+                    "Notebook's own size is not recognized")
+        let earlier = try JSONDecoder().decode([PaperSize].self, from: Data(#"["college","a5"]"#.utf8))
+        try require(earlier == [.letter, .a5], "An earlier saved size was lost")
         paper.size = .custom; paper.customWidthMM = -4
         try require(abs(paper.geometry(verified: nil).widthMM - 20) < 0.01, "Custom size not limited")
 

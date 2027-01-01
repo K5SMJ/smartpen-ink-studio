@@ -2,20 +2,24 @@ import Foundation
 
 /// A sheet size. Choosing one never changes which notebook the pen reports.
 public enum PaperSize: String, Codable, CaseIterable, Sendable {
-    case automatic, letter, a4, a5, pocket, handy, professional, lamy, college, custom
+    case automatic, letter, a4, a5, pocket, handy, professional, lamy, custom
 
+    /// Earlier versions also saved US Letter under a notebook's name, "college".
+    public init(from decoder: Decoder) throws {
+        let saved = try decoder.singleValueContainer().decode(String.self)
+        guard let size = saved == "college" ? .letter : PaperSize(rawValue: saved) else {
+            throw DecodingError.dataCorrupted(.init(codingPath: decoder.codingPath, debugDescription: "Paper size"))
+        }
+        self = size
+    }
+
+    /// Dimensions only, so a size never repeats or contradicts a notebook's name.
     public var title: String {
         switch self {
         case .automatic: return "Automatic"
-        case .letter: return "US Letter"
-        case .a4: return "A4"
-        case .a5: return "A5"
-        case .pocket: return "Pocket / Memo"
-        case .handy: return "Handy"
-        case .professional: return "Professional"
-        case .lamy: return "LAMY Digital"
-        case .college: return "College Note 1"
+        case .letter: return "8.5 × 11 in"
         case .custom: return "Custom"
+        default: return millimetres.map { String(format: "%.0f × %.0f mm", $0.width, $0.height) } ?? rawValue
         }
     }
 
@@ -24,11 +28,12 @@ public enum PaperSize: String, Codable, CaseIterable, Sendable {
     public static func own(notebook: NotebookIdentity, verified: PaperGeometry?) -> PaperSize? {
         switch notebook.key {
         case "3-27-601": return .pocket
-        case "3-27-617": return .college
+        // Neo's definition (216 × 280 mm) is a fraction larger than the sheet.
+        case "3-27-617": return .letter
         default: break
         }
         let sheet = PaperSettings().geometry(verified: verified)
-        return ([.college] + allCases).first {
+        return allCases.first {
             guard let size = $0.millimetres else { return false }
             return abs(size.width * 72 / 25.4 - sheet.widthPoints) < 2
                 && abs(size.height * 72 / 25.4 - sheet.heightPoints) < 2
@@ -46,8 +51,6 @@ public enum PaperSize: String, Codable, CaseIterable, Sendable {
         case .handy: return (112, 185)
         case .professional: return (140, 205)
         case .lamy: return (145, 210)
-        // US Letter. Neo's definition of notebook 617 (216 × 280 mm) is a fraction larger.
-        case .college: return (215.9, 279.4)
         }
     }
 }
@@ -120,7 +123,7 @@ public struct PaperSettings: Codable, Equatable, Sendable {
             return PaperGeometry(widthPoints: 612, heightPoints: 792,
                                  originDotX: verified.originDotX, originDotY: verified.originDotY)
         }
-        let millimetres = chosen ?? PaperSize.college.millimetres!
+        let millimetres = chosen ?? PaperSize.letter.millimetres!
         return PaperGeometry(widthPoints: millimetres.width * 72 / 25.4, heightPoints: millimetres.height * 72 / 25.4,
                              originDotX: verified?.originDotX ?? 5.48369, originDotY: verified?.originDotY ?? 5.48369)
     }

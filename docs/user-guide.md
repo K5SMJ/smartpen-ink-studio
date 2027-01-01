@@ -107,15 +107,15 @@ tools.
 **Paper**, in the right-hand panel, is remembered for each notebook and used for viewing,
 presentation and export. It never changes the recorded handwriting.
 
-- **Size**: US Letter, A4, A5, Pocket / Memo, Handy, Professional, LAMY Digital, College Note 1 or
-  **Custom**. The Pocket Note and College Note 1 are recognized and already ticked; other notebooks
-  start at the College Note 1 size, so choose yours.
+- **Size**: 8.5 × 11 in, 210 × 297, 148 × 210, 83 × 148, 112 × 185, 140 × 205 or 145 × 210 mm, or
+  **Custom**. The supplied notebooks (83 × 148 mm and 8.5 × 11 in) already have theirs ticked; other
+  notebooks start at 8.5 × 11 in, so choose yours.
 - **Background**: printed layout, plain, lined, grid or dotted.
 - **Binding**: spiral, sewn or none.
 - **Orientation**: portrait, or landscape with the page top to the left or right.
 
-Ink placement is verified only for the Pocket Note and College Note 1. On other paper it can be
-slightly offset.
+Ink placement is verified only for the Pocket Note and College Note 1 notebooks. On other paper it
+can be slightly offset.
 
 **Get Printable Paper** opens NeoLAB's official Ncode PDFs. Print at **Actual size** (100%), not
 "Fit", and test one page first; Ncode needs a suitable laser printer.
