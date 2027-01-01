@@ -13,6 +13,14 @@ SmartPen Ink Studio runs on macOS 13 or later and currently supports the Neo N2 
    - macOS 13 or 14: Control-click the app in Applications, choose **Open**, then **Open** again.
 3. Allow Bluetooth access when asked.
 
+If the icon only bounces in the Dock and no window appears, macOS is holding the launch. Force Quit
+the app, restart the Mac and check that the app is in **Applications**. If you trust where the file
+came from, you can also remove its download flag in Terminal, then open it again:
+
+```sh
+xattr -dr com.apple.quarantine "/Applications/SmartPen Ink Studio.app"
+```
+
 To update, quit the app and replace it in Applications; notebooks and settings are kept. The approval
 may be asked for again.
 
