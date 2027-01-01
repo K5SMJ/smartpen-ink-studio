@@ -17,9 +17,11 @@ final class HandwritingModel: ObservableObject {
         didSet {
             if let selectedPage {
                 UserDefaults.standard.set(Int(selectedPage.page), forKey: Self.lastPageKey(selectedPage.notebook))
+                UserDefaults.standard.set(selectedPage.notebook.key, forKey: Self.lastNotebookKey)
             }
         }
     }
+    private static let lastNotebookKey = "inkStudioLastNotebook"
     private static func lastPageKey(_ notebook: NotebookIdentity) -> String { "inkStudioLastPage.\(notebook.key)" }
 
     /// Returns to the page last shown in a notebook, or its first imported page.
@@ -392,6 +394,13 @@ final class HandwritingModel: ObservableObject {
                     self.loadColors(for: pages)
                     self.pages = pages
                     self.comparison = comparison
+                    // Reopens where the app was last closed.
+                    if self.selectedPage == nil {
+                        let last = UserDefaults.standard.string(forKey: Self.lastNotebookKey)
+                        if let notebook = pages.map(\.identity.notebook).first(where: { $0.key == last }) {
+                            self.open(notebook)
+                        }
+                    }
                     if self.selectedPage == nil { self.selectedPage = pages.first?.identity }
                 }
             } catch { DispatchQueue.main.async { self.report(error) } }

@@ -126,12 +126,14 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         guard let page, let timeline else { return [] }
         return PlacedSegment.place(sequence.segments(of: model.inked(page)), on: timeline)
     }
-    /// The segments holding selected ink, or else the one under the playhead.
+    /// The segments holding selected ink, or else the one under the playhead. With nothing selected and
+    /// the playhead at the end, none is.
     private var currentSegments: [PlacedSegment] {
         let placed = placedSegments
         let chosen = placed.filter { $0.segment.strokes.contains { inkSelection.contains($0.contentKey) } }
         if !chosen.isEmpty { return chosen }
-        return segment(at: playhead < duration ? playhead : 0, in: placed).map { [$0] } ?? []
+        guard playhead < duration else { return [] }
+        return segment(at: playhead, in: placed).map { [$0] } ?? []
     }
     private func segment(at seconds: Double, in placed: [PlacedSegment]) -> PlacedSegment? {
         placed.last { $0.start <= seconds + 0.001 } ?? placed.first
@@ -238,6 +240,13 @@ struct HandwritingView<Connection: View, Guide: View>: View {
         playing = false
         parked = nil
         elapsed = min(duration, max(0, seconds))
+    }
+
+    /// The finished page with no ink or segment selected.
+    private func showAll() {
+        move(to: duration)
+        inkSelection = []
+        inkAnchor = nil
     }
 
     private func zoomTimeline(_ factor: Double) {
@@ -349,9 +358,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
             guard !model.chosenPages.isEmpty else { return false }
             model.chosenPages = []
         } else if !textMode {
-            guard !inkSelection.isEmpty else { return false }
-            inkSelection = []
-            inkAnchor = nil
+            guard !inkSelection.isEmpty || (isSequencing && playhead < duration) else { return false }
+            showAll()
         } else {
             guard !textSelection.isEmpty || textArea != nil else { return false }
             textSelection = []
@@ -582,8 +590,8 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 .help("Play or pause the writing (⌘↩)")
             Button("Restart") { move(to: 0) }
                 .help("Return to the first stroke")
-            Button("Show all") { move(to: duration) }
-                .help("Show the finished page")
+            Button("Show all") { showAll() }
+                .help("Show the finished page with nothing selected (Esc)")
             Slider(value: playheadBinding, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
             Text("\(playhead, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
         }

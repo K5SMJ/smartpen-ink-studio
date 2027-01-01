@@ -230,11 +230,14 @@ struct SequenceTrack: View {
                 }
                 context.fill(Path(rect), with: .color(ghost ? .red.opacity(0.55)
                     : Self.color(of: entry.stroke).opacity(chosen ? 1
-                        : sequence.includes(entry.stroke) ? 0.8 : 0.18)))
+                        : sequence.includes(entry.stroke) ? 0.8 : 0.4)))
                 if chosen {
                     context.stroke(Path(rect), with: .color(.yellow), lineWidth: 1.5)
                 } else if ghost {
                     context.fill(Path(CGRect(x: x, y: bottom - 3, width: length, height: 3)), with: .color(.red))
+                } else if !sequence.includes(entry.stroke) {
+                    // Writing outside every segment's in and out, or excluded, stays plain to see.
+                    context.stroke(Path(rect), with: .color(Self.color(of: entry.stroke)), lineWidth: 1)
                 }
             }
             if let span {
