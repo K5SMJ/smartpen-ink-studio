@@ -425,45 +425,69 @@ final class HandwritingModel: ObservableObject {
             withUnsafeBytes(of: &length) { livePackets.append(contentsOf: $0) }
             livePackets.append(payload)
             let finished = try liveDecoder.receive(command: command, payload: payload)
-            if let page = finished, live.envelopeTapped != nil, EnvelopeTap.matches(page),
-               let stroke = page.strokes.first {
-                // Not ink, but the packets are kept like all others.
+            if let page = finished {
                 let bytes = livePackets
                 livePackets = Data()
-                queue.async { [weak self] in
-                    do { try self?.archive?.preserveRaw(bytes) }
-                    catch { DispatchQueue.main.async { self?.report(error) } }
-                }
-                // A pen clock that stepped back is not a bounce.
-                let bounced = stroke.startMilliseconds >= live.lastTap && stroke.startMilliseconds - live.lastTap < 250
-                live.lastTap = stroke.endMilliseconds
-                if !bounced { live.envelopeTapped?() }
-            } else if let page = finished {
-                keep(live.style, for: page)
-                live.finished.append(page)
-                let bytes = livePackets
-                livePackets = Data()
-                queue.async { [weak self] in
-                    guard let self else { return }
-                    do {
-                        guard let archive = self.archive else { throw LegacyError.invalidData("Local archive unavailable") }
-                        try archive.importLive(page, packets: bytes)
-                        self.reload()
-                        // Queued behind the reload, so the stroke never drops off the screen.
-                        self.queue.async {
-                            DispatchQueue.main.async { self.live.finished.removeAll { $0 == page } }
-                        }
-                    } catch { DispatchQueue.main.async { self.report(error) } }
-                }
+                finish(page, packets: bytes)
             }
-            let current = liveDecoder.current
-            // A possible envelope tap is not drawn until it turns out to be writing.
-            live.drawing = live.envelopeTapped != nil && current.map(EnvelopeTap.matches) == true ? nil : current
-            // Every window turns to the page under the pen.
-            if let page = current?.identity, selectedPage != page { selectedPage = page }
+            show(liveDecoder.current)
         } catch {
             report(error)
             resetLive()
+        }
+    }
+
+    // Writing from experimental pens, already decoded, is treated like the F110's.
+
+    func receiveExternalDrawing(_ page: InkPage?) { show(page) }
+
+    func finishExternalStroke(_ page: InkPage, packets: Data) { finish(page, packets: packets) }
+
+    /// Returns only once stored writing from an experimental pen is durably saved.
+    func archiveExternal(_ page: InkPage, packets: Data) throws {
+        try queue.sync {
+            guard let archive else { throw LegacyError.invalidData("Local archive unavailable") }
+            try archive.importLive(page, packets: packets)
+            if let written = page.strokes.map(\.startMilliseconds).max(), written >= newestImport?.written ?? 0 {
+                newestImport = (page.identity, written)
+            }
+        }
+        reload()
+    }
+
+    private func show(_ current: InkPage?) {
+        // A possible envelope tap is not drawn until it turns out to be writing.
+        live.drawing = live.envelopeTapped != nil && current.map(EnvelopeTap.matches) == true ? nil : current
+        // Every window turns to the page under the pen.
+        if let page = current?.identity, selectedPage != page { selectedPage = page }
+    }
+
+    private func finish(_ page: InkPage, packets bytes: Data) {
+        if live.envelopeTapped != nil, EnvelopeTap.matches(page), let stroke = page.strokes.first {
+            // Not ink, but the packets are kept like all others.
+            queue.async { [weak self] in
+                do { try self?.archive?.preserveRaw(bytes) }
+                catch { DispatchQueue.main.async { self?.report(error) } }
+            }
+            // A pen clock that stepped back is not a bounce.
+            let bounced = stroke.startMilliseconds >= live.lastTap && stroke.startMilliseconds - live.lastTap < 250
+            live.lastTap = stroke.endMilliseconds
+            if !bounced { live.envelopeTapped?() }
+            return
+        }
+        keep(live.style, for: page)
+        live.finished.append(page)
+        queue.async { [weak self] in
+            guard let self else { return }
+            do {
+                guard let archive = self.archive else { throw LegacyError.invalidData("Local archive unavailable") }
+                try archive.importLive(page, packets: bytes)
+                self.reload()
+                // Queued behind the reload, so the stroke never drops off the screen.
+                self.queue.async {
+                    DispatchQueue.main.async { self.live.finished.removeAll { $0 == page } }
+                }
+            } catch { DispatchQueue.main.async { self.report(error) } }
         }
     }
 

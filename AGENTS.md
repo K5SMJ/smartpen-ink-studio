@@ -1,6 +1,6 @@
 # SmartPen Ink Studio development instructions
 
-SmartPen Ink Studio is a local-first smartpen notebook application. Use American spelling ("color"). macOS is the current target. Keep the existing native interface and Classic F110 backend working.
+SmartPen Ink Studio is a local-first smartpen notebook application. Use American spelling ("color"). macOS is the current target. Keep the existing native interface and Classic F110 backend working. Other pens are experimental and stay behind `Sources/InkStudioNeo`.
 
 - Start with the [Phase 06 final report](docs/research/PHASE-06-FINAL-REPORT.md): code map, invariants and pitfalls.
 - KISS: avoid unnecessary abstractions, rewrites, permanent UI clutter and framework migrations.

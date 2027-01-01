@@ -7,7 +7,8 @@ An open-source, local-first macOS application for capturing, organizing, replayi
 ## Status
 
 Developer preview, version 0.1.0, for macOS 13+ on Intel and Apple Silicon, with the Neo N2
-(NWP-F110) over Bluetooth Classic. There is no public download yet. See
+(NWP-F110) over Bluetooth Classic. Other Neo pens with Bluetooth LE are
+[experimental](docs/devices/README.md). There is no public download yet. See
 [status and release blockers](docs/status.md).
 
 ## Features
@@ -19,7 +20,7 @@ Developer preview, version 0.1.0, for macOS 13+ on Intel and Apple Silicon, with
 - Local archive, backups and duplicate detection.
 - Accessible device settings and diagnostic logs.
 
-USB import is optional. Other pen models, Windows and browser viewing are future work.
+USB import is optional. Windows and browser viewing are future work.
 
 ## Getting started
 

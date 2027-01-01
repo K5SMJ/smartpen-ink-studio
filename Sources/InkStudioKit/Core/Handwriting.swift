@@ -66,6 +66,18 @@ public struct InkPoint: Codable, Hashable, Sendable {
     public let cumulativeTimestampMilliseconds: UInt64
     public var coordinateX: Double { Double(x) + Double(fractionX) / 100 }
     public var coordinateY: Double { Double(y) + Double(fractionY) / 100 }
+
+    public init(x: UInt16, y: UInt16, fractionX: UInt8, fractionY: UInt8, pressure: UInt8, deltaMilliseconds: UInt8,
+                timestampMilliseconds: UInt64, cumulativeTimestampMilliseconds: UInt64) {
+        self.x = x
+        self.y = y
+        self.fractionX = fractionX
+        self.fractionY = fractionY
+        self.pressure = pressure
+        self.deltaMilliseconds = deltaMilliseconds
+        self.timestampMilliseconds = timestampMilliseconds
+        self.cumulativeTimestampMilliseconds = cumulativeTimestampMilliseconds
+    }
 }
 
 public struct InkStroke: Codable, Hashable, Sendable {
@@ -73,6 +85,13 @@ public struct InkStroke: Codable, Hashable, Sendable {
     public let endMilliseconds: UInt64
     public let color: UInt32
     public let points: [InkPoint]
+
+    public init(startMilliseconds: UInt64, endMilliseconds: UInt64, color: UInt32, points: [InkPoint]) {
+        self.startMilliseconds = startMilliseconds
+        self.endMilliseconds = endMilliseconds
+        self.color = color
+        self.points = points
+    }
 }
 
 public struct InkPage: Codable, Equatable, Sendable {

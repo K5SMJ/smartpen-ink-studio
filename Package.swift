@@ -14,6 +14,11 @@ let package = Package(
     ],
     targets: [
         .target(name: "InkStudioKit"),
+        // Neo's SDK, copied with the small changes listed in Vendor/NISDK3/README.md.
+        .target(name: "NISDK3", path: "Vendor/NISDK3/Classes",
+                swiftSettings: [.unsafeFlags(["-suppress-warnings"])]),
+        .target(name: "InkStudioNeo", dependencies: ["InkStudioKit", "NISDK3"]),
+        .executableTarget(name: "InkStudioNeoChecks", dependencies: ["InkStudioNeo", "NISDK3"], path: "Checks/Neo"),
         .executableTarget(
             name: "InkStudioDiagnostic",
             dependencies: ["InkStudioKit"],
@@ -22,7 +27,7 @@ let package = Package(
                 "-Xlinker", "\(packageDirectory)/DiagnosticInfo.plist",
             ])]
         ),
-        .executableTarget(name: "InkStudio", dependencies: ["InkStudioKit"]),
+        .executableTarget(name: "InkStudio", dependencies: ["InkStudioKit", "InkStudioNeo"]),
         .testTarget(name: "InkStudioKitTests", dependencies: ["InkStudioKit"]),
     ]
 )

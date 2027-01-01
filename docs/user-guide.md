@@ -38,6 +38,15 @@ The dot beside the button is red (disconnected), orange (connecting or PIN neede
 (connected, live). The battery icon shows the percentage the pen reports, or **Charging**, refreshed
 every 60 seconds. Warnings appear at 20% and 10% battery and at 80% pen memory use.
 
+### Other Neo pens (experimental)
+
+For a Neo pen other than the F110 that uses Bluetooth LE, do not pair it in macOS. Open **Pen ▸ Other
+Neo Pens (Experimental)…**, turn the pen on, click **Search for Pens** and **Connect**. Writing then
+appears in your notebooks as usual; **Import Stored Writing** asks the pen to keep its copy. These
+pens have not been tested here, so check that your writing arrived before relying on it, and please
+use **Report Compatibility…**. See [device compatibility](devices/README.md). The F110 notes below
+about PINs and storage do not apply to them.
+
 ## How the pen stores writing
 
 This is normal F110 behavior:

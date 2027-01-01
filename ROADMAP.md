@@ -15,8 +15,9 @@ Done: presentation mode, binding-aware orientation, per-notebook paper, PIN stor
 ## Phase 07 — Icon, universal build and distribution (development complete)
 Done: app icon, universal disk image, installation notes. Remaining: a second Mac and real Intel hardware.
 
-## Phase 08 — Device compatibility
-Evaluate additional smartpen protocols with hardware validation and clear compatibility labels.
+## Phase 08 — Device compatibility (development complete)
+Done: other Bluetooth LE Neo pens as **Experimental**, using Neo's SDK. Remaining: reports from owners.
+See [device compatibility](docs/devices/README.md).
 
 ## Phase 09 — Platform evaluation
 Evaluate a native Windows port and browser-based notebook viewer. Browser-only live F110 connectivity is not assumed. No parallel UI rewrite is planned now.

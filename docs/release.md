@@ -2,8 +2,8 @@
 
 ## Build from a fresh clone
 
-Requires macOS 13+ and Swift 5.9+ (Xcode or Command Line Tools). There are no external packages and
-no proprietary files. Users of the packaged app need none of these.
+Requires macOS 13+ and Swift 5.9+ (Xcode or Command Line Tools). There is nothing to download and there are
+no proprietary files; Neo's SDK source is in `Vendor/`. Users of the packaged app need none of these.
 
 ```sh
 scripts/check.sh      # regression checks (also: swift test, with full Xcode)

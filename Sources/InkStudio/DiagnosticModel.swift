@@ -2,6 +2,7 @@ import AppKit
 import Combine
 import Foundation
 import InkStudioKit
+import InkStudioNeo
 
 struct DiscoveredPen: Identifiable {
     let id: String
@@ -18,6 +19,9 @@ enum NotebookFilterMode: String, CaseIterable {
 
 final class DiagnosticModel: ObservableObject {
     let handwriting = HandwritingModel()
+    let neo = NeoPenSession()
+    private var neoChanges: AnyCancellable?
+    @Published var showingExperimentalPen = false
     @Published private(set) var offlineInProgress = false
     @Published private(set) var offlineStatus = "Not requested"
     private var offlineQueue: [OfflineNotebook] = []
@@ -96,9 +100,23 @@ final class DiagnosticModel: ObservableObject {
         append("Ready. Bluetooth has not been started; readings are unverified.")
         AppMigration.messages.forEach(append)
         handwriting.onLog = { [weak self] in self?.append($0) }
+        connectExperimentalPens()
         handwriting.start()
         scan()
         if devices.count == 1 { selectedID = devices[0].id; updatePINMemoryStatus() }
+    }
+
+    /// Experimental pens feed the same notebooks, presentation and envelope icon as the F110.
+    private func connectExperimentalPens() {
+        neo.onLog = { [weak self] in self?.append($0) }
+        neo.onDrawing = { [weak self] in self?.handwriting.receiveExternalDrawing($0) }
+        neo.onStroke = { [weak self] in self?.handwriting.finishExternalStroke($0, packets: $1) }
+        neo.onStored = { [weak self] page, packets in
+            guard let self else { throw LegacyError.invalidData("Handwriting archive unavailable") }
+            try self.handwriting.archiveExternal(page, packets: packets)
+        }
+        neo.onImportFinished = { [weak self] in self?.handwriting.showNewestImport() }
+        neoChanges = neo.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
     }
 
     func forgetPIN() {
@@ -115,8 +133,8 @@ final class DiagnosticModel: ObservableObject {
     }
 
     var canScan: Bool { !isConnecting && !isConnected && !closing }
-    var canConnect: Bool { !isConnecting && !isConnected && !closing && selectedID != nil }
-    var canDisconnect: Bool { isConnecting || isConnected }
+    var canConnect: Bool { !isConnecting && !isConnected && !closing && selectedID != nil && !neo.isActive }
+    var canDisconnect: Bool { isConnecting || isConnected || neo.isActive }
     var canWriteClassicSettings: Bool { isConnected && authorization.hasPrefix("Authenticated") && !offlineInProgress && !settingWriteInProgress }
 
     var canImportOffline: Bool { canWriteClassicSettings && !inventoryInProgress }
@@ -125,6 +143,11 @@ final class DiagnosticModel: ObservableObject {
 
     /// The one Connect action: finds the paired pen if needed and shows progress.
     func startConnecting() {
+        // One pen at a time.
+        if neo.isActive {
+            showingExperimentalPen = true
+            return
+        }
         showingConnectSheet = true
         if selectedID == nil || devices.isEmpty {
             scan()
@@ -308,6 +331,7 @@ final class DiagnosticModel: ObservableObject {
 
     func disconnect() {
         guard canDisconnect else { return }
+        if neo.isActive { return neo.disconnect() }
         timeout?.invalidate()
         pendingPINToSave = nil
         closing = true

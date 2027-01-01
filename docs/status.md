@@ -1,6 +1,11 @@
 # Status
 
-Version 0.1.0 (build 42), developer preview.
+Version 0.1.0 (build 43), developer preview.
+
+## Experimental pens
+
+Other Bluetooth LE Neo pens are supported through Neo's SDK, checked only with simulated packets:
+**no such pen has been connected**. See [device compatibility](devices/README.md).
 
 ## Verified
 
@@ -48,11 +53,13 @@ The hardware checklist below, with this renamed build:
 - Hardware checklist.
 - Rights review of the cover art: original drawings that imitate NeoLAB's cover patterns.
 - Rights review of the product names and measured paper sizes used for the two notebooks.
+- Compatibility reporting opens an issue on this repository, which the public cannot reach while it is
+  private.
 - Developer ID signing and notarization for a public download without warnings (optional).
 
 ## Known limitations
 
-- F110 only. Only the Pocket Note and College Note 1 notebooks (3/27/601 and 3/27/617) have verified
+- Verified on hardware: F110 only; other pens are experimental. Only the Pocket Note and College Note 1 notebooks (3/27/601 and 3/27/617) have verified
   paper geometry; other sizes are chosen by hand and ink placement on them is unverified.
 - Presentation mode: live drawing, page following and the envelope tap work with the pen; reconnect
   and an external display are not confirmed.

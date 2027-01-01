@@ -12,3 +12,5 @@ swiftc -target "$target" Sources/InkStudioKit/*/*.swift \
 swiftc -target "$target" -parse-as-library Sources/InkStudio/SelectionKeys.swift Checks/SelectionKeyChecks.swift \
   -o .build/selection-key-checks
 .build/selection-key-checks
+# Experimental pens: simulated packets through Neo's SDK.
+swift run --triple "$target" InkStudioNeoChecks

@@ -66,7 +66,11 @@ struct PenGuide: View {
 
     @ViewBuilder
     private var card: some View {
-        if !model.penReady {
+        if model.neo.state == .ready {
+            heading("Start writing", icon: "pencil.line")
+            Text("Your writing appears here as you go.")
+            Button("Pen Details…") { model.showingExperimentalPen = true }
+        } else if !model.penReady {
             heading("Connect your pen", icon: "pencil.and.scribble")
             PairingSteps()
             Button("Connect") { model.startConnecting() }
@@ -136,6 +140,12 @@ struct ConnectSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Connect your pen").font(.title2.bold())
             content
+            Button("Using a different Neo pen?") {
+                model.cancelConnecting()
+                // One sheet at a time: open once this one has closed.
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { model.showingExperimentalPen = true }
+            }
+            .buttonStyle(.link)
             HStack {
                 Spacer()
                 Button("Cancel") { model.cancelConnecting() }.keyboardShortcut(.cancelAction)

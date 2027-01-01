@@ -1,0 +1,45 @@
+name: Pen compatibility report
+description: Tell us whether a Neo smartpen works with SmartPen Ink Studio
+title: "Compatibility: "
+labels: [compatibility]
+body:
+  - type: markdown
+    attributes:
+      value: Do not include your PIN, Bluetooth address or private handwriting.
+  - type: input
+    id: model
+    attributes:
+      label: Pen model
+    validations:
+      required: true
+  - type: input
+    id: firmware
+    attributes:
+      label: Firmware
+  - type: input
+    id: protocol
+    attributes:
+      label: Protocol version
+  - type: input
+    id: app
+    attributes:
+      label: App version
+  - type: input
+    id: macos
+    attributes:
+      label: macOS version
+  - type: checkboxes
+    id: works
+    attributes:
+      label: What worked
+      options:
+        - label: Found and connected
+        - label: PIN unlock
+        - label: Live writing on the correct page and position
+        - label: Stored writing imported (and stayed on the pen)
+        - label: Battery and settings
+  - type: textarea
+    id: notes
+    attributes:
+      label: What happened
+      description: Attach the file from "Save Diagnostics…" if something failed.

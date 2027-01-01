@@ -2,6 +2,9 @@
 
 No third-party packages or binaries are included.
 
+- [Neo smartpen SDK 3.0 for iOS and macOS](https://github.com/NeoSmartpen/iOS-SDK3.0/tree/a53a01ec43a36f3eaad22d73d31f67672349fc08)
+  (1.1.5, NeoLAB, GPL-3.0): source included in `Vendor/NISDK3` for experimental pens; changes are
+  listed in its README.
 - [NeoSmartpenMac](https://github.com/StudioProcess/NeoSmartpenMac) (GPL-3.0): this application grew
   out of the [K5SMJ fork](https://github.com/K5SMJ/NeoSmartpenMac), and its history here starts
   there. Protocol behavior was developed with reference to its PenLib, which attributes the original
@@ -14,7 +17,8 @@ No third-party packages or binaries are included.
 - [Windows interface for the NWP-F110](https://github.com/Chinmayrane16/Windows-Interface-for-Interacting-with-Neo-SmartPen-NWP-F110/tree/366577f360eefb81a87ecc5fdc56ddbb84ddfc08)
   by Chinmayrane16 (no license file found): consulted for F110 protocol behavior.
 - [Open Smart Pen](https://github.com/opensmartpen/opensmartpen/tree/f7310dae2e6bd2002eb1762bfacfad21d157c870)
-  (Apache-2.0): the starting point of this project's research; studied only, no code is included.
+  (Apache-2.0, Copyright 2026 Apoco s.r.o.): the starting point of this project's research, and the
+  reference for how to drive the Neo SDK; no code is copied.
 - Cover thumbnails and book framing are drawn by this project. The cover patterns imitate NeoLAB's
   designs and need a rights review before public release.
 - The app icon in `Resources/` was supplied by the author.

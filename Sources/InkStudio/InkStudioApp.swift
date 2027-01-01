@@ -56,6 +56,7 @@ struct InkStudioApp: App {
                     if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
                 }
                 .keyboardShortcut("k")
+                Button("Other Neo Pens (Experimental)…") { model.showingExperimentalPen = true }
                 Button("Start Presentation") { PresentationWindow.show(pen: model) }
                     .keyboardShortcut("p", modifiers: [.command, .shift])
                 Button("Import Stored Writing") { model.refreshAndImportOffline() }
@@ -127,6 +128,9 @@ struct MainView: View {
             }
             .background(theme.panel)
             .tabItem { Text("Pen & Settings") }
+        }
+        .sheet(isPresented: $model.showingExperimentalPen) {
+            ExperimentalPenView(model: model, neo: model.neo)
         }
         .preferredColorScheme(theme.scheme)
     }

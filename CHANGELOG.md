@@ -1,6 +1,8 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- **Experimental** support for other Neo smartpens over Bluetooth LE, using Neo's SDK 3.0: live
+  writing, stored-writing import, battery and settings, with compatibility reporting (build 43).
 - Application icon.
 - Universal (Intel and Apple Silicon) release build packaged as a disk image (build 36).
 - Built-in generic layouts for Pocket Note and College Note 1 pages (build 38).
