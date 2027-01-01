@@ -440,6 +440,8 @@ final class HandwritingModel: ObservableObject {
                 }
             }
             live.drawing = liveDecoder.current
+            // Every window turns to the page under the pen.
+            if let page = live.drawing?.identity, selectedPage != page { selectedPage = page }
         } catch {
             report(error)
             resetLive()

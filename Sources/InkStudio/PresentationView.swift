@@ -277,10 +277,6 @@ struct PresentationView: View {
         .contentShape(Rectangle())
         .contextMenu { menu }
         .onReceive(model.live.$finished) { finished = $0 }
-        // Follows the pen to the page being written on.
-        .onReceive(model.live.$drawing.map { $0?.identity }.removeDuplicates()) { identity in
-            if let identity, model.selectedPage != identity { model.selectedPage = identity }
-        }
         .onChange(of: style) { model.live.style = $0 }
         .onChange(of: pen.penHasStoredWriting) { _ in importMissed() }
         .onReceive(timer) { _ in tick() }

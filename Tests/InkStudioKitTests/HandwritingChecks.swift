@@ -606,6 +606,10 @@ enum HandwritingChecks {
         let a5 = paper.geometry(verified: verified)
         try require(abs(a5.widthMM - 148) < 0.01 && abs(a5.heightMM - 210) < 0.01 && a5.originDotX == 5,
                     "Chosen size lost its dimensions or verified origin")
+        let college = PaperGeometry(widthPoints: 612.283, heightPoints: 793.7, originDotX: 5, originDotY: 6)
+        let trimmed = PaperSettings().geometry(verified: college)
+        try require(trimmed.widthPoints == 612 && trimmed.heightPoints == 792 && trimmed.originDotX == 5,
+                    "College Note 1 is not US Letter with its verified origin")
         paper.size = .custom; paper.customWidthMM = -4
         try require(abs(paper.geometry(verified: nil).widthMM - 20) < 0.01, "Custom size not limited")
 

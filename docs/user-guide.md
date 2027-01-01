@@ -66,6 +66,7 @@ on the right, and playback and zoom below. Panels can be hidden and resized sett
 - **Move** a zoomed page by scrolling on a trackpad, or hold **Space** and drag.
 - Another page or notebook starts again at **Fit**.
 - Choosing a notebook returns to the page you last had open in it.
+- While the pen is connected, writing on another page or notebook turns the view to it.
 
 None of these change the recorded handwriting. The **Playback** section under the page twirls down to
 show the controls (⌥⌘B); **Sequencer** twirls down below it (⌥⌘T). Both are remembered.

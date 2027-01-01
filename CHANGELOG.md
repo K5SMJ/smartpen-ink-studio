@@ -4,6 +4,8 @@
 - Application icon.
 - Universal (Intel and Apple Silicon) release build packaged as a disk image (build 36).
 - Built-in generic layouts for Pocket Note and College Note 1 pages (build 38).
+- The main window follows the pen to the page being written on, and College Note 1 sheets are exactly
+  8.5 × 11 in (build 39).
 - All app data in one folder, `~/SmartPen Ink Studio`, and an **Uninstall** menu command (build 37).
 - Installer package that puts the app in Applications, so no Terminal step should be needed.
 - Migrated Neo Legacy Monitor (Build 33) with its history; renamed to Smartpen Inkfolio (build 34).

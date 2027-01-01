@@ -20,6 +20,24 @@ extension HandwritingModel {
         }
     }
 
+    private static let trimmedArtwork = NSCache<NSString, NSImage>()
+
+    /// Artwork on a slightly smaller sheet is cut at the right and bottom, not squeezed away from the ink.
+    private static func trimmed(_ artwork: NSImage, named name: String,
+                                from full: PaperGeometry, to sheet: PaperGeometry) -> NSImage {
+        guard full.widthPoints > sheet.widthPoints || full.heightPoints > sheet.heightPoints else { return artwork }
+        let key = "\(name) \(sheet.widthPoints) \(sheet.heightPoints)" as NSString
+        if let image = trimmedArtwork.object(forKey: key) { return image }
+        let size = NSSize(width: sheet.widthPoints, height: sheet.heightPoints)
+        let image = NSImage(size: size, flipped: true) { _ in
+            artwork.draw(in: NSRect(x: 0, y: 0, width: full.widthPoints, height: full.heightPoints),
+                         from: .zero, operation: .sourceOver, fraction: 1, respectFlipped: true, hints: nil)
+            return true
+        }
+        trimmedArtwork.setObject(image, forKey: key)
+        return image
+    }
+
     /// A page's sheet with the notebook's chosen size applied.
     func definition(for identity: PageIdentity) -> PaperPageDefinition {
         let known = paperDefinitions[identity]
@@ -55,7 +73,9 @@ extension HandwritingModel {
             guard let known = paperDefinitions[identity],
                   abs(known.geometry.widthPoints - geometry.widthPoints) < 2,
                   abs(known.geometry.heightPoints - geometry.heightPoints) < 2 else { return nil }
-            return known.backgroundFileName.flatMap { paperBackgrounds[$0] }
+            return known.backgroundFileName.flatMap { name in
+                    paperBackgrounds[name].map { Self.trimmed($0, named: name, from: known.geometry, to: geometry) }
+                }
                 ?? PrintedPaper.image(notebook: identity.notebook.key, page: identity.page,
                                       width: geometry.widthPoints, height: geometry.heightPoints)
         case .lined, .grid, .dotted:
