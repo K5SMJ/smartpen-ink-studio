@@ -40,7 +40,11 @@ public enum NeoSetting {
 public final class NeoPenSession: ObservableObject {
     public enum State: Equatable { case idle, searching, connecting, ready }
 
-    @Published public private(set) var state = State.idle
+    @Published public private(set) var state = State.idle {
+        didSet { if state != oldValue { onState?(state) } }
+    }
+    /// The remembered pen being looked for before connecting to it.
+    @Published public private(set) var seeking: UUID?
     @Published public private(set) var devices: [NeoDevice] = []
     @Published public private(set) var status = ""
     @Published public private(set) var model = ""
@@ -54,6 +58,7 @@ public final class NeoPenSession: ObservableObject {
     @Published public private(set) var importing = false
 
     public var onLog: ((String) -> Void)?
+    public var onState: ((State) -> Void)?
     public var onDrawing: ((InkPage?) -> Void)?
     public var onStroke: ((InkPage, Data) -> Void)?
     /// Must save durably before returning.
@@ -97,13 +102,23 @@ public final class NeoPenSession: ObservableObject {
                 self?.scanWhenBluetoothIsOn(attempts: attempts - 1)
             }
         } else {
+            seeking = nil
             state = .idle
             report("Bluetooth is off, or this app is not allowed to use it (System Settings, Privacy & Security).")
         }
     }
 
+    /// Connects to a remembered pen, searching for it first. No other pen is accepted.
+    public func connect(id: UUID) {
+        guard !isActive else { return }
+        if let device = devices.first(where: { $0.id == id }) { return connect(device) }
+        search()
+        seeking = id
+    }
+
     public func connect(_ device: NeoDevice) {
         guard !isActive else { return }
+        seeking = nil
         finder.scanStop()
         peripheral = device.peripheral
         state = .connecting
@@ -117,6 +132,12 @@ public final class NeoPenSession: ObservableObject {
     }
 
     public func disconnect() {
+        if seeking != nil {
+            seeking = nil
+            finder.scanStop()
+            state = .idle
+            return
+        }
         guard isActive, let peripheral else { return }
         if let pen { pen.disConnect() } else { finder.disConnect(peripheral) }
         ended("Disconnected")
@@ -157,13 +178,17 @@ public final class NeoPenSession: ObservableObject {
     fileprivate func discovered(_ device: NeoDevice) {
         guard state == .searching, !devices.contains(where: { $0.id == device.id }) else { return }
         devices.append(device)
+        if device.id == seeking { connect(device) }
     }
 
     fileprivate func searchEnded() {
         guard state == .searching else { return }
-        state = .idle
-        status = devices.isEmpty ? "No pen found. Turn it on, close other pen apps and search again."
+        let missed = seeking != nil
+        seeking = nil
+        status = missed ? "Your pen was not found. Turn it on and try again."
+            : devices.isEmpty ? "No pen found. Turn it on, close other pen apps and search again."
             : "Choose your pen."
+        state = .idle
     }
 
     fileprivate func connected(_ controller: PenController, stream: NeoStream) {

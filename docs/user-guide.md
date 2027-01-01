@@ -38,14 +38,25 @@ The dot beside the button is red (disconnected), orange (connecting or PIN neede
 (connected, live). The battery icon shows the percentage the pen reports, or **Charging**, refreshed
 every 60 seconds. Warnings appear at 20% and 10% battery and at 80% pen memory use.
 
+### Choosing and changing pens
+
+**Connect** opens the pen you used last, or your only paired F110. Otherwise it lists your pens. To
+change pens, click the connection status (for example **● Pen disconnected**) and choose **Choose
+Pen…**. That menu also imports and checks for stored writing. One pen is connected at a time, and you are asked first if
+switching would interrupt an import. In **Pen & Settings**, right-click a pen to forget it.
+
+The app does not connect when it starts. If a connected pen drops, it retries that pen only, for
+about two minutes; while presenting it keeps trying. **Disconnect** stops this.
+
 ### Other Neo pens (experimental)
 
-For a Neo pen other than the F110 that uses Bluetooth LE, do not pair it in macOS. Open **Pen ▸ Other
-Neo Pens (Experimental)…**, turn the pen on, click **Search for Pens** and **Connect**. Writing then
-appears in your notebooks as usual; **Import Stored Writing** asks the pen to keep its copy. These
-pens have not been tested here, so check that your writing arrived before relying on it, and please
-use **Report Compatibility…**. See [device compatibility](devices/README.md). The F110 notes below
-about PINs and storage do not apply to them.
+For a Neo pen other than the F110 that uses Bluetooth LE, do not pair it in macOS. Turn the pen on,
+click **Connect**, then **Search for Other Neo Pens** and pick it. (With an F110 paired and nothing
+else used yet, choose **Choose Pen…** from the connection status.) Writing then appears in your notebooks as usual. Battery,
+settings and **Import Stored Writing**, which asks the pen to keep its copy, are in **Pen & Settings**.
+These pens have not been tested here, so check that your writing arrived before relying on it, and
+please use **Report Compatibility…**. See [device compatibility](devices/README.md). The F110 notes
+below about PINs and storage do not apply to them.
 
 ## How the pen stores writing
 

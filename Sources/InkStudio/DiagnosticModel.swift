@@ -21,7 +21,14 @@ final class DiagnosticModel: ObservableObject {
     let handwriting = HandwritingModel()
     let neo = NeoPenSession()
     private var neoChanges: AnyCancellable?
-    @Published var showingExperimentalPen = false
+    private var link = PenLink()
+    private var retryTimer: Timer?
+    @Published private(set) var roster = PenRoster()
+    /// The connect window is showing the pen list, even if a pen is connected.
+    @Published var choosingPen = false
+    /// The pen picked in the Pen & Settings list, which Connect there opens.
+    @Published var highlightedID: String?
+    @Published var tab = 0
     @Published private(set) var offlineInProgress = false
     @Published private(set) var offlineStatus = "Not requested"
     private var offlineQueue: [OfflineNotebook] = []
@@ -31,6 +38,7 @@ final class DiagnosticModel: ObservableObject {
         static let section = "neoLegacyNotebookSection"
         static let owner = "neoLegacyNotebookOwner"
         static let note = "neoLegacyNotebookNote"
+        static let pens = "inkStudioPens"
     }
 
     @Published var notebookFilterMode: NotebookFilterMode = .originalNeoNotes {
@@ -100,10 +108,20 @@ final class DiagnosticModel: ObservableObject {
         append("Ready. Bluetooth has not been started; readings are unverified.")
         AppMigration.messages.forEach(append)
         handwriting.onLog = { [weak self] in self?.append($0) }
+        if let data = UserDefaults.standard.data(forKey: PreferenceKey.pens),
+           let saved = try? JSONDecoder().decode(PenRoster.self, from: data) {
+            roster = saved
+        }
         connectExperimentalPens()
         handwriting.start()
         scan()
-        if devices.count == 1 { selectedID = devices[0].id; updatePINMemoryStatus() }
+        // Selected only; nothing connects until the user asks.
+        selectedID = roster.automaticChoice(pens)?.id
+        highlightedID = selectedID
+        updatePINMemoryStatus()
+        retryTimer = Timer.scheduledTimer(withTimeInterval: 8, repeats: true) { [weak self] _ in
+            self?.reconnect(presenting: false)
+        }
     }
 
     /// Experimental pens feed the same notebooks, presentation and envelope icon as the F110.
@@ -116,7 +134,113 @@ final class DiagnosticModel: ObservableObject {
             try self.handwriting.archiveExternal(page, packets: packets)
         }
         neo.onImportFinished = { [weak self] in self?.handwriting.showNewestImport() }
+        neo.onState = { [weak self] in self?.experimentalPenChanged($0) }
         neoChanges = neo.objectWillChange.sink { [weak self] in self?.objectWillChange.send() }
+    }
+
+    private func experimentalPenChanged(_ state: NeoPenSession.State) {
+        switch state {
+        case .ready:
+            link.ready()
+            if let pen = link.current { roster.identify(pen.id, model: neo.model); saveRoster() }
+            if !choosingPen { showingConnectSheet = false }
+        case .idle:
+            openAfterClosing(link.ended(.ble))
+        case .searching, .connecting:
+            break
+        }
+    }
+
+    // MARK: Pen selection
+
+    /// Paired F110s, remembered pens and pens found by searching, last used first.
+    var pens: [PenRecord] {
+        roster.choices(paired: devices.map { PenRecord(id: $0.id, name: $0.name, link: .classic) },
+                       found: neo.devices.map { PenRecord(id: $0.id.uuidString, name: $0.name, link: .ble) })
+    }
+
+    var selectedPen: PenRecord? { pens.first { $0.id == selectedID } }
+    var activePen: PenRecord? { link.current }
+    var isBusy: Bool { isConnecting || isConnected || neo.isActive || neo.seeking != nil }
+    /// Pen & Settings shows the experimental pen instead of the F110.
+    var showsExperimentalPen: Bool { (link.current ?? selectedPen)?.link == .ble }
+
+    /// Opens a pen the user picked, closing the current one first.
+    func choose(_ pen: PenRecord) {
+        if !isBusy { link = PenLink() }
+        if let current = link.current, current.id != pen.id, !confirmLeavingImport() { return }
+        choosingPen = false
+        roster.select(pen)
+        saveRoster()
+        highlightedID = pen.id
+        switch link.choose(pen) {
+        case .open(let pen): open(pen)
+        case .close: closeActive()
+        case .none:
+            if penReady || neo.state == .ready { showingConnectSheet = false }
+        }
+    }
+
+    func forget(_ pen: PenRecord) {
+        guard pen.id != link.current?.id else { return }
+        roster.forget(pen.id)
+        saveRoster()
+    }
+
+    /// Opens the pen list, for changing pens.
+    func choosePen() {
+        if canScan, !neo.isActive { scan() }
+        choosingPen = true
+        showingConnectSheet = true
+    }
+
+    func reconnect(presenting: Bool) {
+        guard !isBusy, !closing, presenting || !showingConnectSheet else { return }
+        let last = pens.first { $0.id == roster.lastID } ?? selectedPen
+        if let pen = link.retry(last: last, presenting: presenting) { open(pen) }
+    }
+
+    private func open(_ pen: PenRecord) {
+        guard !isBusy, !closing else { return }
+        selectedID = pen.id
+        updatePINMemoryStatus()
+        link.opening(pen)
+        switch pen.link {
+        case .classic:
+            connectClassic()
+            if !isConnecting { _ = link.ended(.classic) }
+        case .ble:
+            guard let id = UUID(uuidString: pen.id) else { _ = link.ended(.ble); return }
+            canSubmitPIN = false
+            handwriting.resetLive()
+            neo.connect(id: id)
+        }
+    }
+
+    private func openAfterClosing(_ next: PenRecord?) {
+        guard let next else { return }
+        DispatchQueue.main.async { [weak self] in self?.open(next) }
+    }
+
+    private func confirmLeavingImport() -> Bool {
+        let message: String
+        if neo.importing {
+            message = "The import will stop. The writing stays on the pen."
+        } else if offlineInProgress || penHasStoredWriting {
+            message = "This pen still has writing to import, and it may not keep it after disconnecting."
+        } else {
+            return true
+        }
+        let alert = NSAlert()
+        alert.messageText = "Switch pens now?"
+        alert.informativeText = message
+        alert.addButton(withTitle: "Stay Connected")
+        alert.addButton(withTitle: "Switch")
+        return alert.runModal() == .alertSecondButtonReturn
+    }
+
+    private func saveRoster() {
+        UserDefaults.standard.set(try? JSONEncoder().encode(roster), forKey: PreferenceKey.pens)
     }
 
     func forgetPIN() {
@@ -133,35 +257,31 @@ final class DiagnosticModel: ObservableObject {
     }
 
     var canScan: Bool { !isConnecting && !isConnected && !closing }
-    var canConnect: Bool { !isConnecting && !isConnected && !closing && selectedID != nil && !neo.isActive }
-    var canDisconnect: Bool { isConnecting || isConnected || neo.isActive }
+    var canDisconnect: Bool { isBusy }
     var canWriteClassicSettings: Bool { isConnected && authorization.hasPrefix("Authenticated") && !offlineInProgress && !settingWriteInProgress }
 
     var canImportOffline: Bool { canWriteClassicSettings && !inventoryInProgress }
     var penReady: Bool { isConnected && authorization.hasPrefix("Authenticated") }
     var penHasStoredWriting: Bool { canImportOffline && !notebooks.isEmpty }
 
-    /// The one Connect action: finds the paired pen if needed and shows progress.
+    /// The one Connect action: opens the last pen or the only F110, otherwise lists pens.
     func startConnecting() {
-        // One pen at a time.
-        if neo.isActive {
-            showingExperimentalPen = true
-            return
-        }
+        choosingPen = false
         showingConnectSheet = true
-        if selectedID == nil || devices.isEmpty {
-            scan()
-            if devices.count == 1 {
-                selectedID = devices[0].id
-                updatePINMemoryStatus()
-            }
+        guard !isBusy else { return }
+        scan()
+        if let pen = roster.automaticChoice(pens) {
+            choose(pen)
+        } else if pens.isEmpty {
+            neo.search()
         }
-        connect()
     }
 
     func cancelConnecting() {
         showingConnectSheet = false
-        disconnect()
+        choosingPen = false
+        // Closing the window leaves a working connection alone.
+        if !penReady, neo.state != .ready { disconnect() }
     }
 
     // The V1 status byte is assumed to be a percentage; that is not verified on this pen.
@@ -226,14 +346,9 @@ final class DiagnosticModel: ObservableObject {
         }
     }
 
-    func selectedPenChanged() {
-        updatePINMemoryStatus()
-    }
-
     func scan() {
         guard canScan else { return }
         devices = []
-        selectedID = nil
         services = [:]
         firmware = "Unavailable"
         battery = "Unavailable"
@@ -260,8 +375,8 @@ final class DiagnosticModel: ObservableObject {
         }
     }
 
-    func connect() {
-        guard canConnect, let id = selectedID else { return }
+    private func connectClassic() {
+        guard let id = selectedID else { return }
         let classicFilter: ClassicNotebookFilter
         do {
             classicFilter = try selectedClassicNotebookFilter()
@@ -330,8 +445,13 @@ final class DiagnosticModel: ObservableObject {
     }
 
     func disconnect() {
+        link.userDisconnected()
         guard canDisconnect else { return }
-        if neo.isActive { return neo.disconnect() }
+        closeActive()
+    }
+
+    private func closeActive() {
+        if neo.isActive || neo.seeking != nil { return neo.disconnect() }
         timeout?.invalidate()
         pendingPINToSave = nil
         closing = true
@@ -400,7 +520,8 @@ final class DiagnosticModel: ObservableObject {
     }
 
     private func append(_ message: String) {
-        let line = "[\(timestamp.string(from: Date()))] \(message)\n"
+        // Redacted as written, so the window, the file, Copy and Save are all safe to share.
+        let line = "[\(timestamp.string(from: Date()))] \(DiagnosticPrivacy.redact(message))\n"
         log += line
         logFile?.seekToEndOfFile()
         logFile?.write(Data(line.utf8))
@@ -480,7 +601,8 @@ final class DiagnosticModel: ObservableObject {
                 powerSettings = "Not included in status"
             }
             append("Classic status: battery \(status.batteryRaw), memory used \(status.memoryUsedRaw) (raw).")
-            showingConnectSheet = false
+            link.ready()
+            if !choosingPen { showingConnectSheet = false }
             if let selectedID { UserDefaults.standard.removeObject(forKey: factoryTriedKey(selectedID)) }
             savePendingPINAfterAuthentication()
         case .pageIdentification(let section, let owner, let note, let page, let payload):
@@ -572,6 +694,7 @@ final class DiagnosticModel: ObservableObject {
             if connection != "Failed" && connection != "Timed out" { connection = "Disconnected" }
             handshake = "Unavailable (disconnected)"
             append("Classic RFCOMM disconnected.")
+            openAfterClosing(link.ended(.classic))
         }
     }
 

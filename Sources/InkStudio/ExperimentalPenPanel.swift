@@ -1,59 +1,14 @@
 import AppKit
+import InkStudioKit
 import InkStudioNeo
 import SwiftUI
 
-/// Other Neo pens, over Bluetooth LE. Kept apart from the F110 connection.
-struct ExperimentalPenView: View {
-    @ObservedObject var model: DiagnosticModel
+/// PIN entry for an experimental pen. Nothing is stored or sent without the user.
+struct ExperimentalPINField: View {
     @ObservedObject var neo: NeoPenSession
-    @Environment(\.dismiss) private var dismiss
     @State private var pin = ""
 
-    private var f110Busy: Bool { model.isConnecting || model.isConnected }
-
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text("Other Neo pens (experimental)").font(.title2.bold())
-            note("For Neo pens other than the F110 that use Bluetooth LE, such as the Neo A1, LAMY safari ncode, "
-                 + "Moleskine pen, M1+ or dimo. Built on Neo's own SDK but not yet tested here with these pens. "
-                 + "The app never asks the pen to delete writing, update firmware or change its PIN.")
-            if f110Busy {
-                note("Disconnect the F110 first.")
-            } else if neo.isActive {
-                connection
-            } else {
-                finder
-            }
-            if !neo.status.isEmpty { Text(neo.status).fixedSize(horizontal: false, vertical: true) }
-            Divider()
-            HStack {
-                Button("Report Compatibility…") { report() }
-                    .help("Opens a GitHub form with the pen model filled in. Sends nothing by itself.")
-                Button("Save Diagnostics…") { save() }
-                Spacer()
-                Button("Done") { dismiss() }.keyboardShortcut(.defaultAction)
-            }
-        }
-        .padding(20)
-        .frame(width: 480)
-    }
-
-    @ViewBuilder
-    private var finder: some View {
-        Button(neo.state == .searching ? "Searching…" : "Search for Pens") { neo.search() }
-            .disabled(neo.state == .searching)
-        ForEach(neo.devices) { device in
-            HStack {
-                Text(device.name)
-                Text("signal \(device.rssi) dBm").font(.caption).foregroundColor(.secondary)
-                Spacer()
-                Button("Connect") { neo.connect(device) }
-            }
-        }
-    }
-
-    @ViewBuilder
-    private var connection: some View {
         if let tries = neo.pinTriesLeft, tries > 1 {
             HStack {
                 SecureField("4-digit PIN", text: $pin).textFieldStyle(.roundedBorder).frame(width: 110)
@@ -64,21 +19,43 @@ struct ExperimentalPenView: View {
                 .disabled(pin.count != 4 || !pin.allSatisfy { "0123456789".contains($0) })
             }
         }
-        if neo.state == .ready {
-            Text("\(neo.model) · firmware \(neo.firmware) · protocol \(neo.protocolVersion)").textSelection(.enabled)
-            if let status = neo.penStatus {
-                Text("Battery \(status.battery)%\(status.charging ? ", charging" : "") · "
-                     + "memory \(status.memoryUsed)% used")
-                settings(status)
+    }
+}
+
+/// Details and settings of a Bluetooth LE pen, showing only what that pen reports.
+struct ExperimentalPenPanel: View {
+    @ObservedObject var neo: NeoPenSession
+    /// The remembered model, shown before the pen is connected.
+    let model: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("Pen (Experimental)").font(.headline)
+            note("Built on Neo's own SDK but not yet tested here with this pen. "
+                 + "The app never asks it to delete writing, update firmware or change its PIN.")
+            ExperimentalPINField(neo: neo)
+            if neo.state == .ready {
+                Text("\(neo.model) · firmware \(neo.firmware) · protocol \(neo.protocolVersion)")
+                    .textSelection(.enabled)
+                if let status = neo.penStatus {
+                    Text("Battery \(status.battery)%\(status.charging ? ", charging" : "") · "
+                         + "memory \(status.memoryUsed)% used")
+                    settings(status)
+                }
+                HStack {
+                    Button("Import Stored Writing") { neo.importStored() }.disabled(neo.importing)
+                    if neo.importing { ProgressView().controlSize(.small) }
+                }
+            } else if let model {
+                Text("\(model) · not connected")
             }
+            if !neo.status.isEmpty { Text(neo.status).fixedSize(horizontal: false, vertical: true) }
             HStack {
-                Button("Import Stored Writing") { neo.importStored() }.disabled(neo.importing)
-                if neo.importing { ProgressView().controlSize(.small) }
+                Button("Report Compatibility…") { report() }
+                    .help("Opens a GitHub form with the pen model filled in. Sends nothing by itself.")
+                Button("Save Diagnostics…") { save() }
             }
-        } else if neo.pinTriesLeft == nil {
-            ProgressView().controlSize(.small)
         }
-        Button("Disconnect Pen") { neo.disconnect() }
     }
 
     @ViewBuilder
@@ -121,7 +98,7 @@ struct ExperimentalPenView: View {
         var link = URLComponents(string: "https://github.com/K5SMJ/smartpen-ink-studio/issues/new")!
         link.queryItems = [
             URLQueryItem(name: "template", value: "compatibility.yml"),
-            URLQueryItem(name: "model", value: neo.model),
+            URLQueryItem(name: "model", value: neo.model.isEmpty ? model ?? "" : neo.model),
             URLQueryItem(name: "firmware", value: neo.firmware),
             URLQueryItem(name: "protocol", value: neo.protocolVersion),
             URLQueryItem(name: "app", value: appVersion),
@@ -138,7 +115,7 @@ struct ExperimentalPenView: View {
                      "macOS \(ProcessInfo.processInfo.operatingSystemVersionString)",
                      "Model \(neo.model), firmware \(neo.firmware), protocol \(neo.protocolVersion)"]
                     + neo.history).joined(separator: "\n")
-        do { try text.write(to: url, atomically: true, encoding: .utf8) }
+        do { try DiagnosticPrivacy.redact(text).write(to: url, atomically: true, encoding: .utf8) }
         catch { NSAlert(error: error).runModal() }
     }
 }

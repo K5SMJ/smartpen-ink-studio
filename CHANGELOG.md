@@ -1,6 +1,9 @@
 # Changelog
 
 ## 0.1.0 (unreleased)
+- One pen selector for the F110 and experimental pens in **Connect**, with remembered pens, clean
+  switching and reconnection of the last pen after a drop or while presenting (build 44).
+- Diagnostic logs no longer contain Bluetooth addresses, raw packet dumps or account names (build 44).
 - **Experimental** support for other Neo smartpens over Bluetooth LE, using Neo's SDK 3.0: live
   writing, stored-writing import, battery and settings, with compatibility reporting (build 43).
 - Application icon.

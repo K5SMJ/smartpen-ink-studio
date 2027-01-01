@@ -51,21 +51,6 @@ struct InkStudioApp: App {
                 }
                 .keyboardShortcut("z", modifiers: [.command, .shift])
             }
-            CommandMenu("Pen") {
-                Button(model.canDisconnect ? "Disconnect" : "Connect") {
-                    if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
-                }
-                .keyboardShortcut("k")
-                Button("Other Neo Pens (Experimental)…") { model.showingExperimentalPen = true }
-                Button("Start Presentation") { PresentationWindow.show(pen: model) }
-                    .keyboardShortcut("p", modifiers: [.command, .shift])
-                Button("Import Stored Writing") { model.refreshAndImportOffline() }
-                    .keyboardShortcut("i", modifiers: [.command, .shift])
-                    .disabled(!model.penHasStoredWriting)
-                Button("Check for Stored Writing") { model.refreshInventory() }
-                    .keyboardShortcut("r")
-                    .disabled(!model.penReady || model.inventoryInProgress || model.offlineInProgress)
-            }
             CommandGroup(after: .sidebar) {
                 Toggle("Notebooks and Pages", isOn: $showLibrary)
                     .keyboardShortcut("s", modifiers: [.command, .control])
@@ -91,7 +76,7 @@ struct MainView: View {
 
     var body: some View {
         let theme = AppTheme(darkness: darkness)
-        TabView {
+        TabView(selection: $model.tab) {
             VStack(spacing: 0) {
                 if let warning = model.memoryWarning { warningBanner(warning) }
                 if model.penReady, let warning = model.classicStatus?.batteryWarning { warningBanner(warning) }
@@ -114,9 +99,9 @@ struct MainView: View {
                     PenGuide(model: model, banner: hasContent)
                 }
             }
-            .sheet(isPresented: $model.showingConnectSheet) { ConnectSheet(model: model) }
             .background(theme.panel)
             .tabItem { Text("Notebooks") }
+            .tag(0)
             LogSplit { width in
                 HStack(alignment: .top, spacing: 0) {
                     diagnostic(wide: width - 421 >= 560).frame(maxWidth: .infinity, alignment: .leading)
@@ -128,11 +113,31 @@ struct MainView: View {
             }
             .background(theme.panel)
             .tabItem { Text("Pen & Settings") }
+            .tag(1)
         }
-        .sheet(isPresented: $model.showingExperimentalPen) {
-            ExperimentalPenView(model: model, neo: model.neo)
-        }
+        .sheet(isPresented: $model.showingConnectSheet) { ConnectSheet(model: model) }
+        .background(penShortcuts)
         .preferredColorScheme(theme.scheme)
+    }
+
+    /// Keys for the pen actions, which have no menu bar menu of their own.
+    private var penShortcuts: some View {
+        Group {
+            Button("Connect or Disconnect") {
+                if model.canDisconnect { model.disconnect() } else { model.startConnecting() }
+            }
+            .keyboardShortcut("k")
+            Button("Start Presentation") { PresentationWindow.show(pen: model) }
+                .keyboardShortcut("p", modifiers: [.command, .shift])
+            Button("Import Stored Writing") { model.refreshAndImportOffline() }
+                .keyboardShortcut("i", modifiers: [.command, .shift])
+                .disabled(!model.penHasStoredWriting)
+            Button("Check for Stored Writing") { model.refreshInventory() }
+                .keyboardShortcut("r")
+                .disabled(!model.penReady || model.inventoryInProgress || model.offlineInProgress)
+        }
+        .opacity(0)
+        .accessibilityHidden(true)
     }
 
     private func warningBanner(_ warning: String) -> some View {
@@ -157,35 +162,57 @@ struct MainView: View {
             }
             Text("Bluetooth: \(model.bluetooth)")
             HStack {
-                Button("Find Paired Pens") { model.scan() }.disabled(!model.canScan)
-                Button("Connect") { model.connect() }.disabled(!model.canConnect)
+                Button("Find Pens") {
+                    model.scan()
+                    model.neo.search()
+                }
+                .disabled(!model.canScan || model.neo.isActive)
+                Button("Connect") {
+                    if let pen = highlightedPen { model.choose(pen) }
+                }
+                .disabled(highlightedPen == nil || highlightedPen?.id == model.activePen?.id)
                 Button("Disconnect") { model.disconnect() }.disabled(!model.canDisconnect)
             }
             columns {
                 VStack(alignment: .leading) {
-                    Text("Devices").font(.headline)
-                    devices
+                    Text("Pens").font(.headline)
+                    penList
                 }
                 .frame(width: wide ? 210 : nil)
-                penDetails.frame(maxWidth: .infinity, alignment: .leading)
+                Group {
+                    if model.showsExperimentalPen {
+                        ScrollView {
+                            ExperimentalPenPanel(neo: model.neo,
+                                                 model: (model.activePen ?? model.selectedPen)?.model)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                        }
+                    } else {
+                        penDetails
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
         .padding()
-        .onChange(of: model.selectedID) { _ in model.selectedPenChanged() }
     }
 
-    private var devices: some View {
-        List(selection: $model.selectedID) {
-            ForEach(model.devices) { device in
+    private var highlightedPen: PenRecord? { model.pens.first { $0.id == model.highlightedID } }
+
+    private var penList: some View {
+        List(selection: $model.highlightedID) {
+            ForEach(model.pens) { pen in
                 VStack(alignment: .leading) {
-                    Text(device.name)
-                    Text(device.id).font(.caption.monospaced())
+                    Text(pen.model ?? pen.name)
+                    Text(pen.detail).font(.caption)
+                    if pen.link == .classic { Text(pen.id).font(.caption.monospaced()) }
                 }
-                .tag(device.id)
+                .tag(pen.id)
+                .contextMenu {
+                    Button("Forget Pen") { model.forget(pen) }.disabled(pen.id == model.activePen?.id)
+                }
             }
         }
-        .frame(height: 64)
-        .disabled(model.isConnecting || model.isConnected)
+        .frame(height: 110)
     }
 
     private var penDetails: some View {
@@ -263,8 +290,11 @@ struct MainView: View {
                 Text("Settings · Version \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "?") "
                      + "(build \(Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "?"))")
                     .font(.headline)
-                notebookSettings
-                penSettings
+                // Experimental pens' settings are in their own panel, as each pen reports them.
+                if !model.showsExperimentalPen {
+                    notebookSettings
+                    penSettings
+                }
                 StorageSettings(model: model.handwriting)
             }
             .padding()

@@ -444,7 +444,10 @@ struct PresentationView: View {
         let message: String? = {
             if pen.canSubmitPIN { return "The pen needs its PIN. Press Esc to enter it." }
             if pen.offlineInProgress { return "Bringing in writing stored on the pen…" }
-            if !pen.penReady { return "Pen not connected. Turn it on; reconnecting automatically." }
+            if let tries = pen.neo.pinTriesLeft, tries > 1 { return "The pen needs its PIN. Press Esc to enter it." }
+            if !pen.penReady, pen.neo.state != .ready {
+                return "Pen not connected. Turn it on; reconnecting automatically."
+            }
             return showHint ? "Right-click for options · Esc to finish" : nil
         }()
         if let message {
@@ -488,7 +491,7 @@ struct PresentationView: View {
     }
 
     private func reconnect() {
-        if pen.canConnect, !pen.canSubmitPIN { pen.connect() }
+        pen.reconnect(presenting: true)
     }
 
     /// The pen does not keep stored writing reliably across a connection, so it is saved at once.

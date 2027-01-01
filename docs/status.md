@@ -1,6 +1,13 @@
 # Status
 
-Version 0.1.0 (build 43), developer preview.
+Version 0.1.0 (build 44), developer preview.
+
+## Pen selection (build 44)
+
+One selector in **Connect** serves both backends. Selection, switching, reconnection and log
+redaction are covered by simulated checks only. **Retest on the F110**: connect, Disconnect, power the
+pen off and on to see it reconnect, present, and import. BLE connection and reconnection have never
+run against a pen.
 
 ## Experimental pens
 

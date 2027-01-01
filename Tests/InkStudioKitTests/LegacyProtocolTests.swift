@@ -132,6 +132,13 @@ import Testing
     try HandwritingChecks.archiveVersion()
 }
 
+@Test func penSelectionSwitchingReconnectionAndPrivacy() throws {
+    try PenSelectionChecks.selection()
+    try PenSelectionChecks.switching()
+    try PenSelectionChecks.reconnection()
+    try PenSelectionChecks.privacy()
+}
+
 @Test func livePointTimingAndPressure() throws {
     try HandwritingChecks.live()
 }

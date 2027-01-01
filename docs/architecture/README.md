@@ -9,6 +9,9 @@ A Swift package with no downloaded dependencies.
 | `Sources/InkStudioKit/Services` | archive, backups, pen PINs, preferences, text recognition | CryptoKit, Vision |
 | `Sources/InkStudio` | SwiftUI app | macOS |
 | `Sources/InkStudioNeo` | experimental pens: connection, and SDK dots to the app's strokes | macOS |
+
+Pen selection, switching and reconnection rules are in `InkStudioKit/Services/PenSelection.swift`;
+the app's connection model routes each pen to its Classic or BLE backend.
 | `Vendor/NISDK3` | Neo's SDK 3.0, vendored | CoreBluetooth |
 | `Checks/Neo` | simulated packets through the SDK | macOS |
 | `Sources/InkStudioDiagnostic` | BLE command-line diagnostic | macOS |

@@ -6,7 +6,8 @@ mkdir -p .build
 target="${ARCH:-$(uname -m)}-apple-macosx13.0"
 swiftc -target "$target" Sources/InkStudioKit/*/*.swift \
   Tests/InkStudioKitTests/ProtocolChecks.swift \
-  Tests/InkStudioKitTests/HandwritingChecks.swift Checks/main.swift \
+  Tests/InkStudioKitTests/HandwritingChecks.swift \
+  Tests/InkStudioKitTests/PenSelectionChecks.swift Checks/main.swift \
   -o .build/ink-studio-checks
 .build/ink-studio-checks "$@"
 swiftc -target "$target" -parse-as-library Sources/InkStudio/SelectionKeys.swift Checks/SelectionKeyChecks.swift \

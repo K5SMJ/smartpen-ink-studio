@@ -69,7 +69,7 @@ struct PenGuide: View {
         if model.neo.state == .ready {
             heading("Start writing", icon: "pencil.line")
             Text("Your writing appears here as you go.")
-            Button("Pen Details…") { model.showingExperimentalPen = true }
+            Button("Pen Details…") { model.tab = 1 }
         } else if !model.penReady {
             heading("Connect your pen", icon: "pencil.and.scribble")
             PairingSteps()
@@ -140,12 +140,6 @@ struct ConnectSheet: View {
         VStack(alignment: .leading, spacing: 14) {
             Text("Connect your pen").font(.title2.bold())
             content
-            Button("Using a different Neo pen?") {
-                model.cancelConnecting()
-                // One sheet at a time: open once this one has closed.
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { model.showingExperimentalPen = true }
-            }
-            .buttonStyle(.link)
             HStack {
                 Spacer()
                 Button("Cancel") { model.cancelConnecting() }.keyboardShortcut(.cancelAction)
@@ -157,7 +151,22 @@ struct ConnectSheet: View {
 
     @ViewBuilder
     private var content: some View {
-        if model.canSubmitPIN {
+        if model.choosingPen {
+            selector
+        } else if let tries = model.neo.pinTriesLeft {
+            Text("This pen is locked with a 4-digit PIN.").font(.headline)
+            if tries > 1 {
+                ExperimentalPINField(neo: model.neo)
+                Label("\(tries) wrong tries will reset the pen and may erase what is stored on it.",
+                      systemImage: "exclamationmark.triangle")
+                    .font(.callout).foregroundColor(.orange)
+                    .fixedSize(horizontal: false, vertical: true)
+            } else {
+                Label("The pen allows only one more PIN try before it resets, so this app will not send one.",
+                      systemImage: "exclamationmark.octagon")
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        } else if model.canSubmitPIN {
             Text("This pen is locked with a 4-digit PIN.").font(.headline)
             Text("Enter the PIN that was set for this pen, for example in the Neo Notes app."
                  + (model.factoryPINRejected ? " It is not the factory PIN 0000." : ""))
@@ -180,30 +189,56 @@ struct ConnectSheet: View {
             Label("The pen allows only one more PIN try before it resets, so this app will not send one.",
                   systemImage: "exclamationmark.octagon")
                 .fixedSize(horizontal: false, vertical: true)
-        } else if model.isConnecting || model.isConnected {
+        } else if model.isBusy {
             HStack(spacing: 10) {
                 ProgressView().controlSize(.small)
-                Text("Connecting…")
+                Text("Connecting to \(model.activePen?.name ?? "your pen")…")
             }
-        } else if model.devices.isEmpty {
+            Button("Choose another pen") { model.choosingPen = true }.buttonStyle(.link)
+        } else {
+            if model.activePen == nil, model.selectedPen != nil {
+                Text("Couldn't connect. Check that the pen is on and not connected to a phone or another app.")
+                    .fixedSize(horizontal: false, vertical: true)
+                Button("Try again") { model.startConnecting() }
+                    .buttonStyle(.borderedProminent)
+                    .disabled(!model.canScan)
+            }
+            selector
+        }
+    }
+
+    @ViewBuilder
+    private var selector: some View {
+        if model.pens.isEmpty {
             Text("No paired pen found.").font(.headline)
             PairingSteps()
             Button("Look again") { model.startConnecting() }.buttonStyle(.borderedProminent)
-        } else if model.selectedID == nil {
-            Text("Which pen?")
-            ForEach(model.devices) { device in
-                Button("\(device.name)  (\(device.id))") {
-                    model.selectedID = device.id
-                    model.selectedPenChanged()
-                    model.connect()
+        } else {
+            Text("Choose your pen:")
+            ForEach(model.pens) { pen in
+                Button { model.choose(pen) } label: {
+                    HStack {
+                        VStack(alignment: .leading) {
+                            Text(pen.model ?? pen.name)
+                            Text(pen.detail).font(.caption).foregroundColor(.secondary)
+                        }
+                        Spacer()
+                        if pen.id == model.activePen?.id { Image(systemName: "checkmark") }
+                    }
+                    .frame(maxWidth: .infinity)
                 }
             }
-        } else {
-            Text("Couldn't connect. Check that the pen is on and not connected to a phone or another app.")
+        }
+        HStack {
+            Button(model.neo.state == .searching ? "Searching…" : "Search for Other Neo Pens") { model.neo.search() }
+                .disabled(model.neo.state == .searching || model.neo.isActive)
+        }
+        if model.neo.isActive {
+            Text("Disconnect the experimental pen to search for another.")
+                .font(.caption).foregroundColor(.secondary)
+        } else if !model.neo.status.isEmpty {
+            Text(model.neo.status).font(.caption).foregroundColor(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Button("Try again") { model.startConnecting() }
-                .buttonStyle(.borderedProminent)
-                .disabled(!model.canScan)
         }
     }
 }

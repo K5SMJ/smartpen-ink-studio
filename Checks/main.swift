@@ -46,6 +46,10 @@ let checks: [(String, () throws -> Void)] = [
     ("presentation orientation across page faces", HandwritingChecks.presentationHold),
     ("notebook framing geometry and spiral rings", HandwritingChecks.bookFrames),
     ("recognised text corrections, selection and storage", HandwritingChecks.recognizedText),
+    ("pen selector: remembered, automatic and forgotten pens", PenSelectionChecks.selection),
+    ("one pen at a time when switching", PenSelectionChecks.switching),
+    ("reconnect only the last pen, only after a drop or while presenting", PenSelectionChecks.reconnection),
+    ("diagnostics carry no addresses, packets or account names", PenSelectionChecks.privacy),
 ]
 for (name, check) in checks {
     do {
