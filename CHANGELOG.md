@@ -1,10 +1,11 @@
 # Changelog
 
-## Unreleased
+## 1.0.0
 
 - An **Ink | Text** switch in the toolbar; the right-hand panel shows the controls for that mode.
 - Export recognized text as RTF (Word-compatible), make PDFs of handwriting searchable, and export a
   whole notebook, in one file or one per page.
+- Text mode puts Playback and the Sequencer away; they return in Ink mode.
 - Layout and orientation choices are pictures instead of words, and Open Flat is no longer listed.
 - In Present mode, a plain click opens the options menu.
 - In full-screen playback, a click offers Layout, Orientation and Background, and ↑ ↓ jump to the

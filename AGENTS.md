@@ -12,5 +12,5 @@ SmartPen Ink Studio is a local-first smartpen notebook application. Use American
 - Verify changes with appropriate tests and report real-device verification separately from inferred behavior. Do not claim hardware testing that did not occur.
 - Keep portable data formats and core logic independent of OS APIs where practical; do not rewrite the working macOS app just to anticipate Windows.
 - Maintain a concise status, known limitations and release blockers. Historical investigations belong in docs/research after privacy review.
-- The 0.1.0 interface and feature set are frozen; changes follow community reports.
+- The 1.0.0 interface and feature set are the baseline; changes follow owner and community requests.
 - Verify with `scripts/check.sh` and `scripts/build-app.sh`; keep `docs/status.md` current.

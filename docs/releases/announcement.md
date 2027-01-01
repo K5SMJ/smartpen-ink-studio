@@ -1,6 +1,6 @@
 # Announcement
 
-**SmartPen Ink Studio 0.1.1: your smartpen notebooks on the Mac**
+**SmartPen Ink Studio 1.0: your smartpen notebooks on the Mac**
 
 I've released a free, open-source Mac app for Neo smartpens. Write on paper, then keep, search,
 replay and present your pages, or export them as pictures and video. No phone, account or cloud.

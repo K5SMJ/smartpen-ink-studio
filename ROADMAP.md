@@ -8,6 +8,10 @@ The first public version.
 
 Playback and presentation refinements and simpler wording; see the [changelog](CHANGELOG.md).
 
+## 1.0.0
+
+Richer text export, separate Ink and Text modes and simpler presentation controls.
+
 ## Next
 
 Driven by what people report. Likely candidates:

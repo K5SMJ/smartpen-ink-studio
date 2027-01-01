@@ -1,6 +1,6 @@
 # Status
 
-Version 0.1.1 (build 48): playback and presentation refinements to the first public release. Pen
+Version 1.0.0 (build 49): text export, the Ink | Text switch and presentation controls. Pen
 communication is unchanged from 0.1.0.
 
 ## Verified
@@ -15,8 +15,9 @@ communication is unchanged from 0.1.0.
 
 ## Not yet verified
 
-- The 0.1.1 installer itself, and full-screen playback and arrow-key speed in it.
-
+- The 1.0.0 installer itself.
+- Added since 0.1.0 and not recorded as checked by hand: full-screen playback and its keys, the
+  Ink | Text switch, and RTF and searchable PDF export (regression checks only; RTF not opened in Word).
 - Experimental pens: simulated packets only; **no such pen has been connected**.
 - Presentation reconnect, an external display and resizing the Pen Settings sheet.
 - macOS 13 itself, the Uninstall command, and interrupted imports.
