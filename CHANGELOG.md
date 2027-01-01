@@ -17,6 +17,7 @@
 - Sequencing timeline with named segments made from a selection, trim and the same selection as the page.
 - Per-segment in/out brackets, keyboard zoom, ink colors and gaps for deleted ink on the timeline.
 - Twirl-down Playback and Sequencer sections; draggable In and Out numbers.
+- A zoom bar under the timeline: drag an end to zoom, the middle to move along.
 - Export to SVG, PNG, PDF, MP4 (H.264) and transparent ProRes 4444.
 - Single window, menu commands and shortcuts, clearer messages about pen storage.
 - Signing and packaging scripts.

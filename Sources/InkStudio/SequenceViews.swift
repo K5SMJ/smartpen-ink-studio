@@ -49,6 +49,9 @@ struct SequenceTrack: View {
     @State private var drag: Drag?
     @State private var span: ClosedRange<Double>?
     @State private var pinch: Double?
+    @StateObject private var position = ScrollPosition()
+    /// Set when the zoom bar changed the zoom and places the view itself.
+    @State private var byBar = false
     /// The selection last made here, so that only choices made elsewhere scroll the track.
     @State private var own: Set<String> = []
 
@@ -69,11 +72,19 @@ struct SequenceTrack: View {
     }
 
     var body: some View {
+        VStack(spacing: 4) {
+            timelineView
+            zoomBar
+        }
+    }
+
+    private var timelineView: some View {
         GeometryReader { proxy in
             let width = max(1, proxy.size.width * zoom)
             ScrollViewReader { scroll in
-                ScrollView(.horizontal, showsIndicators: true) {
+                ScrollView(.horizontal, showsIndicators: false) {
                     track(width: width)
+                        .background(ScrollReader(position: position))
                         .frame(width: width, height: Self.ruler + Self.strip + Self.activity)
                         .overlay(alignment: .topLeading) { marker("playhead", at: playhead, width) }
                         .overlay(alignment: .topLeading) {
@@ -82,7 +93,15 @@ struct SequenceTrack: View {
                             }?.startSeconds ?? 0, width)
                         }
                 }
-                .onChange(of: zoom) { _ in scroll.scrollTo("playhead", anchor: .center) }
+                // The zoom bar holds its other end still; every other zoom keeps the playhead in view.
+                .onChange(of: zoom) { _ in
+                    if byBar {
+                        byBar = false
+                        DispatchQueue.main.async { position.apply() }
+                    } else {
+                        scroll.scrollTo("playhead", anchor: .center)
+                    }
+                }
                 .onChange(of: selection) { new in
                     guard new != own, !new.isEmpty, zoom > 1 else { return }
                     DispatchQueue.main.async { scroll.scrollTo("chosen", anchor: .center) }
@@ -96,8 +115,16 @@ struct SequenceTrack: View {
                 }
                 .onEnded { _ in pinch = nil })
         }
-        .frame(height: Self.ruler + Self.strip + Self.activity + 12)
+        .frame(height: Self.ruler + Self.strip + Self.activity)
         .accessibilityLabel("Sequencing timeline, \(segments.count) segments, \(selection.count) strokes selected")
+    }
+
+    private var zoomBar: some View {
+        TimelineZoomBar(zoom: zoom, start: position.start) { new, left in
+            byBar = abs(new - zoom) > 0.00001
+            position.scroll(to: left, at: new)
+            zoom = new
+        }
     }
 
     /// Somewhere for the scroll view to scroll to.

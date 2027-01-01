@@ -85,6 +85,7 @@ ink's color.
   or drag across the timeline, to select; Shift and ⌘ work as above. The selection is the same one as
   on the page, so it can be deleted, restyled or exported from either place.
 - **Zoom** the timeline with **+** and **−** (keys or the magnifiers beside **Sequencer**) or a trackpad pinch.
+  In the zoom bar under the timeline, drag an end to zoom or the middle to move along.
 - Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
 - A page starts as one segment. Drag across the timeline (or select ink on the page), then **New
   Segment** (⌘B) makes one from the first to the last selected stroke. The writing before and after
