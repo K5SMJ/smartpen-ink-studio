@@ -582,10 +582,6 @@ struct HandwritingView<Connection: View, Guide: View>: View {
                 .disabled(page == nil || duration == 0).frame(minWidth: 56)
                 .keyboardShortcut(.return, modifiers: .command)
                 .help("Play or pause the writing (⌘↩)")
-            Button("Restart") { move(to: 0) }
-                .help("Return to the first stroke")
-            Button("Show all") { showAll() }
-                .help("Show the finished page with nothing selected (Esc)")
             Slider(value: playheadBinding, in: 0...max(duration, 0.001)).accessibilityLabel("Playback position")
             Text("\(playhead, specifier: "%.1f") / \(duration, specifier: "%.1f") s").monospacedDigit()
         }

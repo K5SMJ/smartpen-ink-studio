@@ -393,21 +393,23 @@ struct InspectorSection<Content: View>: View {
     }
 }
 
-/// The twirl-down title of a collapsible section.
+/// The twirl-down title of a collapsible section. Only the arrow and title take clicks.
 struct DisclosureHeader: View {
     let title: String
     @Binding var open: Bool
 
     var body: some View {
-        Button { open.toggle() } label: {
-            HStack(spacing: 4) {
-                Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption2).frame(width: 10)
-                PanelHeader(title)
-                Spacer(minLength: 0)
+        HStack(spacing: 0) {
+            Button { open.toggle() } label: {
+                HStack(spacing: 4) {
+                    Image(systemName: open ? "chevron.down" : "chevron.right").font(.caption2).frame(width: 10)
+                    PanelHeader(title)
+                }
+                .contentShape(Rectangle())
             }
-            .contentShape(Rectangle())
+            .buttonStyle(.plain)
+            .accessibilityValue(open ? "expanded" : "collapsed")
+            Spacer(minLength: 0)
         }
-        .buttonStyle(.plain)
-        .accessibilityValue(open ? "expanded" : "collapsed")
     }
 }

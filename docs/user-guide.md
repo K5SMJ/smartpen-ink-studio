@@ -84,7 +84,8 @@ ink's color.
 - Move the marker by clicking or dragging on the **ruler**, or click any **blank space**. Click a stroke,
   or drag across the timeline, to select; Shift and ⌘ work as above. The selection is the same one as
   on the page, so it can be deleted, restyled or exported from either place.
-- **Show all** (or Esc) moves to the finished page with no stroke or segment selected.
+- Esc moves to the finished page with no stroke or segment selected.
+- Click a section's arrow or title to open or close it.
 - **Zoom** the timeline with **+** and **−** (keys or the magnifiers beside **Sequencer**) or a trackpad pinch.
   In the zoom bar under the timeline, drag an end to zoom or the middle to move along.
 - Deleted ink leaves a gap, so the rest stays where it was in time. The marker jumps to the new gap.
