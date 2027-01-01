@@ -29,7 +29,7 @@ let checks: [(String, () throws -> Void)] = [
     ("segments, trimming and sequence timing", HandwritingChecks.inkSequence),
     ("SVG, PNG, PDF, MP4 and ProRes export", HandwritingChecks.export),
     ("extra pen backup copy", HandwritingChecks.penBackup),
-    ("Keychain PIN storage and earlier-file import", HandwritingChecks.pinStorage),
+    ("PIN storage and earlier-file import", HandwritingChecks.pinStorage),
     ("earlier data copied once, source unchanged", HandwritingChecks.folderMigration),
     ("generic and imported paper definitions", HandwritingChecks.paperCatalog),
     ("archive format version", HandwritingChecks.archiveVersion),

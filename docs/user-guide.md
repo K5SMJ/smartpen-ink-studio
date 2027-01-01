@@ -9,7 +9,8 @@ SmartPen Ink Studio runs on macOS 13 or later and currently supports the Neo N2 
 
 If the pen is locked, the app sends the remembered PIN, or tries the factory PIN `0000` once on an
 unused try counter, and otherwise asks you. Wrong PINs can reset the pen. **Remember on this Mac**
-saves the PIN in your login Keychain after the pen accepts it; **Forget PIN** removes it.
+saves the PIN after the pen accepts it, unencrypted, in a file only your user account can read
+(`pen-pins.json` in the app's Application Support folder); **Forget PIN** removes it.
 
 The dot beside the button is red (disconnected), orange (connecting or PIN needed) or green
 (connected, live). The battery icon shows the percentage the pen reports, or **Charging**, refreshed
@@ -248,7 +249,8 @@ you are satisfied you may delete `~/Library/Application Support/Smartpen Inkfoli
 `~/Inkfolio Backups`, and `~/Library/Application Support/NeoLegacyKit` (it includes the old
 unencrypted `pen-pins.json`) and `~/Neo Pen Backups`. macOS asks for Bluetooth permission again. A
 PIN saved by Inkfolio is not copied: the factory PIN is tried as before, and any other is asked for.
-A locally built app may ask for Keychain access after each rebuild.
+Earlier builds of this app kept the PIN in the Keychain; that copy is no longer read, so enter the
+PIN once more if asked.
 
 ## USB (optional)
 

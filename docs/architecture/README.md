@@ -6,7 +6,7 @@ A Swift package with no external dependencies.
 | --- | --- | --- |
 | `Sources/InkStudioKit/Core` | page and notebook identity, `.pen` and live decoding, timeline, ink and paper geometry | Foundation and CoreGraphics types only |
 | `Sources/InkStudioKit/Devices` | Classic V1 (F110, used by the app), BLE (investigation only), USB | protocol parsing is portable; transports use IOBluetooth, CoreBluetooth, DiskArbitration |
-| `Sources/InkStudioKit/Services` | archive, backups, Keychain PINs, preferences, text recognition | CryptoKit, Security, Vision |
+| `Sources/InkStudioKit/Services` | archive, backups, pen PINs, preferences, text recognition | CryptoKit, Vision |
 | `Sources/InkStudio` | SwiftUI app | macOS |
 | `Sources/InkStudioDiagnostic` | BLE command-line diagnostic | macOS |
 

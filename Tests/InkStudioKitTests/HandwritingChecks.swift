@@ -802,16 +802,14 @@ enum HandwritingChecks {
     static func pinStorage() throws {
         let folder = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        let service = "com.k5smj.smartpen-ink-studio.check.\(UUID().uuidString)"
-        let store = PenPINStore(service: service)
-        defer {
-            try? store.remove(for: "aa-bb")
-            try? store.remove(for: "cc-dd")
-            try? FileManager.default.removeItem(at: folder)
-        }
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let file = folder.appendingPathComponent("saved/pen-pins.json")
+        let store = PenPINStore(file: file)
         try store.save("1234", for: "AA-BB")
         try store.save("5678", for: "aa-bb")
-        try require(try PenPINStore(service: service).pin(for: "Aa-Bb") == "5678", "Saved PIN not reloaded")
+        try require(try PenPINStore(file: file).pin(for: "Aa-Bb") == "5678", "Saved PIN not reloaded")
+        let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? Int
+        try require(mode == 0o600, "PIN file readable by others")
         let old = folder.appendingPathComponent("pen-pins.json")
         try Data(#"{"aa-bb":"1111","cc-dd":"2222"}"#.utf8).write(to: old)
         try require(try store.importPINs(from: old) == 1, "Wrong number of earlier PINs imported")

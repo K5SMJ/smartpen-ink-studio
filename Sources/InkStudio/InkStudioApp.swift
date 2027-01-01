@@ -196,8 +196,8 @@ struct MainView: View {
             HStack {
                 Toggle("Remember PIN on this Mac", isOn: $model.rememberPIN)
                     .toggleStyle(.checkbox)
-                InfoButton("Saved in your login Keychain after the pen accepts it. "
-                           + "macOS may ask you to allow the app to read it.")
+                InfoButton("Saved on this Mac, in a file only your user account can read, "
+                           + "after the pen accepts it.")
             }
             HStack {
                 Text(model.pinMemoryStatus).font(.caption)

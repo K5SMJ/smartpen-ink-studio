@@ -3,7 +3,8 @@
 ## 0.1.0 (unreleased)
 - Migrated Neo Legacy Monitor (Build 33) with its history; renamed to Smartpen Inkfolio (build 34).
 - First-launch copy of notebooks, backups, preferences and PIN from the research app.
-- Remembered PINs moved to the Keychain.
+- Remembered PINs kept in a file only the user account can read, so updates never prompt for the
+  login password.
 - Builds without proprietary files: plain built-in paper, optional local artwork import.
 - Versioned, documented archive format with a portable test fixture.
 - **Read new writing**: on request, reads only the lines added since a page was last read.

@@ -1,7 +1,7 @@
 # Roadmap
 
 ## Phase 04 — Identity and release preparation (in progress)
-Done: migration, rename, Keychain PINs, independent build, documented archive format, packaging scripts.
+Done: migration, rename, remembered PINs, independent build, documented archive format, packaging scripts.
 Remaining: see the release blockers in [docs/status.md](docs/status.md).
 
 Target: v0.1.0 developer preview, macOS first.

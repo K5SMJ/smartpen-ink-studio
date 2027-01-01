@@ -78,7 +78,7 @@ final class DiagnosticModel: ObservableObject {
     private var lastClassicRetry: UInt8?
     private var autoPINAttempted = false
     private var autoPINWasFactory = false
-    private var pendingPINForKeychain: String?
+    private var pendingPINToSave: String?
     private let pinStore = PenPINStore()
     private var closing = false
     private let timestamp = ISO8601DateFormatter()
@@ -267,7 +267,7 @@ final class DiagnosticModel: ObservableObject {
         autoPINWasFactory = false
         factoryPINRejected = false
         importPromptDismissed = false
-        pendingPINForKeychain = nil
+        pendingPINToSave = nil
         liveCaptureStatus = "No live packets observed"
         livePacketCount = 0
         handwriting.resetLive()
@@ -309,7 +309,7 @@ final class DiagnosticModel: ObservableObject {
     func disconnect() {
         guard canDisconnect else { return }
         timeout?.invalidate()
-        pendingPINForKeychain = nil
+        pendingPINToSave = nil
         closing = true
         connection = "Disconnecting"
         append("Disconnect requested.")
@@ -323,7 +323,7 @@ final class DiagnosticModel: ObservableObject {
             let submittedPIN = pin
             guard let classicClient else { throw LegacyError.bluetooth("Classic client is unavailable") }
             try classicClient.submitPIN(pin)
-            pendingPINForKeychain = rememberPIN ? submittedPIN : nil
+            pendingPINToSave = rememberPIN ? submittedPIN : nil
             canSubmitPIN = false
             authorization = "PIN sent; awaiting response"
             append("PIN submitted; authorization is unverified.")
@@ -419,7 +419,7 @@ final class DiagnosticModel: ObservableObject {
             if rejected { authorization = "PIN rejected; " + authorization }
             lastClassicRetry = retry
             append("PIN requested: retry \(retry), reset threshold \(reset).")
-            if rejected { pendingPINForKeychain = nil }
+            if rejected { pendingPINToSave = nil }
             if rejected, autoPINWasFactory {
                 autoPINWasFactory = false
                 factoryPINRejected = true
@@ -582,7 +582,7 @@ final class DiagnosticModel: ObservableObject {
                 // Recorded before sending; cleared only when the pen accepts us.
                 UserDefaults.standard.set(true, forKey: factoryTriedKey(selectedID))
                 autoPINWasFactory = true
-                if rememberPIN { pendingPINForKeychain = pin }
+                if rememberPIN { pendingPINToSave = pin }
             }
             autoPINAttempted = true
             try classicClient.submitPIN(pin)
@@ -595,13 +595,13 @@ final class DiagnosticModel: ObservableObject {
     }
 
     private func savePendingPINAfterAuthentication() {
-        guard let pendingPINForKeychain, let selectedID else { return }
-        self.pendingPINForKeychain = nil
+        guard let pendingPINToSave, let selectedID else { return }
+        self.pendingPINToSave = nil
         do {
-            try pinStore.save(pendingPINForKeychain, for: selectedID)
+            try pinStore.save(pendingPINToSave, for: selectedID)
             hasSavedPIN = true
             pinMemoryStatus = "PIN saved for this pen"
-            append("Successfully authenticated PIN saved in the Keychain.")
+            append("Successfully authenticated PIN saved on this Mac.")
         } catch {
             pinMemoryStatus = "PIN storage error"
             append("Authentication succeeded, but the PIN could not be saved: \(error.localizedDescription)")

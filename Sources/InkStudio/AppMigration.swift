@@ -45,10 +45,10 @@ enum AppMigration {
         do {
             let file = AppFolders.legacySupport.appendingPathComponent("pen-pins.json")
             let count = try PenPINStore().importPINs(from: file)
-            if count > 0 { messages.append("Moved \(count) remembered PIN(s) into the Keychain.") }
+            if count > 0 { messages.append("Copied \(count) remembered PIN(s) from the earlier app.") }
             defaults.set(true, forKey: "inkStudioMigratedPINs")
         } catch {
-            messages.append("ERROR: Could not copy remembered PINs to the Keychain: \(error.localizedDescription)")
+            messages.append("ERROR: Could not copy remembered PINs: \(error.localizedDescription)")
         }
     }
 }

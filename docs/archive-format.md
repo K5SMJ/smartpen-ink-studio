@@ -88,7 +88,7 @@ at 0, each lasting until the next; writing in a part with `assigned` false belon
 trim times instead of `assigned`; these are converted when read.
 
 Not in the archive: the book's shape, thickness and color, view preferences (macOS user defaults),
-and PINs (Keychain).
+and PINs (`pen-pins.json` beside the archive folder).
 
 ## Backup file
 
