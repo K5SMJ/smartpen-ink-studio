@@ -115,7 +115,12 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
         return selectionLayer
     }
 
-    private var isSequencing: Bool { sequencing && showPlaybackBar }
+    /// Playback and the Sequencer work on ink, so Text mode puts them away until you return.
+    private var playbackOpen: Bool { showPlaybackBar && !textMode }
+    private var playbackOpenBinding: Binding<Bool> {
+        Binding(get: { playbackOpen }, set: { showPlaybackBar = $0; if $0 { textMode = false } })
+    }
+    private var isSequencing: Bool { sequencing && playbackOpen }
     private var sequence: InkSequence {
         model.selectedPage.flatMap { model.sequences[$0] } ?? InkSequence()
     }
@@ -447,11 +452,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 if deletedCount == 0 { showDeleted = false }
                 if !showDeleted { inkSelection.subtract(deleted) }
             }
-            // The Sequencer works on ink, so it and Text mode are never open together.
-            .onChange(of: isSequencing) { open in
-                playing = false; elapsed = duration; parked = nil
-                if open { textMode = false }
-            }
+            .onChange(of: isSequencing) { _ in playing = false; elapsed = duration; parked = nil }
             .onChange(of: showDeleted) { revealed in
                 // Revealing or hiding changes the length of the timeline.
                 playing = false
@@ -479,7 +480,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 // Text takes over the clicks on the page from ink selection.
                 if enabled { inkSelection = []; inkAnchor = nil }
                 model.pageListFocused = false
-                if enabled { playing = false; elapsed = duration; showInspector = true; sequencing = false }
+                if enabled { playing = false; elapsed = duration; showInspector = true }
             }
             .task(id: textTaskKey) {
                 // Shows text saved earlier; nothing is read until asked.
@@ -489,10 +490,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
             .onChange(of: model.pages) { _ in if !playing { elapsed = duration } }
             .onChange(of: limitPauses) { _ in playing = false; elapsed = 0 }
             .onChange(of: maximumGap) { _ in if limitPauses { playing = false; elapsed = 0 } }
-            .onAppear {
-                elapsed = duration
-                if isSequencing { textMode = false }
-            }
+            .onAppear { elapsed = duration }
             .onReceive(timer) { _ in
                 guard playing else { return }
                 elapsed = min(duration, elapsed + speed / 30)
@@ -590,7 +588,7 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
                 .help("Save as PNG, PDF, SVG or text (⌘E)")
             }
             if hasContent {
-                Button { showPlaybackBar.toggle() } label: { Image(systemName: "rectangle.bottomthird.inset.filled") }
+                Button { playbackOpenBinding.wrappedValue.toggle() } label: { Image(systemName: "rectangle.bottomthird.inset.filled") }
                     .help("Show or hide the playback bar")
                     .accessibilityLabel("Toggle playback bar")
                 Button { showInspector.toggle() } label: { Image(systemName: "sidebar.right") }
@@ -663,13 +661,13 @@ struct HandwritingView<Connection: View, Present: View, Guide: View>: View {
     /// Playback twirls down, and the sequencer twirls down beneath it; both are remembered.
     private var playbackBar: some View {
         VStack(spacing: 0) {
-            TonedSection(open: showPlaybackBar, inset: 8) {
-                DisclosureHeader(title: "Playback", open: $showPlaybackBar)
+            TonedSection(open: playbackOpen, inset: 8) {
+                DisclosureHeader(title: "Playback", open: playbackOpenBinding)
             } content: {
                 transport
                 playbackControls
             }
-            if showPlaybackBar {
+            if playbackOpen {
                 TonedSection(open: sequencing && page != nil, inset: 8) {
                     HStack(spacing: 4) {
                         DisclosureHeader(title: "Sequencer", open: $sequencing)

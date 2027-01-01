@@ -60,11 +60,14 @@ struct InkStudioApp: App {
                     .keyboardShortcut("s", modifiers: [.command, .control])
                 Toggle("Display and Ink Controls", isOn: $showInspector)
                     .keyboardShortcut("i", modifiers: [.command, .option])
-                Toggle("Playback Bar", isOn: $showPlaybackBar)
+                Toggle("Playback Bar", isOn: Binding(get: { showPlaybackBar && !textMode }, set: {
+                    showPlaybackBar = $0
+                    if $0 { textMode = false }
+                }))
                     .keyboardShortcut("b", modifiers: [.command, .option])
-                Toggle("Sequencing Timeline", isOn: Binding(get: { sequencing && showPlaybackBar }, set: {
+                Toggle("Sequencing Timeline", isOn: Binding(get: { sequencing && showPlaybackBar && !textMode }, set: {
                     sequencing = $0
-                    if $0 { showPlaybackBar = true }
+                    if $0 { showPlaybackBar = true; textMode = false }
                 }))
                 .keyboardShortcut("t", modifiers: [.command, .option])
                 Toggle("Text Mode", isOn: $textMode)
