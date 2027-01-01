@@ -12,7 +12,7 @@ final class LiveInk: ObservableObject {
     @Published var finished: [InkPage] = []
     /// Color and thickness given to new strokes while presenting.
     var style = InkStyle()
-    /// Set while a presentation uses the paper shortcut; envelope taps then run it instead of inking.
+    /// Set while a presentation uses the envelope icon; taps on it then run this instead of inking.
     var envelopeTapped: (() -> Void)?
     /// Pen time the last tap ended, so a bouncing nib counts once.
     var lastTap: UInt64 = 0

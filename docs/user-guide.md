@@ -115,10 +115,12 @@ the screen at its true proportions with no visible border.
 - If the pen disconnects, the app reconnects automatically. Writing the pen stored meanwhile is
   imported immediately.
 
-### Paper Shortcut
+### Envelope Icon
 
 The envelope printed on a Pocket Note or College Note 1 page can be used as a hands-free control
-while presenting. Choose **Paper Shortcut** in Presentation Settings before you start:
+while presenting. Choose **Envelope Icon** in Presentation Settings before you start, or change it
+from the right-click menu while presenting (for that session only; the ticked colors and thicknesses
+are chosen in Presentation Settings):
 
 - **Off** (default): the envelope is ordinary paper.
 - **Cycle Pen Color** or **Cycle Pen Thickness**: tick the colors or thicknesses to step through.

@@ -191,7 +191,7 @@ struct PresentSetup: View {
         VStack(alignment: .leading, spacing: 12) {
             Text("Presentation Settings").font(.headline)
             PresentPickers(model: model, options: $options)
-            Picker("Paper Shortcut", selection: $options.shortcut) {
+            Picker("Envelope Icon", selection: $options.shortcut) {
                 ForEach(PaperShortcut.allCases, id: \.self) { Text($0.title).tag($0) }
             }
             shortcutChoices
@@ -390,23 +390,29 @@ struct PresentationView: View {
         .contextMenu { menu }
         .onReceive(model.live.$finished) { finished = $0 }
         .onChange(of: style) { model.live.style = $0 }
+        .onChange(of: session.options.shortcut) { arm($0) }
         .onChange(of: pen.penHasStoredWriting) { _ in importMissed() }
         .onReceive(timer) { _ in tick() }
         .onAppear {
             model.live.style = style
-            model.live.envelopeTapped = session.options.shortcut == .off ? nil : { [weak model, weak session] in
-                guard let model, let session, let notebook = model.selectedPage?.notebook else { return }
-                session.advance(palette: model.palettes[notebook] ?? InkColors.defaultPalette,
-                                notebookShape: model.notebookLineStyles[notebook] ?? .round)
-                // The very next stroke must already have the new setting.
-                let options = session.options
-                model.live.style = InkStyle(
-                    color: options.color == 0 ? nil : UInt32(truncatingIfNeeded: options.color),
-                    shape: options.shape, thickness: options.thickness > 0 ? options.thickness : nil)
-            }
+            arm(session.options.shortcut)
             reconnect()
             importMissed()
             DispatchQueue.main.asyncAfter(deadline: .now() + 5) { showHint = false }
+        }
+    }
+
+    /// Envelope taps are only intercepted while the icon has a job.
+    private func arm(_ shortcut: PaperShortcut) {
+        model.live.envelopeTapped = shortcut == .off ? nil : { [weak model, weak session] in
+            guard let model, let session, let notebook = model.selectedPage?.notebook else { return }
+            session.advance(palette: model.palettes[notebook] ?? InkColors.defaultPalette,
+                            notebookShape: model.notebookLineStyles[notebook] ?? .round)
+            // The very next stroke must already have the new setting.
+            let options = session.options
+            model.live.style = InkStyle(
+                color: options.color == 0 ? nil : UInt32(truncatingIfNeeded: options.color),
+                shape: options.shape, thickness: options.thickness > 0 ? options.thickness : nil)
         }
     }
 
@@ -427,6 +433,9 @@ struct PresentationView: View {
         Button("Previous Page") { model.turnPage(-1, spread: session.options.layout == .spread) }
         Button("Next Page") { model.turnPage(1, spread: session.options.layout == .spread) }
         Divider()
+        Picker("Envelope Icon", selection: $session.options.shortcut) {
+            ForEach(PaperShortcut.allCases, id: \.self) { Text($0.title).tag($0) }
+        }
         Button("Exit Presentation", action: exit)
     }
 
