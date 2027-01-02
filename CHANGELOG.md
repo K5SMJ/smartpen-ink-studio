@@ -1,13 +1,10 @@
 # Changelog
 
-## Unreleased
-
-- The orientation chosen while presenting or playing full screen is remembered.
-- In Single layout, turning between front and back pages now keeps the writing upright and switches
-  the ticked binding side, instead of turning the page half a circle.
-
 ## 1.0.0
 
+- The orientation chosen while presenting or playing full screen is remembered.
+- In Single layout, turning between front and back pages keeps the writing upright and switches the
+  ticked binding side.
 - An **Ink | Text** switch in the toolbar; the right-hand panel shows the controls for that mode.
 - Export recognized text as RTF (Word-compatible), make PDFs of handwriting searchable, and export a
   whole notebook, in one file or one per page.
